@@ -17,6 +17,15 @@ main > .row { margin-bottom: .8rem; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
 label { display: block; margin-bottom: .8rem; }
 label > span { display: block; margin-bottom: .2rem; color: var(--muted); }
+.check { display: flex; align-items: center; gap: .6rem; min-height: 2.8rem; margin: 0; }
+.check input { width: 1.4rem; height: 1.4rem; accent-color: var(--accent); }
+.check span { margin: 0; color: var(--text); }
+.tiles + #open { margin-top: 1.25rem; }
+.openrooms ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.openrooms li { flex-wrap: nowrap; padding: .5rem .5rem .5rem .8rem; background: var(--raised); border-radius: .6rem; }
+.openrooms li > div { min-width: 0; }
+.openrooms strong { display: block; overflow-wrap: anywhere; }
+.openrooms p { margin: 0; }
 #code { text-transform: uppercase; letter-spacing: .25em; font-weight: 700; }
 .notice { padding: .7rem 1rem; margin-bottom: 1rem; border: 1px solid var(--accent); border-radius: .6rem; background: var(--panel); }
 .bigcode { font-size: 2rem; font-weight: 800; letter-spacing: .2em; }

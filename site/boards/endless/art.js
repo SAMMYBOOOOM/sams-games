@@ -10,3 +10,10 @@ export function smallBoard(squares) {
   };
   return `<svg viewBox="0 0 98 98" aria-hidden="true">${[...squares].map(one).join("")}</svg>`;
 }
+// Draws the line through three squares of a three-by-three board, or takes it away.
+export function strike(board, line) {
+  board.querySelector(":scope > .strike")?.remove();
+  if (!line) return;
+  const at = (c) => `${17.6 + (c % 3) * 32.4} ${17.6 + Math.floor(c / 3) * 32.4}`;
+  board.insertAdjacentHTML("beforeend", `<svg class="strike" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M${at(line[0])}L${at(line[2])}"/></svg>`);
+}

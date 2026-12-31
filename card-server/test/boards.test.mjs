@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import { after, test } from "node:test";
+import { readFileSync } from "node:fs";
 import { WebSocket } from "ws";
 import { canPlace, choose, leaving, newRound, place, solve } from "../../site/boards/endless/rules.js";
-import { TEXT } from "../../site/boards/endless/text.js";
-import { BoardRooms } from "../boards.mjs";
+import * as dolls from "../../site/boards/matryoshka/rules.js";
+import * as ultimate from "../../site/boards/ultimate/rules.js";
+import { BoardRooms, GAMES } from "../boards.mjs";
 import { Rooms } from "../rooms.mjs";
 import { attach } from "../server.mjs";
 
+// lobby.js imports by web address, which Node can't follow, so take just its wording.
+const LOBBY_TEXT = new Function(readFileSync(new URL("../../site/assets/lobby.js", import.meta.url), "utf8").match(/const TEXT = \{.*?\n\};/s)[0] + "return TEXT;")();
 const after_ = [];
 after(() => after_.forEach((f) => f()));
 const playAll = (s, cells) => { for (const c of cells) assert.ok(place(s, c), `square ${c}`); return s; };
@@ -55,9 +59,120 @@ test("medium usually beats easy", () => {
   }
   assert.ok(wins > 65, `${wins} of 100`);
 });
-test("every language has the same wording", () => {
+// --- Matryoshka -----------------------------------------------------------------------------------------
+const S = 0, M = 1, L = 2;
+const playMoves = (r, s, list) => { for (const m of list) assert.ok(r.play(s, m), JSON.stringify(m)); return s; };
+test("dolls cover only smaller ones, and each player has two of each size", () => {
+  const s = playMoves(dolls, dolls.newRound(0), [{ size: S, to: 4 }, { size: M, to: 4 }]);
+  for (const bad of [{ size: S, to: 4 }, { size: M, to: 4 }, { from: 4, to: 0 }, { from: 0, to: 1 }, { size: 3, to: 0 }, { size: "2", to: 0 }, { size: L, to: 9 }, { size: L, to: "1" }, { size: L }, { from: "4", to: 1 }, { from: 1.5, to: 1 }, {}]) assert.ok(!dolls.play(s, bad), JSON.stringify(bad));
+  playMoves(dolls, s, [{ size: L, to: 4 }, { size: S, to: 0 }]);
+  assert.equal(dolls.topOwner(s.dolls, 4), 0);
+  assert.ok(!dolls.play(s, { from: 4, to: 4 }));
+  playMoves(dolls, s, [{ from: 4, to: 0 }]); // off the blue one, onto another
+  assert.equal(dolls.topOwner(s.dolls, 4), 1);
+  assert.equal(dolls.topOwner(s.dolls, 0), 0);
+  playMoves(dolls, s, [{ size: S, to: 8 }, { size: L, to: 1 }, { size: L, to: 2 }]);
+  assert.deepEqual(s.left, [[1, 2, 0], [0, 1, 1]]);
+  assert.ok(!dolls.play(s, { size: L, to: 5 }));
+});
+test("uncovering the other player's line loses, unless the doll covers it again", () => {
+  // Blue has 3 4 5, with orange's large doll on 4.
+  const ready = () => playMoves(dolls, dolls.newRound(1), [{ size: S, to: 3 }, { size: S, to: 0 }, { size: S, to: 4 }, { size: L, to: 4 }, { size: M, to: 5 }, { size: S, to: 7 }, { size: M, to: 6 }]);
+  const lost = ready();
+  assert.equal(lost.winner, null);
+  playMoves(dolls, lost, [{ from: 4, to: 1 }]);
+  assert.equal(lost.winner, 1);
+  assert.deepEqual(lost.line, [3, 4, 5]);
+  const saved = playMoves(dolls, ready(), [{ from: 4, to: 3 }]);
+  assert.equal(saved.winner, null);
+});
+test("a line that is uncovered beats one made in the same move", () => {
+  const s = dolls.newRound(0);
+  for (const [c, size, p] of [[3, S, 1], [4, S, 1], [5, S, 1], [4, L, 0], [0, S, 0], [1, S, 0]]) s.dolls[c * 3 + size] = p;
+  playMoves(dolls, s, [{ from: 4, to: 2 }]);
+  assert.equal(s.winner, 1);
+});
+test("the same position three times is a draw", () => {
+  const s = playMoves(dolls, dolls.newRound(0), [{ size: L, to: 0 }, { size: L, to: 8 }]);
+  const round = [{ from: 0, to: 1 }, { from: 8, to: 7 }, { from: 1, to: 0 }, { from: 7, to: 8 }];
+  playMoves(dolls, s, round);
+  assert.equal(s.winner, null);
+  playMoves(dolls, s, round);
+  assert.equal(s.winner, -1);
+});
+
+// --- Ultimate -------------------------------------------------------------------------------------------
+test("the square chosen sends the other player to that board", () => {
+  const s = playMoves(ultimate, ultimate.newRound(0), [{ cell: 2 }]);
+  assert.equal(s.next, 2);
+  for (const cell of [0, 30, 2, -1, 81, "19", 19.5, undefined]) assert.ok(!ultimate.play(s, { cell }), String(cell));
+  assert.ok(ultimate.play(s, { cell: 2 * 9 + 4 }));
+  assert.equal(s.next, 4);
+});
+test("a won board is closed, and being sent there gives a free choice", () => {
+  // Cross takes board 0 with squares 0, 1, 2. Ring is sent there by the last one's twin.
+  const s = playMoves(ultimate, ultimate.newRound(0), [{ cell: 0 }, { cell: 3 }, { cell: 27 }, { cell: 4 }, { cell: 36 }, { cell: 8 }, { cell: 72 }]);
+  s.cells[1] = s.cells[2] = 0; s.cells[0] = -1; s.next = 0; s.turn = 0;
+  assert.ok(ultimate.play(s, { cell: 0 }));
+  assert.equal(s.boards[0], 0);
+  assert.equal(s.next, -1);
+  assert.ok(!ultimate.canPlace(s, 5) && ultimate.canPlace(s, 80) && ultimate.canPlace(s, 10));
+});
+test("three boards win, a full board counts for nobody, and no squares left is a draw", () => {
+  const s = ultimate.newRound(0);
+  s.boards[0] = s.boards[1] = 0;
+  s.cells[18] = s.cells[19] = 0;
+  s.next = 2;
+  playMoves(ultimate, s, [{ cell: 20 }]);
+  assert.equal(s.winner, 0);
+  assert.deepEqual(s.line, [0, 1, 2]);
+  const t = ultimate.newRound(0);
+  t.boards = [0, 1, 0, 0, 1, 1, 1, 0, -1];
+  [0, 1, 0, 0, 1, 1, 1, 0].forEach((p, i) => { t.cells[72 + i] = p; });
+  playMoves(ultimate, t, [{ cell: 80 }]);
+  assert.equal(t.boards[8], ultimate.SHARED);
+  assert.equal(t.winner, -1);
+});
+for (const [name, r, random] of [
+  ["Matryoshka", dolls, (s) => { const all = dolls.moves(s.dolls, s.left, s.turn).map(({ from, size, to }) => (from < 0 ? { size, to } : { from, to })); return all[Math.floor(Math.random() * all.length)]; }],
+  ["Ultimate", ultimate, (s) => { const all = s.cells.map((_, cell) => cell).filter((c) => ultimate.canPlace(s, c)); return { cell: all[Math.floor(Math.random() * all.length)] }; }],
+]) {
+  test(`${name}: hundreds of random games always end, and every move offered is allowed`, () => {
+    for (let i = 0; i < 300; i++) {
+      const s = r.newRound(i % 2);
+      let count = 0;
+      while (s.winner === null) { assert.ok(count++ < 5000); assert.ok(r.play(s, random(s))); }
+      assert.ok([0, 1, -1].includes(s.winner));
+    }
+  });
+  test(`${name}: medium beats easy, and the computer takes a win`, () => {
+    let wins = 0;
+    for (let i = 0; i < 40; i++) {
+      const s = r.newRound(i % 2);
+      while (s.winner === null) assert.ok(r.play(s, r.choose(s, s.turn ? "medium" : "easy")));
+      wins += s.winner === 1;
+    }
+    assert.ok(wins >= 28, `${wins} of 40`);
+  });
+}
+test("the hard computers see a win and a threat", () => {
+  const s = playMoves(dolls, dolls.newRound(0), [{ size: S, to: 0 }, { size: S, to: 3 }, { size: S, to: 1 }, { size: S, to: 4 }]);
+  playMoves(dolls, s, [dolls.choose(s, "hard")]);
+  assert.equal(s.winner, 0);
+  const t = ultimate.newRound(1);
+  t.boards[0] = t.boards[1] = 1;
+  t.cells[18] = t.cells[19] = 1;
+  t.next = 2;
+  assert.equal(ultimate.choose(t, "hard").cell, 20);
+});
+
+test("every language has the same wording", async () => {
   const shape = (v) => (typeof v === "string" ? (v.match(/\{\d\}/g) ?? []).sort().join() : Array.isArray(v) ? v.map(shape) : Object.fromEntries(Object.keys(v).sort().map((k) => [k, shape(v[k])])));
-  for (const l of ["zh", "ja"]) assert.deepEqual(shape(TEXT[l]), shape(TEXT.en), l);
+  for (const id of Object.keys(GAMES)) {
+    const { TEXT } = await import(`../../site/boards/${id}/text.js`);
+    for (const l of ["zh", "ja"]) assert.deepEqual(shape(TEXT[l]), shape(TEXT.en), `${id} ${l}`);
+  }
+  for (const l of ["zh", "ja"]) assert.deepEqual(shape(LOBBY_TEXT[l]), shape(LOBBY_TEXT.en), l);
 });
 
 // --- Online ---------------------------------------------------------------------------------------------
@@ -144,4 +259,43 @@ test("the clock starts after the first move, and running out loses the round", a
   await over;
   assert.equal(all[0].room.game.winner, first);
   assert.ok(all[0].room.game.late);
+});
+
+test("each game is played online by its own rules, and a code opens the right game", async () => {
+  const { url } = await start();
+  const a = await person(url), b = await person(url);
+  await a.ask({ t: "create", name: "Ann", kind: "toString" }, isError("bad_message"));
+  const { code } = await a.ask({ t: "create", name: "Ann", kind: "matryoshka" }, isRoom);
+  const sent = await b.ask({ t: "join", code, name: "Bo" }, (m) => m.t === "goto");
+  assert.deepEqual(sent, { t: "goto", kind: "matryoshka", code });
+  const both = a.until((m) => isRoom(m) && m.game);
+  await b.ask({ t: "join", code, name: "Bo", kind: "matryoshka" }, (m) => isRoom(m) && m.game);
+  await both;
+  const all = [a, b], first = a.room.game.turn;
+  assert.equal(a.room.kind, "matryoshka");
+  assert.equal(a.room.game.seen, undefined);
+  const go = async (m) => { const got = Promise.all(all.map((p) => p.until(isRoom))); all[all[0].room.game.turn].ws.send(JSON.stringify({ t: "place", ...m })); await got; };
+  await all[first].ask({ t: "place", cell: 0 }, isError("bad_target"));
+  // The first player uncovers the other's line, so the player who did not move wins.
+  for (const m of [{ size: 0, to: 0 }, { size: 0, to: 3 }, { size: 0, to: 7 }, { size: 0, to: 4 }, { size: 2, to: 4 }, { size: 1, to: 5 }]) await go(m);
+  assert.equal(all[0].room.game.winner, null);
+  await go({ from: 4, to: 8 });
+  assert.equal(all[0].room.game.winner, 1 - first);
+  assert.equal(all[1].room.game.score[1 - first], 1);
+});
+test("a drawn round gives nobody a point", async () => {
+  const { url } = await start(), a = await person(url), b = await person(url);
+  const { code } = await a.ask({ t: "create", name: "Ann", kind: "matryoshka", timer: true }, isRoom);
+  const ready = a.until((m) => isRoom(m) && m.game);
+  await b.ask({ t: "join", code, name: "Bo", kind: "matryoshka" }, isRoom);
+  await ready;
+  const all = [a, b], loop = [{ from: 0, to: 1 }, { from: 8, to: 7 }, { from: 1, to: 0 }, { from: 7, to: 8 }];
+  for (const m of [{ size: 2, to: 0 }, { size: 2, to: 8 }, ...loop, ...loop]) {
+    const got = Promise.all(all.map((p) => p.until(isRoom)));
+    all[a.room.game.turn].ws.send(JSON.stringify({ t: "place", ...m }));
+    await got;
+  }
+  assert.equal(a.room.game.winner, -1);
+  assert.deepEqual(a.room.game.score, [0, 0]);
+  assert.equal(a.room.game.deadline, null);
 });

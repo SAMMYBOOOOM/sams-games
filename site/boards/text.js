@@ -1,0 +1,51 @@
+// The wording shared by all the board games. Each game's own text.js adds its title, rules and so on.
+const COMMON = {
+  en: {
+    computer: "Against the computer", easy: "Easy", medium: "Medium", hard: "Hard",
+    local: "Two players, one device", localAbout: "Take turns on the same screen.", playLocal: "Play together",
+    online: "Online with a friend", yourName: "Your name", create: "Create a room", code: "Room code", join: "Join", clock: "15 seconds a move", clockAbout: "The clock starts after the first move. Running out loses the round.",
+    back: "Return to room {0}", share: "Copy invite link", copied: "Link copied", waiting: "Waiting for a friend. Send them this code or the invite link.",
+    menu: "Menu", leave: "Leave", leaveSure: "Leave this room? The score will be lost.", next: "Next round", round: "Round {0}",
+    you: "You", robot: "Computer", offline: "offline",
+    yourTurn: "Your turn", turn: "{0} to play", thinking: "The computer is thinking",
+    youWin: "You win the round!", youLose: "You lost the round.", wins: "{0} wins the round!", draw: "This round is a draw.", late: "Time ran out.",
+    reconnecting: "Connection lost. Reconnecting…", elsewhere: "This seat is open in another tab or device.", useHere: "Use it here",
+    square: "Row {0}, column {1}", empty: "empty", board: "Board", rules: "How to play",
+    errors: { bad_name: "Please enter a name of up to 16 characters.", no_room: "That room doesn't exist. Check the code.", room_full: "That room is full.", name_taken: "Someone there already has that name.",
+      no_seat: "Your seat in that room is no longer there.", server_full: "All rooms are in use. Please try again later.", slow_down: "Too many tries. Wait a minute and try again.", other: "That didn't work. Please try again." },
+  },
+  zh: {
+    computer: "和電腦對戰", easy: "簡單", medium: "中等", hard: "困難",
+    local: "同一台裝置雙人對戰", localAbout: "兩人輪流在同一個畫面上下棋。", playLocal: "開始對戰",
+    online: "和朋友線上對戰", yourName: "你的名字", create: "建立房間", code: "房間代碼", join: "加入", clock: "每步限時 15 秒", clockAbout: "第一步之後開始計時，超時就輸掉這一局。",
+    back: "回到房間 {0}", share: "複製邀請連結", copied: "已複製連結", waiting: "正在等朋友加入。把這個代碼或邀請連結傳給對方吧。",
+    menu: "選單", leave: "離開", leaveSure: "要離開房間嗎？比分不會保留。", next: "下一局", round: "第 {0} 局",
+    you: "你", robot: "電腦", offline: "離線",
+    yourTurn: "輪到你了", turn: "輪到{0}", thinking: "電腦正在思考",
+    youWin: "你贏了這一局！", youLose: "你輸了這一局。", wins: "{0}贏了這一局！", draw: "這一局平手。", late: "時間到。",
+    reconnecting: "連線中斷，正在重新連線…", elsewhere: "這個座位已在其他分頁或裝置開啟。", useHere: "改在這裡使用",
+    square: "第 {0} 列第 {1} 行", empty: "空格", board: "棋盤", rules: "遊戲規則",
+    errors: { bad_name: "請輸入 16 個字以內的名字。", no_room: "找不到這個房間，請檢查代碼。", room_full: "這個房間已經滿了。", name_taken: "房間裡已經有人用這個名字。",
+      no_seat: "你在那個房間的座位已經不在了。", server_full: "目前房間已滿，請稍後再試。", slow_down: "嘗試太多次，請等一分鐘再試。", other: "操作沒有成功，請再試一次。" },
+  },
+  ja: {
+    computer: "コンピューターと対戦", easy: "やさしい", medium: "ふつう", hard: "難しい",
+    local: "1台で2人対戦", localAbout: "同じ画面で交互に打ちます。", playLocal: "2人で遊ぶ",
+    online: "友だちとオンライン対戦", yourName: "あなたの名前", create: "ルームを作る", code: "ルームコード", join: "入る", clock: "1手15秒", clockAbout: "最初の1手のあとから計ります。時間切れになると、そのラウンドは負けです。",
+    back: "ルーム {0} に戻る", share: "招待リンクをコピー", copied: "コピーしました", waiting: "友だちを待っています。このコードか招待リンクを送ってください。",
+    menu: "メニュー", leave: "退出", leaveSure: "ルームを退出しますか？スコアは残りません。", next: "次のラウンドへ", round: "第 {0} ラウンド",
+    you: "あなた", robot: "CPU", offline: "オフライン",
+    yourTurn: "あなたの番です", turn: "{0}の番です", thinking: "コンピューターが考えています",
+    youWin: "このラウンドはあなたの勝ちです！", youLose: "このラウンドはあなたの負けです。", wins: "{0}がこのラウンドに勝ちました！", draw: "このラウンドは引き分けです。", late: "時間切れです。",
+    reconnecting: "接続が切れました。再接続しています…", elsewhere: "この席は別のタブまたは端末で開かれています。", useHere: "ここで使う",
+    square: "{0} 行 {1} 列", empty: "空き", board: "盤", rules: "遊び方",
+    errors: { bad_name: "名前を16文字以内で入力してください。", no_room: "そのルームはありません。コードを確認してください。", room_full: "このルームは満員です。", name_taken: "同じ名前の人がすでにいます。",
+      no_seat: "そのルームにあなたの席はもうありません。", server_full: "ルームがすべて使用中です。後でもう一度お試しください。", slow_down: "回数が多すぎます。1分待ってからもう一度お試しください。", other: "うまくいきませんでした。もう一度お試しください。" },
+  },
+};
+export const TITLES = {
+  endless: { en: "Endless Tic-Tac-Toe", zh: "無限井字棋", ja: "無限三目並べ" },
+  matryoshka: { en: "Matryoshka", zh: "俄羅斯娃娃棋", ja: "マトリョーシカ" },
+  ultimate: { en: "Ultimate Tic-Tac-Toe", zh: "終極井字棋", ja: "アルティメット三目並べ" },
+};
+export const withCommon = (id, own) => Object.fromEntries(Object.keys(COMMON).map((l) => [l, { title: TITLES[id][l], ...COMMON[l], ...own[l] }]));

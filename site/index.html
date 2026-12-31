@@ -35,7 +35,9 @@
 import { art } from "/cards/art.js";
 document.getElementById("cardart").innerHTML = [["fox", 7], ["space", 1], ["tea", 6], ["fox", 9]].map(([t, c]) => art(t, c)).join("");
 import { smallBoard } from "/boards/endless/art.js";
-document.getElementById("boardart").innerHTML = ["----x----", "o--xx---o", "X-oox-O-x", "xo--xo--x"].map(smallBoard).join("");
+import { MENU_PICTURE, smallDolls } from "/boards/matryoshka/art.js";
+import { ultimatePicture } from "/boards/ultimate/art.js";
+document.getElementById("boardart").innerHTML = [smallBoard("o--xx---o"), smallDolls(MENU_PICTURE), ultimatePicture(), smallBoard("X-oox-O-x")].join("");
 </script>
 </body>
 </html>

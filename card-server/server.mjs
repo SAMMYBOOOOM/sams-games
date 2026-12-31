@@ -10,7 +10,7 @@ import { BoardRooms } from "./boards.mjs";
 import { RuleError } from "./game.mjs";
 import { Rooms } from "./rooms.mjs";
 
-const LIMITS = { connections: 300, perAddress: 20, burst: 30, perSecond: 5, joinsPerMinute: 30 };
+const LIMITS = { connections: 500, perAddress: 20, burst: 30, perSecond: 5, joinsPerMinute: 30 };
 
 // "places" is the rooms for each path. The limits are shared between them.
 export function attach(server, places, { origin = null, limits = {} } = {}) {

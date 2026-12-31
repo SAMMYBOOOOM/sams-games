@@ -26,7 +26,7 @@ The menu beside the night/day button sets the language for the whole site, and t
 | `words.js` | Everything on the pages, menus, settings and status lines |
 | `rules.js` | How to play each puzzle |
 
-The card room keeps its own wording in `site/cards/text.js`, and Endless Tic-Tac-Toe in `site/boards/endless/text.js`. The full puzzle manual is only in English.
+The card room keeps its own wording in `site/cards/text.js`, the board games in `site/boards/text.js` and each game's own `text.js`, and the open lobby in `site/assets/lobby.js`. The full puzzle manual is only in English.
 
 ## Board colours
 

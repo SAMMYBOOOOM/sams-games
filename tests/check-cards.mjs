@@ -57,10 +57,27 @@ async function person(name, language, path) {
 try {
   const host = await person(NAMES[0], "en", "/cards/");
   await shoot(host, "1-home");
-  await host.run(type("name", NAMES[0]));
+  // Another visitor watches the open lobby while the host sets the room up.
+  const visitor = await person("Visitor", "zh", "/cards/"), hostName = NAMES[0] + Math.floor(Math.random() * 1e6);
+  pages.splice(pages.indexOf(visitor), 1);
+  const listed = `[...document.querySelectorAll(".openrooms li")].find((e) => e.textContent.includes("${hostName}"))`;
+  await host.run(type("name", hostName));
   await host.run(click(".two > div button"));
   await need(host, `!!document.getElementById("roomcode")`, "no room was created");
   const code = await host.run(`document.getElementById("roomcode").textContent`);
+  await sleep(500);
+  if (await visitor.run(`!!${listed}`)) problems.push("a private room was listed");
+  await host.run(click("#open"));
+  await need(visitor, `!!${listed}`, "the public room was not listed");
+  await visitor.run(`${listed}.scrollIntoView()`);
+  await shoot(visitor, "1-open-rooms-zh");
+  await visitor.run(type("name", "Visitor"));
+  await visitor.run(`${listed}.querySelector("button").click()`);
+  await need(visitor, `!!document.getElementById("isopen")`, "could not join from the list");
+  await visitor.run(`[...document.querySelectorAll("#app .row button")].find((b) => b.textContent === "離開").click()`);
+  await need(visitor, `!!${listed}`, "the list did not come back after leaving");
+  await host.run(click("#open"));
+  await need(visitor, `!${listed}`, "the room stayed listed after being made private");
   await Promise.all(NAMES.slice(1, count).map(async (name, i) => {
     const p = await person(name, ["zh", "ja", "en"][i % 3], `/cards/#${code}`);
     await p.run(type("name", name));

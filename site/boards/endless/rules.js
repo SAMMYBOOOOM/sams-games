@@ -21,6 +21,8 @@ export function place(s, cell) {
   return true;
 }
 
+export const play = (s, { cell }) => place(s, cell); // the same shape as in the other games
+
 // --- The computer player ------------------------------------------------------------------------------
 // There are only about 73,000 positions, so work out every one. A position is a six-digit number:
 // the squares of the player to move, oldest first, then the other player's, with 9 for "none".

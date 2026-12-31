@@ -1,5 +1,6 @@
 // The card room page. The server decides everything; this only shows the room and sends choices.
 import { codeFromLink, connection, h, storage } from "/assets/client.js";
+import { openLobby, openSwitch } from "/assets/lobby.js";
 import { art } from "./art.js";
 import { COPIES, DEEP, TEXT, THEMES } from "./text.js";
 
@@ -39,6 +40,16 @@ const list = (seats) => {
 const drawing = (c) => { const box = document.createElement("template"); box.innerHTML = art(theme(), c); return box.content.firstChild; };
 
 // --- Messages from the server -------------------------------------------------------------------------
+const lobbyList = openLobby("/cards/ws", {
+  describe: (r) => (r.kind === "deep" ? DEEP.title[lang] : T("classic")),
+  join(r) {
+    const name = typedName();
+    notice = name ? "" : "bad_name";
+    if (!name) { render(); return document.getElementById("name").focus(); }
+    code = r.code;
+    net.connect({ t: "join", code, name });
+  },
+});
 const net = connection("/cards/ws", { message: receive, lost: render });
 
 function goHome(message = "") {
@@ -78,7 +89,9 @@ function receive(m) {
     }
     if (!room) net.close();
     notice = m.code;
-    return render();
+    render();
+    if (!room) m.code === "bad_name" ? document.getElementById("name")?.focus() : app.querySelector(".notice")?.scrollIntoView({ block: "center" });
+    return;
   }
   if (m.t === "room") {
     const g = m.game, before = room?.game;
@@ -373,6 +386,7 @@ function render() {
   const opened = [...app.querySelectorAll("details[open]")].map((d) => d.id);
   const focused = document.activeElement?.id;
   const top = [];
+  !room && net.state !== "elsewhere" ? lobbyList.start() : lobbyList.stop();
   if (net.state === "lost") top.push(h("p", { class: "notice", role: "status" }, T("reconnecting")));
   if (notice) top.push(h("p", { class: "notice", role: "alert" }, TEXT[lang].errors[notice] ?? TEXT[lang][notice] ?? TEXT[lang].errors.other));
   const body = net.state === "elsewhere"
@@ -384,12 +398,12 @@ function render() {
   if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
 }
 
+function typedName() {
+  const value = document.getElementById("name").value.trim();
+  if (value) store.set("name", value);
+  return value;
+}
 function home() {
-  const name = () => {
-    const value = document.getElementById("name").value.trim();
-    if (value) store.set("name", value);
-    return value;
-  };
   const last = store.get("last");
   const go = (message) => { notice = ""; net.connect(message); };
   return [
@@ -397,11 +411,12 @@ function home() {
     last && store.get("seat." + last) && h("p", {}, h("button", { class: "main", onclick: () => { code = last; go({ t: "rejoin", code: last, token: store.get("seat." + last) }); } }, T("back", last))),
     h("div", { class: "panel" }, h("label", {}, h("span", {}, T("yourName")), h("input", { type: "text", id: "name", maxlength: 16, autocomplete: "nickname", value: store.get("name") ?? "" })),
       h("div", { class: "two" },
-        h("form", { onsubmit: (e) => { e.preventDefault(); code = document.getElementById("code").value.trim().toUpperCase(); go({ t: "join", code, name: name() }); } },
+        h("form", { onsubmit: (e) => { e.preventDefault(); code = document.getElementById("code").value.trim().toUpperCase(); go({ t: "join", code, name: typedName() }); } },
           h("h2", {}, T("joinTitle")), h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })),
           h("button", { class: code ? "main" : "" }, T("join"))),
         h("div", {}, h("h2", {}, T("create")), h("p", { class: "muted" }, T("hostPicks")),
-          h("button", { class: code ? "" : "main", onclick: () => go({ t: "create", name: name(), theme: "fox" }) }, T("create"))))),
+          h("button", { class: code ? "" : "main", onclick: () => go({ t: "create", name: typedName(), theme: "fox" }) }, T("create"))))),
+    lobbyList.element,
     guide(),
   ].filter(Boolean);
 }
@@ -466,6 +481,7 @@ function lobby() {
   return [
     h("div", { class: "panel row spread" }, h("div", {}, h("span", { class: "muted" }, T("code")), h("div", { class: "bigcode", id: "roomcode" }, room.code)),
       h("div", { class: "row" }, h("button", { class: enough ? "" : "main", onclick: copyLink }, T(copied ? "copied" : "share")), h("button", { onclick: leave }, T("leave")))),
+    h("div", { class: "panel" }, openSwitch(room, net.send) || h("p", { class: "muted", id: "isprivate" }, T("private"))),
     h("div", { class: "panel" }, h("h2", {}, `${T("players")} ${room.seats.length}/6`),
       h("div", { class: "order" }, h("strong", { id: "orderlabel" }, T("order")),
         isHost && h("div", { class: "row", role: "radiogroup", "aria-labelledby": "orderlabel" }, ["random", "set"].map((o) =>

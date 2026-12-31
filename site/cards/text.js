@@ -52,7 +52,7 @@ export const COPIES = [2, 6, 2, 2, 2, 2, 2, 1, 1, 1];
 
 const en = {
   room: "Card room", intro: "A quick bluffing game for 2 to 6 players. Hold one card, draw one, play one, and be the last player in.",
-  yourName: "Your name", create: "Create a room", joinTitle: "Join a room", code: "Room code", join: "Join", back: "Return to room {0}",
+  yourName: "Your name", private: "This room is private. People need the code to join.", create: "Create a room", joinTitle: "Join a room", code: "Room code", join: "Join", back: "Return to room {0}",
   theme: "Theme", hostPicks: "The host chooses the game and theme.", players: "Players", needTwo: "Waiting for at least one more player.",
   order: "Playing order", order_random: "Random", order_set: "Choose the order", orderRandom: "Everyone is shuffled when the game starts.",
   orderDrag: "Drag players into the order you're sitting in. A random player goes first.", orderSet: "The host has set this order. A random player goes first.",
@@ -125,7 +125,7 @@ const en = {
 };
 const zh = {
   room: "紙牌室", intro: "2 至 6 人的快節奏心理戰。手上一張牌，抽一張、出一張，撐到最後就贏。",
-  yourName: "你的名字", create: "建立房間", joinTitle: "加入房間", code: "房間代碼", join: "加入", back: "回到房間 {0}",
+  yourName: "你的名字", private: "這是私人房間，需要代碼才能加入。", create: "建立房間", joinTitle: "加入房間", code: "房間代碼", join: "加入", back: "回到房間 {0}",
   theme: "主題", hostPicks: "遊戲和主題由房主選擇。", players: "玩家", needTwo: "至少還需要一位玩家。",
   order: "出牌順序", order_random: "隨機", order_set: "自訂順序", orderRandom: "遊戲開始時會隨機排列所有玩家。",
   orderDrag: "拖曳玩家，排成大家的座位順序。第一位出牌的人隨機決定。", orderSet: "順序由房主決定。第一位出牌的人隨機決定。",
@@ -198,7 +198,7 @@ const zh = {
 };
 const ja = {
   room: "カードルーム", intro: "2〜6人で遊ぶ、短時間の駆け引きゲーム。手札は1枚。1枚引いて1枚出し、最後まで残れば勝ちです。",
-  yourName: "あなたの名前", create: "ルームを作る", joinTitle: "ルームに入る", code: "ルームコード", join: "入る", back: "ルーム {0} に戻る",
+  yourName: "あなたの名前", private: "このルームは非公開です。入るにはコードが必要です。", create: "ルームを作る", joinTitle: "ルームに入る", code: "ルームコード", join: "入る", back: "ルーム {0} に戻る",
   theme: "テーマ", hostPicks: "ゲームとテーマはホストが選びます。", players: "プレイヤー", needTwo: "あと1人以上必要です。",
   order: "プレイする順番", order_random: "ランダム", order_set: "順番を決める", orderRandom: "ゲーム開始時に、全員の順番をランダムに決めます。",
   orderDrag: "ドラッグして、座っている順に並べてください。最初の人はランダムに決まります。", orderSet: "順番はホストが決めました。最初の人はランダムに決まります。",

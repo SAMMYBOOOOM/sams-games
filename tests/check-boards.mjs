@@ -1,5 +1,6 @@
-// Plays Endless Tic-Tac-Toe in real browser pages: against the computer, two on one device, and online.
+// Plays the board games in real browser pages: against the computer, two on one device, and online.
 //   node tests/check-boards.mjs [https://sams-games.duckdns.org] [--shots=FOLDER]
+// ONLY=endless or ONLY=new runs half of it: Endless Tic-Tac-Toe, or the other games and the open lobby.
 // Without an address it starts its own copy of the site and the room server.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -101,6 +102,128 @@ async function lateMessages() {
   expect(Math.abs(seen - real) < 1, `a phone that wakes late shows the right time left (${seen.toFixed(1)}s, really ${real.toFixed(1)}s)`);
   for (const p of [a, b]) await p.press("leave");
 }
+// --- Matryoshka, Ultimate and the open lobby -----------------------------------------------------------
+const tray = (player, size) => `document.querySelectorAll(".tray[data-player='${player}'] button")[${size}].click()`;
+const top = `[...document.querySelectorAll(".dolls button")].map((b) => { const d = b.querySelector(".doll"); return d ? (d.innerHTML.includes("--ring") ? "o" : "x") + d.dataset.size : "--"; }).join(" ")`;
+const small = `document.querySelector(".say small").textContent`;
+async function matryoshka() {
+  const p = await person("Dolls", "zh", "/boards/matryoshka/");
+  await p.shoot("m1-menu-zh");
+  expect((await p.wide()) <= 0, "Matryoshka: the menu fits a phone");
+  await p.press("local");
+  const put = async (player, size, to) => { await p.run(tray(player, size)); await p.tap(to); };
+  await put(0, 0, 0);
+  await p.run(tray(0, 2)); // not this player's turn
+  await p.tap(8);
+  expect((await p.run(top)) === "x0 -- -- -- -- -- -- -- --", "Matryoshka: only the player whose turn it is can place a doll");
+  await put(1, 0, 3);
+  await p.run(tray(0, 0));
+  expect((await p.run(`document.querySelectorAll(".dolls .can").length`)) === 7, "Matryoshka: the squares a small doll can use are marked");
+  await p.tap(3);
+  expect((await p.run(small)).includes("太小"), "Matryoshka: the page says when a doll is too small");
+  await p.tap(7);
+  await put(1, 0, 4);
+  await put(0, 2, 4);
+  await sleep(500);
+  await p.shoot("m2-covered-zh");
+  await put(1, 1, 5);
+  expect((await p.run(top)) === "x0 -- -- o0 x2 o1 -- x0 --", "Matryoshka: a big doll covers a small one");
+  expect((await p.wide()) <= 0 && (await p.run(`document.querySelector(".say").getBoundingClientRect().bottom <= innerHeight`)), "Matryoshka: the whole game fits a phone screen");
+  await p.tap(4);
+  await p.tap(8); // uncovers 3 4 5
+  expect((await p.run(p.over)) && (await p.score()) === "0-1", "Matryoshka: uncovering the other player's line loses");
+  await sleep(600);
+  await p.shoot("m3-uncovered-zh");
+}
+async function ultimate() {
+  const p = await person("Nine", "ja", "/boards/ultimate/");
+  await p.shoot("u1-menu-ja");
+  await p.press("local");
+  p.tap = (cell) => p.run(`document.querySelectorAll(".ultimate button")[${cell}].click()`);
+  const live = `[...document.querySelectorAll(".small")].map((e, i) => (e.classList.contains("live") ? i : "")).join("")`;
+  expect((await p.run(live)) === "012345678", "Ultimate: the first move can go in any board");
+  await p.tap(2);
+  expect((await p.run(live)) === "2", "Ultimate: the square chosen decides the next board");
+  await p.tap(40);
+  expect((await p.run(`document.querySelectorAll(".ultimate .mark").length`)) === 1 && (await p.run(small)) === "今はその盤には打てません。", "Ultimate: another board can't be used, and the page says so");
+  // Cross: 2, 0, 1 in board 0. Ring is sent to 2, 0, 1 and sends cross back to 0.
+  for (const c of [18, 0, 0 * 9 + 3]) await p.tap(c);
+  await p.tap(3 * 9 + 0);
+  const at = Number(await p.run(live));
+  await p.tap(at * 9);
+  await sleep(400);
+  const box = JSON.parse(await p.run(`JSON.stringify((({ width, height }) => ({ width, height }))(document.querySelector(".ultimate button").getBoundingClientRect()))`));
+  expect(box.width >= 35 && (await p.wide()) <= 0, `Ultimate: squares are big enough to tap on a phone (${box.width.toFixed(1)}px)`);
+  expect(await p.run(`document.querySelector(".say").getBoundingClientRect().bottom <= innerHeight`), "Ultimate: the whole game fits a phone screen");
+  await p.shoot("u2-play-ja");
+}
+const FREE = { matryoshka: `(() => { const pick = (l) => l[Math.floor(Math.random() * l.length)], b = pick([...document.querySelectorAll(".tray button[aria-disabled=false], .dolls button[aria-disabled=false]")]); b?.click(); pick([...document.querySelectorAll(".dolls .can")])?.click(); })()`,
+  ultimate: `(() => { const free = [...document.querySelectorAll(".ultimate button[aria-disabled=false]")]; free[Math.floor(Math.random() * free.length)]?.click(); })()` };
+const canMove = `!!document.querySelector(".tray button[aria-disabled=false], .board button[aria-disabled=false], .ultimate button[aria-disabled=false]")`, done = `document.getElementById("next")?.style.visibility === ""`;
+async function newComputers() {
+  await Promise.all([["matryoshka", "easy"], ["matryoshka", "hard"], ["ultimate", "easy"], ["ultimate", "hard"]].map(async ([id, level]) => {
+    const p = await person(`${id} ${level}`, "en", `/boards/${id}/`);
+    await p.press(level);
+    for (let i = 0; i < 90 && !(await p.run(done)); i++) {
+      if (!(await p.waitFor(`${canMove} || ${done}`, 8000))) return expect(false, `${id}, ${level}: the computer did not move`);
+      await p.run(FREE[id]);
+    }
+    expect(await p.run(done), `${id}: a game against the ${level} computer, playing at random, finished ${await p.score()}`);
+    if (level === "hard") await p.shoot(`${id}-over`);
+  }));
+}
+// A stranger finds a public room, joins without typing a code, and both play a game to the end.
+async function openRooms() {
+  const host = "Host" + Math.floor(Math.random() * 1e6), row = `[...document.querySelectorAll(".openrooms li")].find((e) => e.textContent.includes("${host}"))`;
+  const a = await person("Host", "en", "/boards/ultimate/"), b = await person("Guest", "zh", "/boards/ultimate/");
+  await a.run(`${at("name")}.value = "${host}"`);
+  await a.press("create");
+  await a.waitFor(`!!${at("open")}`, 8000);
+  await sleep(600);
+  expect(!(await b.run(`!!${row}`)), "Lobby: a new room is private");
+  await a.press("open");
+  expect(await b.waitFor(`!!${row}`, 5000), "Lobby: a room the host makes public appears for others");
+  await a.shoot("l1-host");
+  await b.run(`${row}.scrollIntoView()`);
+  await b.shoot("l2-list-zh");
+  await b.run(`${row}.querySelector("button").click()`);
+  expect((await b.run(`document.activeElement.id`)) === "name", "Lobby: joining without a name asks for one");
+  await a.press("open");
+  expect(await b.waitFor(`!${row}`, 5000), "Lobby: making it private takes it off the list");
+  await a.press("open");
+  // From the list of every board game, with a name already saved.
+  await b.run(`${at("name")}.value = "小明"; ${at("name")}.closest(".panel").querySelector("#create").click()`);
+  await b.waitFor(`!!${at("roomcode")}`, 8000);
+  await b.press("leave");
+  await b.waitFor(`!!${at("name")}`, 5000);
+  await b.s("Page.navigate", { url: base + "/boards/" });
+  expect(await b.waitFor(`!!${row}`, 8000), "Lobby: the board games page lists it too");
+  await b.shoot("l3-boards-zh");
+  await b.run(`${row}.querySelector("button").click()`);
+  expect(await b.waitFor(`!!document.querySelector(".ultimate")`, 8000), "Lobby: one tap from there goes straight into the game");
+  await a.waitFor(`!!document.querySelector(".ultimate")`, 5000);
+  for (let i = 0; i < 400 && !(await a.run(done)); i++) for (const p of [a, b]) if (await p.run(canMove)) { await p.run(FREE.ultimate); await sleep(120); }
+  await b.waitFor(done, 4000);
+  expect((await a.run(done)) && (await a.score()).split("-").sort().join() === (await b.score()).split("-").sort().join(), "Ultimate: a whole online game, ending " + (await a.score()));
+  for (const p of [a, b]) await p.press("leave");
+  await b.waitFor(`!!${at("name")}`, 4000);
+}
+// A code for one game typed on another game's page.
+async function wrongPage() {
+  const a = await person("Right", "en", "/boards/matryoshka/"), b = await person("Wrong", "en");
+  await a.run(`${at("name")}.value = "Right"`);
+  await a.press("create");
+  await a.waitFor(`!!${at("roomcode")}`, 8000);
+  await b.run(`${at("name")}.value = "Wrong"; ${at("code")}.value = ${JSON.stringify(await a.run(`${at("roomcode")}.textContent`))}; document.querySelector("#joinform button").click()`);
+  expect(await b.waitFor(`location.pathname === "/boards/matryoshka/" && !!document.querySelector(".dolls")`, 8000), "A code typed on another game's page opens the right game");
+  await a.waitFor(`!!document.querySelector(".dolls")`, 5000);
+  const [p, q] = (await a.run(canMove)) ? [a, b] : [b, a];
+  const mine = await p.run(`[...document.querySelectorAll(".tray")].at(-1).dataset.player`);
+  await p.run(tray(mine, 2));
+  await p.tap(4);
+  expect(await q.waitFor(`document.querySelectorAll(".dolls .doll").length === 1`, 4000), "Matryoshka: a move reaches the other player online");
+  for (const x of [a, b]) await x.press("leave");
+}
 async function online() {
   const a = await person("Ann", "en");
   await a.run(`${at("name")}.value = "Ann"; ${at("timed")}.checked = true`);
@@ -143,7 +266,8 @@ async function online() {
 }
 const p2won = `/win|贏/.test(document.querySelector(".say").textContent)`;
 
-await Promise.all([oneDevice, computer, online, lateMessages].map((f) => f().catch((e) => { console.log("FAIL  " + e.message); problems.push(e.message); })));
+const parts = { endless: [oneDevice, computer, online, lateMessages], new: [matryoshka, ultimate, newComputers, openRooms, wrongPage] };
+await Promise.all((parts[process.env.ONLY] ?? Object.values(parts).flat()).map((f) => f().catch((e) => { console.log("FAIL  " + e.message); problems.push(e.message); })));
 for (const p of problems) if (p.includes("rror")) console.log("FAIL  " + p);
 console.log(problems.length ? `\n${problems.length} problem(s)` : "\nPASS  board games");
 await browser.close();

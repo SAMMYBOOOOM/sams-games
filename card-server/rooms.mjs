@@ -11,13 +11,14 @@ const rulesOf = (room) => GAMES[room.kind ?? "classic"];
 export const THEMES = ["fox", "space", "tea", "court"];
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O, which look like 1 and 0
 const EMPTY_FOR = 60 * 60 * 1000;  // delete a room after this long with nobody connected
+const LIST_MAX = 50;               // public rooms shown at once
 const HOST_AWAY = 60 * 1000;       // pass the host role on after this long offline
 
 const fail = (code) => { throw new RuleError(code); };
 
 export class Rooms {
   constructor({ file = null, maxRooms = 100, now = Date.now } = {}) {
-    Object.assign(this, { file, maxRooms, now, rooms: new Map(), sockets: new Map() }); // sockets: seat object -> connection
+    Object.assign(this, { file, maxRooms, now, rooms: new Map(), sockets: new Map(), watchers: new Set() }); // sockets: seat object -> connection. watchers: connections reading the open lobby
     if (file) this.load();
   }
 
@@ -25,7 +26,27 @@ export class Rooms {
   get maxSeats() { return MAX_PLAYERS; }
   settings(m) { return { kind: "classic", theme: THEMES.includes(m.theme) ? m.theme : THEMES[0], order: "random" }; }
   arrived() {}
+  listed(room) { return { kind: room.kind ?? "classic" }; }
   shown(room, at) { return { kind: room.kind ?? "classic", theme: room.theme, order: room.order ?? "random", game: room.match ? rulesOf(room).viewFor(room.match, at) : null }; }
+
+  // --- The open lobby -------------------------------------------------------------------------------
+  // Rooms are private until the host makes them public. The list has only those that can be joined now
+  // and whose host is there.
+  list() {
+    const hostOf = (r) => r.seats.find((s) => s.token === r.host);
+    return [...this.rooms.values()].filter((r) => r.open && !r.match && r.seats.length < this.maxSeats && this.sockets.has(hostOf(r))).slice(-LIST_MAX).reverse()
+      .map((r) => ({ code: r.code, host: hostOf(r).name, players: r.seats.length, max: this.maxSeats, ...this.listed(r) }));
+  }
+  // Several changes close together are sent as one, and only if the list is different.
+  listSoon() {
+    this.listing ??= setTimeout(() => {
+      this.listing = null;
+      const rooms = this.list(), now = JSON.stringify(rooms);
+      if (now === this.lastList) return;
+      this.lastList = now;
+      for (const conn of this.watchers) conn.send({ t: "rooms", rooms });
+    }, 250).unref();
+  }
 
   // --- Saving -------------------------------------------------------------------------------------
   load() {
@@ -69,11 +90,13 @@ export class Rooms {
     this.sockets.set(seat, conn);
     seat.awaySince = null;
     room.emptySince = null;
+    this.watchers.delete(conn);
     Object.assign(conn, { room, seat });
     conn.send({ t: "seat", code: room.code, token: seat.token });
     this.update(room);
   }
   disconnect(conn) {
+    this.watchers.delete(conn);
     const { room, seat } = conn;
     if (!room || this.sockets.get(seat) !== conn) return;
     this.sockets.delete(seat);
@@ -88,6 +111,13 @@ export class Rooms {
   // --- Messages from browsers -----------------------------------------------------------------------
   handle(conn, m) {
     if (!conn.room) {
+      if (m.t === "browse" || (m.t === "sync" && this.watchers.has(conn))) {
+        this.watchers.add(conn);
+        const rooms = this.list();
+        // A change is on its way that this visitor has already seen. Make sure everyone is sent the outcome.
+        if (JSON.stringify(rooms) !== this.lastList) { this.lastList = null; this.listSoon(); }
+        return conn.send({ t: "rooms", rooms });
+      }
       if (m.t === "create") {
         const name = this.name(m.name);
         if (this.rooms.size >= this.maxRooms) fail("server_full");
@@ -114,6 +144,11 @@ export class Rooms {
       fail("not_in_room");
     }
     if (m.t === "sync") return this.tell(conn.room, conn.seat); // a page that has just woken up
+    if (m.t === "open") {
+      if (conn.room.host !== conn.seat.token) fail("host_only");
+      conn.room.open = m.open === true;
+      return this.update(conn.room);
+    }
     this.command(conn, m);
   }
   command(conn, m) {
@@ -192,6 +227,7 @@ export class Rooms {
     const left = room.seats.filter((s) => !s.gone);
     if (!left.length) {
       this.rooms.delete(room.code);
+      this.listSoon();
       return this.saveSoon();
     }
     if (room.host === seat.token) room.host = (left.find((s) => this.sockets.has(s)) ?? left[0]).token;
@@ -202,12 +238,13 @@ export class Rooms {
   // --- Messages to browsers ---------------------------------------------------------------------------
   update(room) {
     this.saveSoon();
+    this.listSoon();
     for (const seat of room.seats) this.tell(room, seat);
   }
   tell(room, seat) {
     const at = room.seats.indexOf(seat);
     this.sockets.get(seat)?.send({
-      t: "room", code: room.code, you: at,
+      t: "room", code: room.code, you: at, open: !!room.open,
       host: room.seats.findIndex((s) => s.token === room.host),
       seats: room.seats.map((s) => ({ name: s.name, online: this.sockets.has(s), gone: !!s.gone })),
       ...this.shown(room, at),

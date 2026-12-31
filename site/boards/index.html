@@ -8,6 +8,7 @@
 <script src="/assets/lang.js"></script>
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/rooms.css">
 </head>
 <body>
 <div class="bar"><nav><a href="/">Sam's Games</a> / <span>Board games</span></nav><button type="button" data-theme-toggle>Theme</button></div>
@@ -15,11 +16,30 @@
 <h1>Board games</h1>
 <ul class="tiles">
 <li><a href="/boards/endless/"><div class="shot" id="endless"></div><strong>Endless Tic-Tac-Toe</strong><span>Your fourth mark makes your oldest disappear. Play the computer or a friend.</span></a></li>
+<li><a href="/boards/matryoshka/"><div class="shot" id="matryoshka"></div><strong>Matryoshka</strong><span>Big dolls cover small ones. Three in a row wins.</span></a></li>
+<li><a href="/boards/ultimate/"><div class="shot" id="ultimate"></div><strong>Ultimate Tic-Tac-Toe</strong><span>Nine boards in one. Your square decides where the other player goes next.</span></a></li>
 </ul>
+<div id="open"></div>
 </main>
 <script type="module">
 import { smallBoard } from "/boards/endless/art.js";
 document.getElementById("endless").innerHTML = smallBoard("X-oox-O-x");
+import { MENU_PICTURE, smallDolls } from "/boards/matryoshka/art.js";
+document.getElementById("matryoshka").innerHTML = smallDolls(MENU_PICTURE);
+import { ultimatePicture } from "/boards/ultimate/art.js";
+document.getElementById("ultimate").innerHTML = ultimatePicture();
+import { openLobby } from "/assets/lobby.js";
+import { TITLES } from "/boards/text.js";
+const lobby = openLobby("/boards/ws", {
+  show: (r) => !!TITLES[r.kind],
+  describe: (r) => TITLES[r.kind][I18N.lang],
+  join(r) { // the game's own page takes them in, or asks for a name first
+    sessionStorage.setItem("boards.enter", r.code);
+    location.href = `/boards/${r.kind}/#${r.code}`;
+  },
+});
+document.getElementById("open").append(lobby.element);
+lobby.start();
 </script>
 </body>
 </html>

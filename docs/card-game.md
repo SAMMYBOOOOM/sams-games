@@ -43,6 +43,7 @@ The server sends the whole table after every move, and each event in the log has
 
 ## Rooms
 
+- Rooms are private unless the host makes them public: see [open-lobby.md](open-lobby.md).
 - Codes have five letters. Nobody can join once a game has started.
 - Each seat has a private token kept in that browser, which is how a refresh gets back in.
 - The playing order is shuffled at the start of each match, or set by the host in the lobby. A random player starts the first round, and each later round starts with the next player along.

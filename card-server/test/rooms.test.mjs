@@ -227,3 +227,55 @@ test("the host chooses the card game, and each keeps to its own moves", async ()
   await host.ask({ t: "kind", kind: "classic" }, isError("wrong_phase"));
   await guest.ask({ t: "leave" }, (m) => m.t === "bye");
 });
+
+test("only rooms their host makes public are listed, and only while they can be joined", async () => {
+  const { url } = await start(), visitor = await player(url), host = await player(url);
+  const isList = (n) => (m) => m.t === "rooms" && m.rooms.length === n;
+  await visitor.ask({ t: "browse" }, isList(0));
+  const { code } = await host.ask({ t: "create", name: "Ann", theme: "fox" }, isRoom);
+  assert.equal(host.room.open, false);
+  let next = visitor.until(isList(1));
+  await host.ask({ t: "open", open: true }, (m) => isRoom(m) && m.open);
+  const { rooms: [listed] } = await next;
+  assert.deepEqual(listed, { code, host: "Ann", players: 1, max: 6, kind: "classic" });
+  assert.ok(visitor.seen.filter((m) => m.t === "rooms").slice(0, -1).every((m) => !m.rooms.length)); // never listed while it was private
+
+  const guest = await player(url);
+  next = visitor.until((m) => isList(1)(m) && m.rooms[0].players === 2);
+  await guest.ask({ t: "join", code: listed.code, name: "Bo" }, isRoom);
+  await next;
+  assert.ok(guest.room.open);
+  await guest.ask({ t: "open", open: false }, isError("host_only"));
+
+  next = visitor.until(isList(0)); // the host's phone is asleep
+  host.ws.close();
+  await next;
+  const back = await player(url);
+  next = visitor.until(isList(1));
+  await back.ask({ t: "rejoin", code, token: host.token }, isRoom);
+  await next;
+  next = visitor.until(isList(0)); // started
+  back.send({ t: "start" });
+  await next;
+  await visitor.ask({ t: "sync" }, isList(0));
+
+  // Going into a room stops the list from being sent.
+  await visitor.ask({ t: "create", name: "Vi", theme: "fox" }, isRoom);
+  const had = visitor.seen.filter((m) => m.t === "rooms").length;
+  await visitor.ask({ t: "open", open: true }, (m) => isRoom(m) && m.open);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(visitor.seen.filter((m) => m.t === "rooms").length, had);
+});
+
+test("a visitor who arrives between two quick changes is sent the outcome", async () => {
+  const { url } = await start(), host = await player(url), visitor = await player(url);
+  await visitor.ask({ t: "browse" }, (m) => m.t === "rooms");
+  await host.ask({ t: "create", name: "Ann", theme: "fox" }, isRoom);
+  await new Promise((r) => setTimeout(r, 400));
+  const late = await player(url);
+  await host.ask({ t: "open", open: true }, (m) => isRoom(m) && m.open);
+  await late.ask({ t: "browse" }, (m) => m.t === "rooms" && m.rooms.length === 1);
+  const outcome = late.until((m) => m.t === "rooms" && !m.rooms.length);
+  host.send({ t: "open", open: false });
+  await outcome;
+});

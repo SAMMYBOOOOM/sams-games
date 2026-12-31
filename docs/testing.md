@@ -29,7 +29,7 @@ Test the card game. The first command checks the rules and rooms. The second pla
 
 One player in that test has movement on, sped up ten times. It fails if a table that was acted out ever differs from the real one.
 
-Test the board games against the computer, with two on one device, and online:
+Test the board games against the computer, with two on one device, and online, and the open lobby. `ONLY=endless` or `ONLY=new` runs half of it, which is easier on the PC:
 
     node tests/check-boards.mjs
     node tests/check-boards.mjs https://sams-games.duckdns.org
