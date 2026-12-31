@@ -3,11 +3,13 @@
   color-scheme: dark;
   --page: #14171f; --panel: #1f242f; --raised: #2a303d; --line: #394152;
   --text: #e6e9ef; --muted: #a3acbd; --accent: #ffd166; --on-accent: #1b1705;
+  --cross: #ff9a4d; --ring: #4cc3e6; /* the marks in the board games */
 }
 :root[data-theme="day"] {
   color-scheme: light;
   --page: #dfe2e6; --panel: #eceef1; --raised: #f7f8f9; --line: #b9bfc9;
   --text: #20252f; --muted: #525b6b; --accent: #8a4b00; --on-accent: #ffffff;
+  --cross: #c2500a; --ring: #0b7599;
 }
 * { box-sizing: border-box; }
 body {

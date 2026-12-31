@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Board games - Sam's Games</title>
+<script src="/assets/words.js"></script>
+<script src="/assets/lang.js"></script>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="bar"><nav><a href="/">Sam's Games</a> / <span>Board games</span></nav><button type="button" data-theme-toggle>Theme</button></div>
+<main class="wrap">
+<h1>Board games</h1>
+<ul class="tiles">
+<li><a href="/boards/endless/"><div class="shot" id="endless"></div><strong>Endless Tic-Tac-Toe</strong><span>Your fourth mark makes your oldest disappear. Play the computer or a friend.</span></a></li>
+</ul>
+</main>
+<script type="module">
+import { smallBoard } from "/boards/endless/art.js";
+document.getElementById("endless").innerHTML = smallBoard("X-oox-O-x");
+</script>
+</body>
+</html>

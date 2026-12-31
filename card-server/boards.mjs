@@ -1,0 +1,78 @@
+// Rooms for the board games: two seats, and the game starts as soon as both are taken.
+import { randomInt } from "node:crypto";
+import { newRound, place } from "../site/boards/endless/rules.js";
+import { RuleError } from "./game.mjs";
+import { Rooms } from "./rooms.mjs";
+
+export const MOVE_TIME = 15000; // with the clock on, running out loses the round
+const GRACE = 700;              // for a move that is still on its way
+const fail = (code) => { throw new RuleError(code); };
+
+export class BoardRooms extends Rooms {
+  constructor({ moveTime = MOVE_TIME, ...options } = {}) {
+    super(options);
+    this.moveTime = moveTime;
+    this.clocks = new Map(); // room code -> timer
+    for (const room of this.rooms.values()) if (room.match?.deadline) this.startClock(room); // after a restart
+  }
+  get maxSeats() { return 2; }
+  settings(m) { return { timer: m.timer === true }; }
+  arrived(room) {
+    if (room.seats.length < 2) return;
+    room.match = { round: 1, starter: randomInt(2), score: [0, 0], late: false, deadline: null };
+    Object.assign(room.match, newRound(room.match.starter));
+  }
+  shown(room) {
+    const { starter, ...game } = room.match ?? {};
+    // "now" lets the page work out how far its clock is from this one. Sending only the time left
+    // would be wrong whenever a message is read late, as when a phone has been asleep.
+    return { timer: room.timer, now: this.now(), game: room.match && { ...game, limit: this.moveTime } };
+  }
+
+  command(conn, m) {
+    const { room, seat } = conn, at = room.seats.indexOf(seat), g = room.match;
+    if (m.t === "leave") return this.unseat(room, seat, "left");
+    if (!g) fail("wrong_phase");
+    if (m.t === "place") {
+      if (g.winner !== null) fail("wrong_phase");
+      if (g.turn !== at) fail("not_your_turn");
+      if (!place(g, m.cell)) fail("bad_target");
+      if (g.winner === null) this.startClock(room); // so the first move of a round is never timed
+      else this.finish(room, at);
+    } else if (m.t === "next") {
+      if (g.winner === null) return; // both players pressed it
+      g.round++;
+      g.starter = 1 - g.starter;
+      Object.assign(g, newRound(g.starter), { late: false });
+    } else fail("bad_message");
+    this.update(room);
+  }
+  finish(room, winner) {
+    this.stopClock(room);
+    room.match.winner = winner;
+    room.match.score[winner]++;
+  }
+  startClock(room) {
+    this.stopClock(room);
+    if (!room.timer) return;
+    room.match.deadline = this.now() + this.moveTime;
+    this.clocks.set(room.code, setTimeout(() => {
+      if (this.rooms.get(room.code) !== room || !room.match || room.match.winner !== null) return;
+      room.match.late = true;
+      this.finish(room, 1 - room.match.turn);
+      this.update(room);
+    }, this.moveTime + GRACE).unref());
+  }
+  stopClock(room) {
+    clearTimeout(this.clocks.get(room.code));
+    this.clocks.delete(room.code);
+    if (room.match) room.match.deadline = null;
+  }
+
+  // Whoever is left keeps the room and its code, and waits for someone to join.
+  unseat(room, seat, why) {
+    this.stopClock(room);
+    room.match = null;
+    super.unseat(room, seat, why);
+  }
+}

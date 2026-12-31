@@ -9,6 +9,8 @@ rsync -az --delete --chmod=D755,F644 -e "ssh -i $SSH_KEY" "$OUT/" "$SERVER:$REMO
 # Card rooms are saved to disk, so restarting the server does not end anyone's game.
 [ -d "$here/../card-server/node_modules/ws" ] || { echo "Run npm ci in card-server first." >&2; exit 1; }
 rsync -az --delete --chmod=D755,F644 --exclude=test -e "ssh -i $SSH_KEY" "$here/../card-server/" "$SERVER:/srv/card-server/"
+# The board game rules are shared with the page, so the server needs a copy in the same place next to it.
+ssh -i "$SSH_KEY" "$SERVER" 'cat > /tmp/rules.js && sudo install -D -m 644 /tmp/rules.js /srv/site/boards/endless/rules.js' < "$here/../site/boards/endless/rules.js"
 ssh -i "$SSH_KEY" "$SERVER" 'cat > /tmp/cards.service.new
   sudo install -m 644 /tmp/cards.service.new /etc/systemd/system/cards.service &&
   sudo systemctl daemon-reload && sudo systemctl enable --quiet cards && sudo systemctl restart cards' < "$here/../deploy/cards.service"

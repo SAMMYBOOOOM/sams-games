@@ -26,6 +26,13 @@ Test the card game. The first command checks the rules and rooms. The second pla
     node tests/check-cards.mjs
     node tests/check-cards.mjs https://sams-games.duckdns.org --players=6
 
+One player in that test has movement on, sped up ten times. It fails if a table that was acted out ever differs from the real one.
+
+Test the board games against the computer, with two on one device, and online:
+
+    node tests/check-boards.mjs
+    node tests/check-boards.mjs https://sams-games.duckdns.org
+
 Check that no English is left on any page, menu or settings box in the other languages:
 
     node tests/check-languages.mjs

@@ -1,34 +1,20 @@
 // The card room page. The server decides everything; this only shows the room and sends choices.
+import { codeFromLink, connection, h, storage } from "/assets/client.js";
 import { art } from "./art.js";
 import { COPIES, TEXT, THEMES } from "./text.js";
 
 const app = document.getElementById("app");
-const store = {
-  get: (k) => { try { return localStorage.getItem("cards." + k); } catch { return null; } },
-  set: (k, v) => { try { v === null ? localStorage.removeItem("cards." + k) : localStorage.setItem("cards." + k, v); } catch {} },
-};
+const store = storage("cards.");
 let lang = I18N.lang; // the whole site's choice, from /assets/lang.js
 let room = null;     // the latest room message
-let code = location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5);
+let code = codeFromLink();
 let pick = {};       // the move being put together: { card, target, guess, flip }
 let notice = "";     // an error code or message key to show
-let link = "idle";   // idle, open, lost, elsewhere
 let wasMyTurn = false, copied = false;
 let dragging = false; // while the host drags a player, updates wait so the list stays put
 
 // --- Small helpers ----------------------------------------------------------------------------------
 const T = (key, ...args) => TEXT[lang][key].replace(/\{(\d)\}/g, (_, i) => args[i]);
-function h(tag, props = {}, ...children) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else if (k === "svg") e.innerHTML = v; // only ever our own drawings from art.js
-    else e.setAttribute(k, v === true ? "" : v);
-  }
-  e.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
-  return e;
-}
 const theme = () => room?.theme ?? "fox";
 const cardName = (c) => THEMES[theme()].names[lang][c];
 const label = (c) => (lang !== "en" ? `「${c} ${cardName(c)}」` : `${cardName(c)} (${c})`);
@@ -44,35 +30,12 @@ const list = (seats) => {
 };
 const drawing = (c) => { const box = document.createElement("template"); box.innerHTML = art(theme(), c); return box.content.firstChild; };
 
-// --- Connection -------------------------------------------------------------------------------------
-let ws = null, tries = 0, timer = null, first = null;
-function connect(message) {
-  first = message ?? first;
-  clearTimeout(timer);
-  if (ws && ws.readyState < 2) { ws.onclose = null; ws.close(); }
-  const socket = (ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/cards/ws`));
-  socket.onopen = () => { tries = 0; link = "open"; socket.send(JSON.stringify(first)); };
-  socket.onmessage = (e) => receive(JSON.parse(e.data));
-  socket.onclose = () => {
-    if (link === "elsewhere" || !first) return;
-    link = "lost";
-    render();
-    timer = setTimeout(connect, Math.min(10000, 700 * 2 ** tries++));
-  };
-}
-function send(message) {
-  if (ws?.readyState === 1) ws.send(JSON.stringify(message));
-}
-function disconnect() {
-  first = null;
-  clearTimeout(timer);
-  link = "idle";
-  if (ws) { ws.onclose = null; ws.close(); }
-}
-document.addEventListener("visibilitychange", () => { if (!document.hidden && link === "lost") connect(); });
+// --- Messages from the server -------------------------------------------------------------------------
+const net = connection("/cards/ws", { message: receive, lost: render });
 
 function goHome(message = "") {
-  disconnect();
+  net.close();
+  finishMoving();
   if (room) store.set("seat." + room.code, null);
   store.set("last", null);
   room = null;
@@ -87,14 +50,15 @@ function receive(m) {
     code = m.code;
     store.set("seat." + code, m.token);
     store.set("last", code);
-    first = { t: "rejoin", code, token: m.token }; // what to say if the connection drops
+    net.remember({ t: "rejoin", code, token: m.token });
     history.replaceState(null, "", "#" + code);
     notice = "";
     return;
   }
   if (m.t === "bye") {
     if (m.why !== "elsewhere") return goHome(m.why === "removed" ? "removed" : "");
-    link = "elsewhere";
+    net.state = "elsewhere";
+    finishMoving();
     return render();
   }
   if (m.t === "error") {
@@ -104,35 +68,246 @@ function receive(m) {
       if (m.code === "no_room" && room) return goHome("no_room");
       room = null;
     }
-    if (!room) disconnect();
+    if (!room) net.close();
     notice = m.code;
     return render();
   }
   if (m.t === "room") {
     const g = m.game, before = room?.game;
     if (!before || !g || before.turn !== g.turn || before.phase !== g.phase || before.log.length !== g.log.length || String(before.hand) !== String(g.hand)) pick = {};
+    // Act out what is new. While that goes on, "stage" is the table as it looks at that moment.
+    const act = moving(room, m);
+    if (!act && (!g || !before || g.log.at(-1)?.id !== before.log.at(-1)?.id || g.round !== before.round)) finishMoving();
     room = m;
-    const myTurn = !!g && g.turn === m.you && (g.phase === "play" || g.phase === "keep");
-    if (myTurn && !wasMyTurn && navigator.vibrate) navigator.vibrate(60);
-    wasMyTurn = myTurn;
     notice = "";
-    render();
+    if (act) waitingActs.push(act);
+    if (act && !stage) perform();
+    else render();
+    if (!stage) announce();
   }
 }
 
+function announce() {
+  const g = room?.game, myTurn = !!g && g.turn === room.you && (g.phase === "play" || g.phase === "keep");
+  if (myTurn && !wasMyTurn && navigator.vibrate) navigator.vibrate(60);
+  if (myTurn !== wasMyTurn) { wasMyTurn = myTurn; title(); }
+}
+
+// --- Movement -------------------------------------------------------------------------------------------
+// The server sends the whole table after each move. moving() compares two of those and lists what
+// happened; perform() acts it out one step at a time and then shows the real table.
+const SPEEDS = ["normal", "fast", "off"];
+const speed = () => { const s = store.get("motion"); return SPEEDS.includes(s) ? s : "fast"; };
+const still = matchMedia("(prefers-reduced-motion: reduce)"); // then cards change place without flying
+let stage = null, waitingActs = [], skipping = false, wake = null;
+
+function moving(from, to) {
+  const g = to.game, before = from?.game;
+  if (!from || !g || speed() === "off" || document.hidden) return null;
+  const ended = (x) => x.phase === "roundEnd" || x.phase === "matchEnd";
+  if (g.log.length === 1 && g.log[0].t === "round" && (!before || ended(before))) return { deal: true, before, after: g, events: g.log, fresh: !before || before.phase === "matchEnd" };
+  if (!before || before.round !== g.round) return null;
+  const last = before.log.at(-1)?.id ?? 0, events = g.log.filter((e) => e.id > last);
+  // More than one move means this browser was away, so go straight to the present.
+  if (!events.length || events.filter((e) => e.t === "play" || e.t === "kept").length > 1) return null;
+  return { before, after: g, events };
+}
+function finishMoving() {
+  waitingActs = [];
+  skipping = !!stage;
+  wake?.();
+}
+const wait = (ms) => new Promise((done) => {
+  if (skipping) return done();
+  const pace = (speed() === "normal" ? 1 : 0.45) * (waitingActs.length ? 0.5 : 1); // hurry if more has happened
+  const timer = setTimeout(end, ms * pace);
+  function end() { clearTimeout(timer); wake = null; done(); }
+  wake = end;
+});
+// Redraws the table only, so that nothing else on the page is replaced under a finger.
+function paint() {
+  if (skipping || !stage || !room?.game) return;
+  const felt = app.querySelector(".felt"), mine = app.querySelector(".mine");
+  if (!felt || !mine) return render();
+  felt.replaceWith(theTable(stage));
+  mine.replaceWith(myPanel(stage));
+}
+const placeOf = (seat) => app.querySelector(`.place[data-seat="${seat}"]`);
+const handOf = (seat) => (seat === room?.you && app.querySelector(".hand .card")) || placeOf(seat)?.querySelector(".backs") || placeOf(seat);
+const boxOf = (e) => { const r = e?.getBoundingClientRect(); return r && { x: r.x + r.width / 2 + scrollX, y: r.y + r.height / 2 + scrollY }; };
+// Flies a face-down card between two places. The faces only show once it has arrived.
+async function fly(from, to, delay = 0) {
+  if (skipping || still.matches || !from || !to) return;
+  if (delay) await wait(delay);
+  if (skipping) return;
+  const card = h("div", { class: "flying" }, h("span", { class: "back" }));
+  document.body.append(card);
+  const at = (p, more) => `translate(${p.x - card.offsetWidth / 2}px, ${p.y - card.offsetHeight / 2}px) ${more}`;
+  Object.assign(card.style, { left: 0, top: 0 });
+  const quick = speed() === "normal" ? 1 : 0.5;
+  const flight = card.animate([{ transform: at(from, "scale(.8)") }, { transform: at({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, "scale(1.15) rotate(6deg)") }, { transform: at(to, "scale(.9)") }], { duration: 480 * quick, easing: "ease-in-out" });
+  flights.add(flight);
+  await flight.finished.catch(() => {});
+  flights.delete(flight);
+  card.remove();
+}
+const flights = new Set();
+function arrow(from, to) {
+  document.querySelector(".arrow")?.remove();
+  if (skipping || from === undefined) return;
+  const a = placeOf(from)?.getBoundingClientRect(), b = placeOf(to)?.getBoundingClientRect(), felt = app.querySelector(".felt")?.getBoundingClientRect();
+  if (!a || !b) return;
+  // From inside one seat to the edge of the other, bending away from the middle of the table.
+  const mid = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }), p = mid(a), q = mid(b);
+  const edge = (r, c, d) => { const dx = d.x - c.x, dy = d.y - c.y, k = Math.min(r.width / 2 / Math.abs(dx || 1e-6), r.height / 2 / Math.abs(dy || 1e-6), 0.45); return { x: c.x + dx * k, y: c.y + dy * k }; };
+  const rim = edge(a, p, q), e = edge(b, q, p), s = { x: p.x + (rim.x - p.x) * 0.4, y: p.y + (rim.y - p.y) * 0.4 }, len = Math.hypot(e.x - s.x, e.y - s.y) || 1;
+  const side = felt && (e.x - s.x) * (felt.y + felt.height / 2 - s.y) - (e.y - s.y) * (felt.x + felt.width / 2 - s.x) > 0 ? 1 : -1, bend = len > 150 ? Math.min(140, len * 0.45) : len / 5; // long ones go around the card in the middle
+  const c = { x: (s.x + e.x) / 2 + ((e.y - s.y) / len) * bend * side, y: (s.y + e.y) / 2 - ((e.x - s.x) / len) * bend * side };
+  const turn = Math.atan2(e.y - c.y, e.x - c.x), tip = (by) => `${e.x - 15 * Math.cos(turn + by)} ${e.y - 15 * Math.sin(turn + by)}`;
+  document.body.append(h("div", { svg: `<svg class="arrow" style="left:${scrollX}px;top:${scrollY}px" width="1" height="1" aria-hidden="true"><path class="line" pathLength="1" d="M${s.x} ${s.y}Q${c.x} ${c.y} ${e.x} ${e.y}"/><path class="head" d="M${tip(0.5)}L${e.x} ${e.y}L${tip(-0.5)}"/></svg>` }).firstChild);
+}
+const drop = (cards, card) => { const i = cards.indexOf(card); if (i >= 0) cards.splice(i, 1); };
+
+async function perform() {
+  while (waitingActs.length && !skipping) {
+    const { deal, before, after, events, fresh } = waitingActs.shift(), you = room.you;
+    const s = (stage = structuredClone(deal ? after : before));
+    Object.assign(s, { options: null, result: null, phase: "play", say: null, spot: [] });
+    lookAt(".felt", "start");
+    const deck = () => boxOf(app.querySelector(".deck .stackup"));
+    const draw = async (seat, hand) => {
+      const from = s.deck > 0 ? deck() : boxOf(app.querySelector(".spare .stackup"));
+      if (s.deck > 0) s.deck--; else s.spare = false;
+      paint();
+      await fly(from, boxOf(handOf(seat)));
+      s.players[seat].cards++;
+      if (seat === you) s.hand = [...hand];
+      paint();
+    };
+    const tell = (e, tone = "", spot = s.spot) => { s.log = [...s.log, e]; Object.assign(s, { say: { e, tone }, spot }); paint(); };
+
+    if (deal) {
+      const seats = after.players.flatMap((p, i) => (p.gone ? [] : [i]));
+      s.players.forEach((p) => Object.assign(p, { cards: 0, played: [], safe: false, out: p.gone }));
+      Object.assign(s, { deck: after.deck + seats.length + 1, hand: [], log: [], turn: null });
+      if (fresh) render(); else paint();
+      tell(events[0]);
+      await wait(500);
+      await Promise.all(seats.map((i, n) => fly(deck(), boxOf(handOf(i)), n * 130)));
+      s.deck -= seats.length;
+      seats.forEach((i) => { s.players[i].cards = 1; });
+      s.hand = after.hand.slice(0, 1);
+      paint();
+      await wait(600);
+    }
+    for (const e of deal ? [] : events) {
+      const p = s.players[e.p], them = s.players[e.target];
+      if (e.t === "play") {
+        const from = boxOf(handOf(e.p));
+        p.cards--;
+        if (e.p === you) drop(s.hand, e.card);
+        Object.assign(s, { spot: [], say: null });
+        paint();
+        await fly(from, boxOf(app.querySelector(".spot")));
+        p.played.push(e.card);
+        if (e.card === 4) p.safe = true;
+        s.aimed = e.target;
+        tell(e, "", [e.card]);
+        if (e.target !== undefined && e.target !== e.p) arrow(e.p, e.target);
+        await wait(e.target === undefined ? 1300 : 1900);
+        if (e.card === 6) for (let n = before.deck - after.deck - (after.phase === "play" ? 1 : 0); n > 0; n--) await draw(e.p, after.hand);
+        if (e.card === 7 && them) {
+          const a = boxOf(handOf(e.p)), b = boxOf(handOf(e.target));
+          await Promise.all([fly(a, b), fly(b, a)]);
+        }
+      } else if (e.t === "right" || e.t === "wrong") {
+        tell(e, e.t === "right" ? "good" : "bad");
+        if (e.t === "right") placeOf(e.target)?.classList.add("hit");
+        await wait(1200);
+      } else if (e.t === "out") {
+        arrow();
+        p.out = true;
+        p.safe = false;
+        p.cards = 0;
+        p.played.push(...e.cards);
+        if (e.p === you) s.hand = [];
+        tell(e, "bad", e.cards.length ? e.cards : s.spot);
+        placeOf(e.p)?.classList.add("hit");
+        await wait(1800);
+      } else if (e.t === "discard") {
+        p.cards--;
+        p.played.push(e.card);
+        if (e.p === you) s.hand = [];
+        tell(e, "", [e.card]);
+        await wait(1400);
+        await draw(e.p, after.hand.slice(0, 1));
+      } else if (e.t === "saw" || e.t === "compared") {
+        tell(e, "secret", e.t === "saw" ? [e.card] : [e.mine, e.theirs]);
+        await wait(2200);
+      } else if (e.t === "swapped") {
+        s.hand = [e.got];
+        tell(e, "secret", [e.got]);
+        await wait(2000);
+      } else if (e.t === "kept") {
+        const from = boxOf(handOf(e.p));
+        p.cards = 1;
+        if (e.p === you) s.hand = after.hand.slice(0, 1);
+        tell(e, "", []);
+        await Promise.all(Array.from({ length: e.n }, (_, n) => fly(from, deck(), n * 150)));
+        s.deck += e.n;
+        paint();
+        await wait(900);
+      } else {
+        tell(e);
+        await wait(1200);
+      }
+    }
+    arrow();
+    s.aimed = null;
+    if (after.phase === "play" && (deal || after.turn !== before.turn || before.phase === "keep")) {
+      s.turn = after.turn;
+      s.players[s.turn].safe = false;
+      await draw(after.turn, after.hand);
+    }
+    if (after.result) await wait(400);
+    if (!skipping) dispatchEvent(new CustomEvent("moved", { detail: { shown: s, real: after } })); // for the tests
+  }
+  stage = null;
+  waitingActs = [];
+  skipping = false;
+  for (const f of flights) f.cancel();
+  document.querySelectorAll(".flying, .arrow").forEach((e) => e.remove());
+  render();
+  announce();
+  if (wasMyTurn) lookAt(".mine", "nearest");
+}
+// On a small screen, brings the part that matters into view, unless the rules are being read.
+function lookAt(part, block) {
+  const e = app.querySelector(part), r = e?.getBoundingClientRect(), rules = document.getElementById("guide")?.getBoundingClientRect();
+  if (!r || document.hidden || rules?.top < innerHeight / 2) return;
+  if (r.top < 0 || (block === "nearest" && r.bottom > innerHeight)) e.scrollIntoView({ block, behavior: still.matches ? "auto" : "smooth" });
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && stage) finishMoving(); });
+window.addEventListener("resize", () => arrow());
+document.addEventListener("click", (e) => {
+  const r = stage && app.querySelector(".felt")?.getBoundingClientRect();
+  if (r && !e.target.closest("button") && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) finishMoving();
+});
+
 // --- Screens ----------------------------------------------------------------------------------------
+const title = () => { document.title = (wasMyTurn && room?.game ? "● " : "") + T("room") + " - Sam's Games"; };
 function render() {
   if (dragging) return;
   document.body.dataset.game = theme();
-  document.title = (wasMyTurn && room?.game ? "● " : "") + T("room") + " - Sam's Games";
+  title();
   const typed = [...app.querySelectorAll("input")].map((i) => [i.id, i.value]);
   const opened = [...app.querySelectorAll("details[open]")].map((d) => d.id);
   const focused = document.activeElement?.id;
   const top = [];
-  if (link === "lost") top.push(h("p", { class: "notice", role: "status" }, T("reconnecting")));
+  if (net.state === "lost") top.push(h("p", { class: "notice", role: "status" }, T("reconnecting")));
   if (notice) top.push(h("p", { class: "notice", role: "alert" }, TEXT[lang].errors[notice] ?? TEXT[lang][notice] ?? TEXT[lang].errors.other));
-  const body = link === "elsewhere"
-    ? [h("div", { class: "panel" }, h("p", {}, T("elsewhere")), h("button", { class: "main", onclick: () => { link = "idle"; connect(); } }, T("useHere")))]
+  const body = net.state === "elsewhere"
+    ? [h("div", { class: "panel" }, h("p", {}, T("elsewhere")), h("button", { class: "main", onclick: () => { net.state = "idle"; net.connect(); } }, T("useHere")))]
     : !room ? home() : room.game ? table() : lobby();
   app.replaceChildren(...top, ...body);
   for (const [id, value] of typed) if (id && document.getElementById(id)) document.getElementById(id).value = value;
@@ -147,7 +322,7 @@ function home() {
     return value;
   };
   const last = store.get("last");
-  const go = (message) => { notice = ""; connect(message); };
+  const go = (message) => { notice = ""; net.connect(message); };
   return [
     h("h1", {}, T("room")), h("p", { class: "muted" }, T("intro")),
     last && store.get("seat." + last) && h("p", {}, h("button", { class: "main", onclick: () => { code = last; go({ t: "rejoin", code: last, token: store.get("seat." + last) }); } }, T("back", last))),
@@ -168,7 +343,7 @@ async function copyLink() {
   render();
   setTimeout(() => { copied = false; if (room) render(); }, 2000);
 }
-const leave = () => { if (confirm(T("leaveSure"))) send({ t: "leave" }); };
+const leave = () => { if (confirm(T("leaveSure"))) net.send({ t: "leave" }); };
 
 // The host's own playing order. Shown at once, then sent; the server's answer is what counts.
 function setOrder(names) {
@@ -177,7 +352,7 @@ function setOrder(names) {
   room.seats = [...seats].sort((a, b) => place(a) - place(b));
   room.you = room.seats.indexOf(me);
   room.host = room.seats.indexOf(boss);
-  send({ t: "order", order: "set", names: room.seats.map((s) => s.name) });
+  net.send({ t: "order", order: "set", names: room.seats.map((s) => s.name) });
   render();
 }
 function moveSeat(i, by) {
@@ -225,26 +400,26 @@ function lobby() {
     h("div", { class: "panel" }, h("h2", {}, `${T("players")} ${room.seats.length}/6`),
       h("div", { class: "order" }, h("strong", { id: "orderlabel" }, T("order")),
         isHost && h("div", { class: "row", role: "radiogroup", "aria-labelledby": "orderlabel" }, ["random", "set"].map((o) =>
-          h("button", { id: "order-" + o, role: "radio", "aria-checked": String(room.order === o), onclick: () => send({ t: "order", order: o }) }, T("order_" + o)))),
+          h("button", { id: "order-" + o, role: "radio", "aria-checked": String(room.order === o), onclick: () => net.send({ t: "order", order: o }) }, T("order_" + o)))),
         h("p", { class: "muted" }, T(room.order === "set" ? (isHost ? "orderDrag" : "orderSet") : "orderRandom"))),
       h("ul", { class: "seats" + (room.order === "set" ? " ordered" : "") }, room.seats.map((s, i) => h("li", { class: "seat row spread", "data-name": s.name, onpointerdown: arranging && dragSeat },
         h("span", { class: "row" }, arranging && h("span", { class: "handle", "aria-hidden": "true" }, "⠿"), h("span", {}, room.order === "set" && `${i + 1}. `, h("strong", {}, s.name), " ", tags(i))),
         arranging && h("span", { class: "row updown" },
           h("button", { id: "up:" + s.name, disabled: i === 0, "aria-label": T("moveUp", s.name), onclick: () => moveSeat(i, -1) }, "↑"),
           h("button", { id: "down:" + s.name, disabled: i === room.seats.length - 1, "aria-label": T("moveDown", s.name), onclick: () => moveSeat(i, 1) }, "↓")),
-        isHost && i !== room.you && h("button", { onclick: () => { if (confirm(T("removeSure", s.name))) send({ t: "remove", seat: i }); } }, T("remove"))))),
-      isHost ? h("div", { class: "row" }, h("button", { class: "main", id: "start", disabled: !enough, onclick: () => send({ t: "start" }) }, T("start")), !enough && h("span", { class: "muted" }, T("needTwo")))
+        isHost && i !== room.you && h("button", { onclick: () => { if (confirm(T("removeSure", s.name))) net.send({ t: "remove", seat: i }); } }, T("remove"))))),
+      isHost ? h("div", { class: "row" }, h("button", { class: "main", id: "start", disabled: !enough, onclick: () => net.send({ t: "start" }) }, T("start")), !enough && h("span", { class: "muted" }, T("needTwo")))
         : h("p", { class: "status" }, T("waitHost", room.seats[room.host].name))),
     h("div", { class: "panel" }, h("h2", { id: "themelabel" }, T("theme")), !isHost && h("p", { class: "muted" }, T("hostPicks")),
       h("div", { class: "themes", role: "radiogroup", "aria-labelledby": "themelabel" }, Object.entries(THEMES).map(([id, t]) =>
-        h("button", { role: "radio", "aria-checked": String(id === room.theme), disabled: !isHost, onclick: () => send({ t: "theme", theme: id }) },
+        h("button", { role: "radio", "aria-checked": String(id === room.theme), disabled: !isHost, onclick: () => net.send({ t: "theme", theme: id }) },
           h("span", { svg: art(id, 9) }), h("span", {}, h("strong", {}, t.title[lang]), h("small", {}, t.story[lang])))))),
     guide(),
   ];
 }
-function tags(i) {
+function tags(i, mine) {
   const s = room.seats[i];
-  return [i === room.you && "you", i === room.host && "host", s.gone ? "left" : !s.online && "offline"].filter(Boolean).map((k) => [h("span", { class: "tag" }, T(k)), " "]);
+  return [i === room.you && !mine && "you", i === room.host && "host", s.gone ? "left" : !s.online && "offline"].filter(Boolean).map((k) => [h("span", { class: "tag" }, T(k)), " "]);
 }
 const chip = (c) => h("span", { class: "chip", title: cardName(c) }, drawing(c), String(c));
 
@@ -253,30 +428,61 @@ function bigCard(c, props = {}) {
 }
 
 function table() {
-  const g = room.game, me = g.players[room.you], over = g.phase === "roundEnd" || g.phase === "matchEnd";
-  const mine = !over && g.turn === room.you, isHost = room.host === room.you;
+  const g = stage ?? room.game, over = !stage && (g.phase === "roundEnd" || g.phase === "matchEnd"), isHost = room.host === room.you;
+  const away = isHost ? room.seats.flatMap((s, i) => (i !== room.you && !s.gone && !s.online ? [i] : [])) : [];
+  const nextSpeed = () => { store.set("motion", SPEEDS[(SPEEDS.indexOf(speed()) + 1) % SPEEDS.length]); if (speed() === "off") finishMoving(); render(); };
   return [
-    h("div", { class: "row spread" }, h("span", { class: "muted" }, `${T("round", g.round)} · ${T("deck", g.deck)}`),
-      h("span", { class: "row" }, h("span", { class: "tag" }, room.code), h("button", { onclick: leave }, T("leave")))),
-    g.open.length > 0 && h("div", { class: "row" }, h("span", { class: "muted" }, T("open")), h("span", { class: "chips" }, g.open.map(chip))),
+    h("div", { class: "row spread" }, h("span", { class: "muted" }, T("round", g.round)),
+      h("span", { class: "row" }, h("button", { id: "motion", onclick: nextSpeed }, T("motion", T("motion_" + speed()))), h("button", { onclick: leave }, T("leave")))),
     over && results(g, isHost),
-    !over && h("div", { class: "panel mine" + (mine ? " turn" : "") },
-      h("p", { class: "status", role: "status" }, mine ? T(g.phase === "keep" ? "keepTurn" : "yourTurn") : me.out ? T("youAreOut") : T("theirTurn", room.seats[g.turn].name)),
-      news(recent(g.log)),
-      h("div", { class: "hand" }, g.hand.map((c, i) => {
-        const blocked = mine && g.phase === "play" && g.options[c].blocked;
-        return bigCard(c, mine ? { "aria-pressed": String(pick.at === i), disabled: blocked, onclick: () => { pick = pick.at === i ? {} : { at: i, card: c }; render(); } } : {});
-      })),
-      mine && Object.values(g.options ?? {}).some((o) => o.blocked) && h("p", { class: "muted" }, T("must8", cardName(8))),
-      mine && pick.card !== undefined && (g.phase === "keep" ? keepPanel(g) : playPanel(g))),
-    h("ul", { class: "seats table" }, g.players.map((p, i) => h("li", { class: `seat${!over && g.turn === i ? " turn" : ""}${p.out || p.gone ? " dim" : ""}` },
-      h("div", {}, `${i + 1}. `, h("strong", {}, room.seats[i].name), " ", tags(i), p.out && !p.gone && h("span", { class: "tag" }, T("out")), p.safe && h("span", { class: "tag safe" }, T("safe"))),
-      h("div", { class: "pts" }, T("points", p.points, g.goal)),
-      h("div", { class: "chips", "aria-label": T("played") }, p.played.map(chip)),
-      isHost && i !== room.you && !room.seats[i].gone && !room.seats[i].online && h("button", { onclick: () => { if (confirm(T("removeSure", room.seats[i].name))) send({ t: "remove", seat: i }); } }, T("remove"))))),
+    theTable(g),
+    !over && myPanel(g),
+    away.length > 0 && h("div", { class: "row" }, away.map((i) => h("button", { onclick: () => { if (confirm(T("removeSure", room.seats[i].name))) net.send({ t: "remove", seat: i }); } }, `${T("remove")}: ${room.seats[i].name} (${T("offline")})`))),
     h("div", { class: "panel" }, h("details", { id: "history", open: over }, h("summary", {}, T("history")), news(g.log))),
     guide(),
   ].filter(Boolean);
+}
+const back = () => h("span", { class: "back" });
+const PLACES = { 1: "b", 2: "ac", 3: "lbr", 4: "lacr", 5: "labcr" }; // where the others sit, clockwise from this player
+function theTable(g) {
+  const n = g.players.length, others = Array.from({ length: n - 1 }, (_, k) => (room.you + 1 + k) % n);
+  const last = g.log.at(-1), said = g.say === undefined ? last && { e: last, tone: last.secret ? "secret" : "" } : g.say;
+  const played = g.log.findLast((e) => e.t === "play"), spot = g.spot ?? (played ? [played.card] : []);
+  const layers = Math.min(5, Math.ceil(g.deck / 3));
+  return h("section", { class: `felt n${n - 1}` },
+    others.map((i, k) => seatAt(g, i, `grid-area:${PLACES[n - 1][k]}`)),
+    h("div", { class: "mid" },
+      h("div", { class: "piles" },
+        h("div", { class: "pile deck", role: "img", "aria-label": T("deck", g.deck) },
+          h("span", { class: "stackup" + (g.deck ? "" : " none") }, Array.from({ length: layers }, (_, i) => h("span", { class: "back", style: `transform:translate(${i * 1.5}px,${(layers - 1 - i) * 1.5}px)` })), h("b", {}, h("span", {}, String(g.deck)))), T("deckShort")),
+        g.spare !== false && h("div", { class: "pile spare" }, h("span", { class: "stackup" }, back()), T("spare")),
+        g.open.length > 0 && h("div", { class: "pile" }, h("span", { class: "chips" }, g.open.map(chip)), T("open"))),
+      h("div", { class: "spot" }, spot.map((c) => h("div", { class: "big" + (stage ? " pop" : "") }, h("span", { svg: art(theme(), c) }), h("i", {}, String(c)), cardName(c))))),
+    h("div", { class: `say ${said?.tone ?? ""}` }, said && h("span", {}, said.e.secret && h("small", {}, T("secret"), h("br")), line(said.e)), stage && h("small", {}, T("skip"))),
+    seatAt(g, room.you));
+}
+function seatAt(g, i, style) {
+  const p = g.players[i], over = !stage && !!g.result, mine = i === room.you, shown = over ? g.result.hands[i] : null;
+  // While choosing whom a card is for, the seats on the table can be pressed as well as the buttons.
+  const can = !stage && pick.card !== undefined && g.phase === "play" && g.options?.[pick.card]?.targets.includes(i);
+  const state = [!over && g.turn === i && "turn", (p.out || p.gone) && "out", can && "can", can && pick.target === i && "chosen", g.aimed === i && "aimed", over && g.result.winners.includes(i) && "win", mine && "me"].filter(Boolean).join(" ");
+  return h("div", { class: "place " + state, "data-seat": i, style, onclick: can ? () => { pick.target = i; render(); } : undefined },
+    h("div", {}, h("strong", {}, room.seats[i].name), h("div", { class: "pts" }, T("points", p.points, g.goal)),
+      tags(i, mine), p.out && !p.gone && h("span", { class: "tag" }, T("out")), p.safe && h("span", { class: "tag safe pop" }, T("safe"))),
+    (!mine || shown !== null) && h("div", { class: "backs" }, shown !== null ? chip(shown) : Array.from({ length: p.cards }, back)),
+    h("div", { class: "chips", "aria-label": T("played") }, p.played.map(chip)));
+}
+function myPanel(g) {
+  const me = g.players[room.you], mine = !stage && g.turn === room.you;
+  return h("div", { class: "panel mine" + (mine ? " turn" : "") },
+    h("p", { class: "status", role: "status" }, mine ? T(g.phase === "keep" ? "keepTurn" : "yourTurn") : me.out ? T("youAreOut") : stage || g.turn === room.you ? "\u00a0" : T("theirTurn", room.seats[g.turn].name)),
+    h("div", { class: "hand" }, g.hand.map((c, i) => {
+      const blocked = mine && g.phase === "play" && g.options[c].blocked;
+      return bigCard(c, mine ? { "aria-pressed": String(pick.at === i), disabled: blocked, onclick: () => { pick = pick.at === i ? {} : { at: i, card: c }; render(); document.getElementById("action")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } } : {});
+    })),
+    mine && Object.values(g.options ?? {}).some((o) => o.blocked) && h("p", { class: "muted" }, T("must8", cardName(8))),
+    mine && pick.card !== undefined && (g.phase === "keep" ? keepPanel(g) : playPanel(g)),
+    news(recent(g.log)));
 }
 
 function playPanel(g) {
@@ -291,14 +497,14 @@ function playPanel(g) {
     needsTarget && !targets.length && h("p", {}, T("noTarget")),
     needGuess && [h("h2", {}, T("chooseGuess")), h("div", { class: "choices", id: "guesses" }, [0, 2, 3, 4, 5, 6, 7, 8, 9].map((c) =>
       h("button", { "aria-pressed": String(pick.guess === c), onclick: choose("guess", c) }, drawing(c), `${c} ${cardName(c)}`)))],
-    h("div", { class: "row" }, h("button", { class: "main", id: "confirm", disabled: !ready, onclick: () => send({ t: "play", card: pick.card, target: pick.target, guess: pick.guess }) }, T("play", cardName(pick.card))),
+    h("div", { class: "row" }, h("button", { class: "main", id: "confirm", disabled: !ready, onclick: () => net.send({ t: "play", card: pick.card, target: pick.target, guess: pick.guess }) }, T("play", cardName(pick.card))),
       h("button", { onclick: () => { pick = {}; render(); } }, T("cancel"))));
 }
 function keepPanel(g) {
   const under = g.hand.filter((_, i) => i !== pick.at);
   if (pick.flip) under.reverse();
   return h("div", { id: "action" }, h("p", {}, T("under", cardName(under.at(-1)))),
-    h("div", { class: "row" }, h("button", { class: "main", id: "confirm", onclick: () => send({ t: "keep", card: pick.card, under }) }, T("keep", cardName(pick.card))),
+    h("div", { class: "row" }, h("button", { class: "main", id: "confirm", onclick: () => net.send({ t: "keep", card: pick.card, under }) }, T("keep", cardName(pick.card))),
       under.length > 1 && h("button", { onclick: () => { pick.flip = !pick.flip; render(); } }, T("swapOrder"))));
 }
 function results(g, isHost) {
@@ -309,8 +515,8 @@ function results(g, isHost) {
     r.bonus !== null && h("p", {}, T("bonus", who(r.bonus).trim(), cardName(0))),
     shown.length > 0 && h("div", { class: "row" }, h("span", { class: "muted" }, T("finalHands")), shown.map(([c, i]) => h("span", { class: "row" }, room.seats[i].name, chip(c)))),
     h("div", { class: "row", style: "margin-top:.8rem" }, isHost
-      ? ended ? [h("button", { class: "main", id: "next", disabled: room.seats.filter((s) => !s.gone).length < 2, onclick: () => send({ t: "start" }) }, T("again")), h("button", { onclick: () => send({ t: "lobby" }) }, T("lobby"))]
-        : h("button", { class: "main", id: "next", onclick: () => send({ t: "next" }) }, T("next"))
+      ? ended ? [h("button", { class: "main", id: "next", disabled: room.seats.filter((s) => !s.gone).length < 2, onclick: () => net.send({ t: "start" }) }, T("again")), h("button", { onclick: () => net.send({ t: "lobby" }) }, T("lobby"))]
+        : h("button", { class: "main", id: "next", onclick: () => net.send({ t: "next" }) }, T("next"))
       : h("span", { class: "muted" }, T(ended ? "waitHost" : "waitNext", room.seats[room.host].name))));
 }
 // The last few events, plus the latest secret one, so a card you have seen stays in view.
@@ -318,10 +524,10 @@ function recent(log) {
   const last = log.slice(-3), secret = log.findLast((e) => e.secret);
   return secret && !last.includes(secret) ? [secret, ...last] : last;
 }
+const line = (e) => TEXT[lang].log[e.t](e, Object.assign((seat, mid) => who(seat, mid), { you: room.you }), label).trim() + (lang === "en" ? "." : "。");
 function news(events) {
-  const name = Object.assign((seat, mid) => who(seat, mid), { you: room.you });
   return h("ul", { class: "news" }, [...events].reverse().map((e) =>
-    h("li", { class: e.secret ? "secret" : "" }, e.secret && h("em", {}, T("secret")), TEXT[lang].log[e.t](e, name, label).trim() + (lang === "en" ? "." : "。"))));
+    h("li", { class: e.secret ? "secret" : "" }, e.secret && h("em", {}, T("secret")), line(e))));
 }
 function guide() {
   return h("details", { class: "panel", id: "guide" }, h("summary", {}, T("rules")), h("ul", {}, TEXT[lang].how.map((line) => h("li", {}, line))),
@@ -335,4 +541,4 @@ window.addEventListener("hashchange", () => {
   if (next && next !== room?.code) location.reload();
 });
 render();
-if (code && store.get("seat." + code)) connect({ t: "rejoin", code, token: store.get("seat." + code) });
+if (code && store.get("seat." + code)) net.connect({ t: "rejoin", code, token: store.get("seat." + code) });

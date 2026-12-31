@@ -107,6 +107,13 @@ for (const [l, home, room, puzzle, tag] of [["zh", "紙牌室", "紙牌室", "�
   report((await hits(puzzle)) === 1 && (await hits("mines")) >= 1, `Search in ${l}, by both names`);
   await v.go("/cards/");
   report((await v.run("document.querySelector('#app h1').textContent")) === room && (await v.run("document.documentElement.lang")) === tag && !(await v.run(LEFT)).length, `Card room in ${l}`, (await v.run(LEFT)).join(" | "));
+  await v.go("/boards/");
+  const game = l === "zh" ? "無限井字棋" : "無限三目並べ";
+  report((await v.run(text)).includes(game) && !(await v.run(LEFT)).length, `Board games in ${l}`, (await v.run(LEFT)).join(" | "));
+  await v.go("/boards/endless/");
+  const menu = await v.run(LEFT);
+  await v.run(`document.getElementById("local").click()`);
+  report((await v.run("document.title")).includes(game) && !menu.length && !(await v.run(LEFT)).length, `Endless Tic-Tac-Toe in ${l}`, [...menu, ...(await v.run(LEFT))].join(" | "));
   await v.go("/puzzles/doc/mines.html");
   report(await v.run(`!!document.getElementById("rules-local") && document.getElementById("lang").value === "${l}"`), `Manual says it is in English, in ${l}`);
 }

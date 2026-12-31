@@ -1,10 +1,10 @@
 [Unit]
-Description=Sam's Games card rooms
+Description=Sam's Games card rooms and board games
 After=network.target
 
 [Service]
 ExecStart=/usr/bin/node --max-old-space-size=160 /srv/card-server/server.mjs
-Environment=PORT=8090 ALLOW_ORIGIN=https://sams-games.duckdns.org STATE_FILE=%S/cards/rooms.json
+Environment=PORT=8090 ALLOW_ORIGIN=https://sams-games.duckdns.org STATE_FILE=%S/cards/rooms.json BOARDS_FILE=%S/cards/boards.json
 Restart=always
 RestartSec=2
 

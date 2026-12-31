@@ -1,5 +1,6 @@
 // Plays the card game in real browser pages, one per player, by pressing the buttons on screen.
 //   node tests/check-cards.mjs [https://sams-games.duckdns.org] [--players=3] [--shots=FOLDER]
+// The second player has movement on, and the others have it off to save time.
 // Without an address it starts its own copy of the site and the room server.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,7 +17,7 @@ if (!base) {
   attach(local.server, new Rooms());
   base = local.base;
 }
-setTimeout(() => { console.log("FAIL  gave up after 90 seconds"); process.exit(1); }, 90000).unref();
+setTimeout(() => { console.log("FAIL  gave up after 100 seconds"); process.exit(1); }, 100000).unref();
 
 const browser = await launch(), problems = [], pages = [];
 const NAMES = ["Ann", "小明", "Bo", "Cy", "Dee", "Eli"];
@@ -37,7 +38,16 @@ async function person(name, language, path) {
   await page.s("Page.enable");
   await page.s("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await page.s("Emulation.setTouchEmulationEnabled", { enabled: true });
-  await page.s("Page.addScriptToEvaluateOnNewDocument", { source: `window.confirm = () => true; if (!localStorage.getItem("lang")) localStorage.setItem("lang", "${language}");` });
+  await page.s("Page.addScriptToEvaluateOnNewDocument", { source: `window.confirm = () => true; if (!localStorage.getItem("lang")) localStorage.setItem("lang", "${language}");
+    if (!localStorage.getItem("cards.motion")) localStorage.setItem("cards.motion", "${name === NAMES[1] ? "fast" : "off"}");
+    // Movement runs ten times faster than for a real player, so that a match takes seconds.
+    const later = setTimeout, animate = Element.prototype.animate;
+    window.setTimeout = (f, ms, ...rest) => later(f, ms / 10, ...rest);
+    Element.prototype.animate = function (frames, o) { return animate.call(this, frames, { ...o, duration: o.duration / 10 }); };
+    window.acted = 0; window.wrong = [];
+    addEventListener("moved", ({ detail: { shown, real } }) => { acted++;
+      const table = (g) => JSON.stringify([g.deck, g.spare, g.hand, g.players.map((p) => [p.cards, p.played, p.out, p.safe])]);
+      if (table(shown) !== table(real)) wrong.push(table(shown) + " should be " + table(real) + " after " + JSON.stringify(real.log.slice(-4))); });` });
   await page.s("Page.navigate", { url: base + path });
   await need(page, `!!document.getElementById("name")`, "the start screen did not load");
   pages.push(page);
@@ -85,10 +95,11 @@ try {
   await host.run(click(`.themes button:nth-child(${option("theme") ?? 1})`));
   await host.run(click("#start"));
   await Promise.all(pages.map((p) => need(p, `!!document.querySelector(".hand .card")`, "the game did not start")));
-  if ((await host.run(order)) !== wanted) problems.push("the game did not keep the host's order");
+  const around = `[...document.querySelectorAll(".place")].sort((a, b) => a.dataset.seat - b.dataset.seat).map((e) => e.querySelector("strong").textContent).join()`;
+  if ((await host.run(around)) !== wanted) problems.push("the game did not keep the host's order");
 
   let shownPlay = false, shownGuess = false, reloaded = false, rounds = 0;
-  for (let move = 0; ; move++) {
+  for (let move = 0; ; ) {
     if (move > 400) throw new Error("the match did not finish");
     const state = await Promise.all(pages.map((p) => p.run(`({ over: !!document.getElementById("results"), next: !!document.getElementById("next"), champion: !!document.querySelector("#results h1"), turn: !!document.querySelector(".mine.turn .hand button.card"), garbled: /\\[object|undefined|NaN|\\{\\d\\}/.test(document.getElementById("app").innerText), wide: document.documentElement.scrollWidth - 390 })`)));
     for (const [i, s] of state.entries()) if (s.wide > 0 && !problems.some((t) => t.includes("wide"))) problems.push(`${NAMES[i]}: page is ${s.wide}px too wide`);
@@ -118,15 +129,20 @@ try {
       any(".hand button.card")?.click(); any("#action .people button")?.click(); any("#guesses button")?.click(); return !!document.getElementById("guesses"); })()`);
     if (guessing && !shownGuess) { await shoot(p, "4-guess" + (at % 2 ? "-zh" : "")); shownGuess = true; }
     if (!(await p.run(click("#confirm")))) throw new Error("the play button was not ready");
+    move++;
     await p.waitFor(`!document.querySelector("#confirm")`, 3000);
   }
   await shoot(host, "6-champion");
+  let acted = 0;
+  for (const p of pages) { acted += await p.run("acted"); for (const w of await p.run("wrong")) problems.push(`${p.name} was shown ${w}`); }
+  if (!acted) problems.push("nothing moved for the player with movement on");
+  if (await pages[1].run(`document.querySelectorAll(".flying, .arrow").length`)) problems.push("a flying card or arrow was left behind");
   if (shots) for (const p of pages) { await p.run(`document.getElementById("guide").open = true; document.getElementById("guide").scrollIntoView()`); await shoot(p, "7-rules-" + p.name); }
   await host.run(click("#results .row button:nth-child(2)"));
   await need(pages[1], `!!document.getElementById("roomcode")`, "did not return to the lobby");
   // Leave through the page, so no room is left behind on the live server.
   for (const p of pages) { await p.run(click(".panel.row .row button:nth-child(2)")); await need(p, `!!document.getElementById("name")`, "could not leave"); }
-  console.log(`Room ${code}: ${count} players, ${rounds} rounds before the last, refresh ${reloaded ? "kept the hand" : "not tested"}`);
+  console.log(`Room ${code}: ${count} players, ${rounds} rounds before the last, ${acted} moves acted out, refresh ${reloaded ? "kept the hand" : "not tested"}`);
 } catch (e) {
   problems.push(e.message);
 }

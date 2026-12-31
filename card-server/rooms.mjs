@@ -1,4 +1,5 @@
 // Rooms: who is sitting where, reconnecting, and saving to disk. The rules live in game.mjs.
+// Rooms is the card room. boards.mjs builds the board game rooms on top of it.
 import { randomBytes, randomInt } from "node:crypto";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { keep, MAX_PLAYERS, MIN_PLAYERS, newMatch, play, removePlayer, RuleError, shuffled, startRound, viewFor } from "./game.mjs";
@@ -15,6 +16,12 @@ export class Rooms {
     Object.assign(this, { file, maxRooms, now, rooms: new Map(), sockets: new Map() }); // sockets: seat object -> connection
     if (file) this.load();
   }
+
+  // --- What differs between the card room and the board games ------------------------------------------
+  get maxSeats() { return MAX_PLAYERS; }
+  settings(m) { return { theme: THEMES.includes(m.theme) ? m.theme : THEMES[0], order: "random" }; }
+  arrived() {}
+  shown(room, at) { return { theme: room.theme, order: room.order ?? "random", game: room.match ? viewFor(room.match, at) : null }; }
 
   // --- Saving -------------------------------------------------------------------------------------
   load() {
@@ -48,6 +55,7 @@ export class Rooms {
   sit(room, name, conn) {
     const seat = { name, token: randomBytes(18).toString("base64url"), awaySince: null };
     room.seats.push(seat);
+    this.arrived(room);
     this.connect(room, seat, conn);
     return seat;
   }
@@ -81,7 +89,7 @@ export class Rooms {
         if (this.rooms.size >= this.maxRooms) fail("server_full");
         let code;
         do code = Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join(""); while (this.rooms.has(code));
-        const room = { code, theme: THEMES.includes(m.theme) ? m.theme : THEMES[0], order: "random", seats: [], host: null, match: null, emptySince: null };
+        const room = { code, ...this.settings(m), seats: [], host: null, match: null, emptySince: null };
         this.rooms.set(code, room);
         const seat = { name, token: randomBytes(18).toString("base64url"), awaySince: null };
         room.host = seat.token;
@@ -90,8 +98,8 @@ export class Rooms {
       }
       if (m.t === "join") {
         const room = this.find(m.code), name = this.name(m.name);
+        if (room.seats.length >= this.maxSeats) fail("room_full");
         if (room.match) fail("already_started");
-        if (room.seats.length >= MAX_PLAYERS) fail("room_full");
         if (room.seats.some((s) => s.name.toLowerCase() === name.toLowerCase())) fail("name_taken");
         return void this.sit(room, name, conn);
       }
@@ -101,7 +109,10 @@ export class Rooms {
       }
       fail("not_in_room");
     }
-
+    if (m.t === "sync") return this.tell(conn.room, conn.seat); // a page that has just woken up
+    this.command(conn, m);
+  }
+  command(conn, m) {
     const { room, seat } = conn, at = room.seats.indexOf(seat), g = room.match;
     const hostOnly = () => { if (room.host !== seat.token) fail("host_only"); };
     switch (m.t) {
@@ -179,13 +190,15 @@ export class Rooms {
   // --- Messages to browsers ---------------------------------------------------------------------------
   update(room) {
     this.saveSoon();
-    room.seats.forEach((seat, at) => {
-      this.sockets.get(seat)?.send({
-        t: "room", code: room.code, theme: room.theme, order: room.order ?? "random", you: at,
-        host: room.seats.findIndex((s) => s.token === room.host),
-        seats: room.seats.map((s) => ({ name: s.name, online: this.sockets.has(s), gone: !!s.gone })),
-        game: room.match ? viewFor(room.match, at) : null,
-      });
+    for (const seat of room.seats) this.tell(room, seat);
+  }
+  tell(room, seat) {
+    const at = room.seats.indexOf(seat);
+    this.sockets.get(seat)?.send({
+      t: "room", code: room.code, you: at,
+      host: room.seats.findIndex((s) => s.token === room.host),
+      seats: room.seats.map((s) => ({ name: s.name, online: this.sockets.has(s), gone: !!s.gone })),
+      ...this.shown(room, at),
     });
   }
   // Called now and then to clear out empty rooms and replace hosts who have gone quiet.

@@ -3,7 +3,8 @@
 A free browser games site: https://sams-games.duckdns.org
 
 - **Puzzles:** 40 games from [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/), compiled to WebAssembly, with previews, touch controls and a night mode.
-- **Card room:** an online bluffing card game for 2 to 6 players, in English, Traditional Chinese and Japanese, with four themes.
+- **Card room:** an online bluffing card game for 2 to 6 players around a virtual table, with four themes.
+- **Board games:** Endless Tic-Tac-Toe, where your fourth mark makes your oldest disappear. Play the computer, someone beside you, or a friend online.
 
 The whole site is in English, Traditional Chinese and Japanese. There are no accounts, ads or tracking.
 
@@ -11,8 +12,8 @@ The whole site is in English, Traditional Chinese and Japanese. There are no acc
 
 | Folder | Contents |
 | --- | --- |
-| `site/` | Homepage, puzzle list, card room page, styles and night mode |
-| `card-server/` | The card game's rules and room server (Node.js), with tests |
+| `site/` | Homepage, puzzle list, card room, board games, styles and night mode |
+| `card-server/` | The card game's rules and the room server for cards and board games (Node.js), with tests |
 | `scripts/` | Build the puzzles, take previews, set up a server, deploy |
 | `patches/` | Our two small changes to the puzzle source |
 | `deploy/` | Caddy config and the setup script that runs on the server |
@@ -34,8 +35,9 @@ Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `ca
     node tests/check-live.mjs --touch
     node tests/check-languages.mjs
     node tests/check-cards.mjs https://sams-games.duckdns.org
+    node tests/check-boards.mjs https://sams-games.duckdns.org
 
-More detail: [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md).
+More detail: [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md).
 
 ## Credits
 

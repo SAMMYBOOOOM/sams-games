@@ -24,11 +24,18 @@
 <h2>Card room</h2>
 <p>An online card game for 2 to 6 friends</p>
 </a>
+<a class="folder" href="/boards/">
+<div class="stack" id="boardart"></div>
+<h2>Board games</h2>
+<p>Play the computer, or a friend nearby or online</p>
+</a>
 </div>
 </main>
 <script type="module">
 import { art } from "/cards/art.js";
 document.getElementById("cardart").innerHTML = [["fox", 7], ["space", 1], ["tea", 6], ["fox", 9]].map(([t, c]) => art(t, c)).join("");
+import { smallBoard } from "/boards/endless/art.js";
+document.getElementById("boardart").innerHTML = ["----x----", "o--xx---o", "X-oox-O-x", "xo--xo--x"].map(smallBoard).join("");
 </script>
 </body>
 </html>

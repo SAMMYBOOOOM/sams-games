@@ -20,7 +20,7 @@ If a port times out from outside but works on the server itself, check the secur
 
 ## Card rooms
 
-The `cards` service runs `/srv/card-server` on port 8090, which only the server itself can reach. Caddy passes `/cards/ws` to it. Rooms are saved in `/var/lib/cards/rooms.json`.
+The `cards` service runs `/srv/card-server` on port 8090, which only the server itself can reach. Caddy passes `/cards/ws` and `/boards/ws` to it. Rooms are saved in `/var/lib/cards/`, as `rooms.json` and `boards.json`. It also reads the board game rules from `/srv/site/`.
 
 ## Useful commands on the server
 

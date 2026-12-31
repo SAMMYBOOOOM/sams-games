@@ -1,0 +1,25 @@
+/* Panels, buttons and inputs shared by the card room and the board games. */
+h1 { margin: .4rem 0; }
+h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
+button, input { font: inherit; }
+main button {
+  min-height: 2.8rem; padding: .4rem 1rem; color: var(--text); background: var(--raised);
+  border: 1px solid var(--line); border-radius: .6rem; cursor: pointer; touch-action: manipulation;
+}
+main button:hover:not(:disabled) { border-color: var(--accent); }
+main button:disabled { opacity: .5; cursor: default; }
+main button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+main input[type=text] { width: 100%; min-height: 2.8rem; padding: .4rem .8rem; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: .6rem; }
+.panel { padding: 1rem; margin-bottom: 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: .9rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.spread { justify-content: space-between; }
+main > .row { margin-bottom: .8rem; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+label { display: block; margin-bottom: .8rem; }
+label > span { display: block; margin-bottom: .2rem; color: var(--muted); }
+#code { text-transform: uppercase; letter-spacing: .25em; font-weight: 700; }
+.notice { padding: .7rem 1rem; margin-bottom: 1rem; border: 1px solid var(--accent); border-radius: .6rem; background: var(--panel); }
+.bigcode { font-size: 2rem; font-weight: 800; letter-spacing: .2em; }
+.status { font-size: 1.15rem; font-weight: 700; margin: 0; }
+details summary { cursor: pointer; font-weight: 600; min-height: 2rem; }
+@media (max-width: 40rem) { .panel { padding: .8rem; } }

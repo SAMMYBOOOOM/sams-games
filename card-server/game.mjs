@@ -57,8 +57,10 @@ export function startRound(g, random = randomInt) {
 }
 
 // "only" limits an event to the listed seats. Everything else in the log is public.
+// The number lets the page tell which events are new, so it can act them out.
 function say(g, event) {
-  g.log.push(event);
+  g.seq = (g.seq ?? 0) + 1;
+  g.log.push({ ...event, id: g.seq });
   if (g.log.length > LOG_LIMIT) g.log.shift();
 }
 const alive = (g) => g.players.flatMap((p, i) => (p.out ? [] : [i]));
@@ -210,7 +212,7 @@ export function viewFor(g, seat) {
   const mine = g.players[seat];
   return {
     goal: g.goal, round: g.round, phase: g.phase, turn: g.turn,
-    deck: g.deck.length, open: g.open, result: g.result,
+    deck: g.deck.length, spare: g.aside !== null, open: g.open, result: g.result,
     hand: mine ? [...mine.hand] : [],
     players: g.players.map((p) => ({ points: p.points, out: p.out, safe: p.safe, gone: p.gone, played: p.played, cards: p.hand.length })),
     log: g.log.filter((e) => !e.only || e.only.includes(seat)).map(({ only, ...e }) => (only ? { ...e, secret: true } : e)),
