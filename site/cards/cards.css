@@ -5,6 +5,23 @@ body[data-game="space"] { --tint: #3fb6d9; --card: #eaf5fc; --ink: #12304d; }
 body[data-game="tea"] { --tint: #8fb56f; --card: #f7f1df; --ink: #22362b; }
 body[data-game="court"] { --tint: #d9a441; --card: #fdf3e3; --ink: #3a1626; }
 
+body[data-game="deep"] { --tint: #4fb394; --card: #efe8d2; --ink: #1b2a2e; }
+
+/* The insanity cards of Letters from the Deep, and insane players */
+.strange { --card: #e3dcf2; --ink: #2a1740; }
+.tag.strange { background: #7a3fb0; border-color: #b98be6; color: #fff; }
+.card.strange, main button.card.strange { border-color: #8d5cc4; }
+.side { padding-top: .3rem; border-top: 1px solid #8d5cc4; }
+.card .side b, .sides b { font-size: inherit; color: #6a2fa0; }
+.place.insane { background: #3a1f5a99; }
+.say.strange { box-shadow: inset 0 0 0 2px #b98be6; }
+.choices.sides { display: grid; grid-template-columns: 1fr 1fr; }
+main .choices.sides button { display: block; padding: .5rem .7rem; text-align: left; line-height: 1.35; }
+.sides b { display: block; color: var(--accent); }
+.sides small { font-size: .85rem; }
+#dealing button { text-align: left; line-height: 1.3; }
+#credit { font-size: .85rem; }
+
 /* Theme choice */
 .themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .7rem; }
 .themes button { display: flex; align-items: center; gap: .7rem; padding: .6rem; text-align: left; }
@@ -86,6 +103,7 @@ main button.card[aria-pressed=true] { border-color: var(--tint); transform: tran
 .place { min-width: 0; padding: .35rem .4rem; text-align: center; background: #0005; border: 2px solid #ffffff2e; border-radius: .8rem; color: inherit; transition: border-color .3s, box-shadow .3s, opacity .4s; }
 .place strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; line-height: 1.35; }
 .place .pts { font-size: .78rem; opacity: .85; }
+.place .pts span { display: inline-block; white-space: nowrap; }
 .place.turn { border-color: var(--tint); box-shadow: 0 0 0 2px var(--tint), 0 0 1.2rem var(--tint); }
 .place.out { opacity: .55; }
 .place.can { cursor: pointer; border-style: dashed; border-color: var(--accent); }
@@ -116,8 +134,8 @@ main button.card[aria-pressed=true] { border-color: var(--tint); transform: tran
 .stackup.none { border: 2px dashed #ffffff55; border-radius: .35rem; }
 .stackup b { position: absolute; inset: 0; display: grid; place-items: center; }
 .stackup b span { min-width: 1.7rem; padding: 0 .25rem; border-radius: 1rem; background: #000b; color: #fff; font-size: 1.05rem; line-height: 1.6rem; }
-.spot { display: flex; justify-content: center; gap: .5rem; min-height: 7.4rem; }
-.big { width: 5.2rem; padding: .3rem; background: var(--card); color: var(--ink); border-radius: .55rem; box-shadow: 0 .3rem .8rem #0008; text-align: center; font-size: .74rem; line-height: 1.2; font-weight: 700; position: relative; }
+.spot { display: flex; justify-content: center; gap: .3rem; min-height: 7.4rem; max-width: 100%; }
+.big { flex: 0 1 5.2rem; min-width: 0; align-self: flex-start; overflow: hidden; padding: .3rem; background: var(--card); color: var(--ink); border-radius: .55rem; box-shadow: 0 .3rem .8rem #0008; text-align: center; font-size: .74rem; line-height: 1.2; font-weight: 700; position: relative; }
 .big svg { display: block; width: 100%; border-radius: .35rem; margin-bottom: .2rem; }
 .big i { position: absolute; left: .45rem; top: .45rem; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; font-style: normal; font-size: 1rem; background: var(--card); border-radius: 50%; }
 .felt .say { grid-area: say; margin: 0; min-height: 5rem; display: grid; place-content: center; text-align: center; font-weight: 600; line-height: 1.35; padding: .3rem .6rem; border-radius: .7rem; background: #0006; }

@@ -1,17 +1,30 @@
-# The card game
+# The card games
 
-A bluffing game for 2 to 6 players with 21 cards. You hold one card, draw one and play one. The full rules are on the page under "How to play", and as comments at the top of `card-server/game.mjs`.
+The host picks one of two games in the lobby.
+
+**Classic:** a bluffing game for 2 to 6 players with 21 cards. You hold one card, draw one and play one. The full rules are on the page under "How to play", and as comments at the top of `card-server/game.mjs`.
 
 ## Parts
 
 | File | What it does |
 | --- | --- |
 | `card-server/game.mjs` | The rules, with no networking |
+| `card-server/deep.mjs` | The rules of Letters from the Deep |
 | `card-server/rooms.mjs` | Rooms, seats, reconnecting, saving to disk |
 | `card-server/server.mjs` | WebSocket connections and limits |
 | `site/cards/cards.js` | The page, including the table and its movement |
 | `site/cards/text.js` | All wording in every language, and the card names for each theme |
 | `site/cards/art.js` | The card pictures, drawn as SVG |
+
+## Letters from the Deep
+
+This is Lovecraft Letter, designed by Seiji Kanai and published by Alderac Entertainment Group in 2017. The card names are the original ones. The title is our own because "Lovecraft Letter" is the publisher's product name, so "How to play" shows both and gives the full credits. Keep those credits. All pictures and wording are our own.
+
+It has 25 cards. Nine are insanity cards with a second, stronger effect, and using them means a sanity check at the start of each turn. `deep.mjs` explains the cards and lists our choices where the rulebook leaves room. The rulebook gives only the totals of 16 normal and 9 insanity cards. The number of copies of each is worked out from that and from the game it is based on.
+
+Cards are numbered 1 to 8, plus 10 for insanity cards, so 13 is the insanity card with number 3. Its names and copies are in `DEEP` in `text.js`, and it has one fixed look.
+
+A turn can go on after a card is played: the insane effects of 12 and 15 mean playing again, and 16 moves to a `deal` phase where the player shares out the others' cards.
 
 ## How it stays fair
 

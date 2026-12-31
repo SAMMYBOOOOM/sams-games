@@ -2,8 +2,12 @@
 // Rooms is the card room. boards.mjs builds the board game rooms on top of it.
 import { randomBytes, randomInt } from "node:crypto";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
-import { keep, MAX_PLAYERS, MIN_PLAYERS, newMatch, play, removePlayer, RuleError, shuffled, startRound, viewFor } from "./game.mjs";
+import * as deep from "./deep.mjs";
+import * as classic from "./game.mjs";
+import { MAX_PLAYERS, MIN_PLAYERS, RuleError, shuffled } from "./game.mjs";
 
+const GAMES = { classic, deep };
+const rulesOf = (room) => GAMES[room.kind ?? "classic"];
 export const THEMES = ["fox", "space", "tea", "court"];
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O, which look like 1 and 0
 const EMPTY_FOR = 60 * 60 * 1000;  // delete a room after this long with nobody connected
@@ -19,9 +23,9 @@ export class Rooms {
 
   // --- What differs between the card room and the board games ------------------------------------------
   get maxSeats() { return MAX_PLAYERS; }
-  settings(m) { return { theme: THEMES.includes(m.theme) ? m.theme : THEMES[0], order: "random" }; }
+  settings(m) { return { kind: "classic", theme: THEMES.includes(m.theme) ? m.theme : THEMES[0], order: "random" }; }
   arrived() {}
-  shown(room, at) { return { theme: room.theme, order: room.order ?? "random", game: room.match ? viewFor(room.match, at) : null }; }
+  shown(room, at) { return { kind: room.kind ?? "classic", theme: room.theme, order: room.order ?? "random", game: room.match ? rulesOf(room).viewFor(room.match, at) : null }; }
 
   // --- Saving -------------------------------------------------------------------------------------
   load() {
@@ -116,6 +120,12 @@ export class Rooms {
     const { room, seat } = conn, at = room.seats.indexOf(seat), g = room.match;
     const hostOnly = () => { if (room.host !== seat.token) fail("host_only"); };
     switch (m.t) {
+      case "kind": // which card game
+        hostOnly();
+        if (g) fail("wrong_phase");
+        if (typeof m.kind !== "string" || !Object.hasOwn(GAMES, m.kind)) fail("bad_message");
+        room.kind = m.kind;
+        break;
       case "theme":
         hostOnly();
         if (!THEMES.includes(m.theme)) fail("bad_message");
@@ -138,7 +148,7 @@ export class Rooms {
         room.seats = room.seats.filter((s) => !s.gone);
         if (room.seats.length < MIN_PLAYERS) fail("player_count");
         if (room.order !== "set") room.seats = shuffled(room.seats);
-        room.match = newMatch(room.seats.length);
+        room.match = rulesOf(room).newMatch(room.seats.length);
         break;
       case "lobby": // after a match, so that new people can join
         hostOnly();
@@ -149,10 +159,12 @@ export class Rooms {
       case "next":
         hostOnly();
         if (g?.phase !== "roundEnd") fail("wrong_phase");
-        startRound(g);
+        rulesOf(room).startRound(g);
         break;
-      case "play": if (!g) fail("wrong_phase"); play(g, at, m); break;
-      case "keep": if (!g) fail("wrong_phase"); keep(g, at, m); break;
+      case "play": case "keep": case "deal": // the last two each belong to one of the games
+        if (!g || !rulesOf(room)[m.t]) fail("wrong_phase");
+        rulesOf(room)[m.t](g, at, m);
+        break;
       case "remove": {
         hostOnly();
         const other = room.seats[m.seat];
@@ -175,7 +187,7 @@ export class Rooms {
     }
     if (room.match) {
       seat.gone = true;
-      removePlayer(room.match, room.seats.indexOf(seat));
+      rulesOf(room).removePlayer(room.match, room.seats.indexOf(seat));
     } else room.seats = room.seats.filter((s) => s !== seat);
     const left = room.seats.filter((s) => !s.gone);
     if (!left.length) {

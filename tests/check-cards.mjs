@@ -1,5 +1,5 @@
 // Plays the card game in real browser pages, one per player, by pressing the buttons on screen.
-//   node tests/check-cards.mjs [https://sams-games.duckdns.org] [--players=3] [--shots=FOLDER]
+//   node tests/check-cards.mjs [https://sams-games.duckdns.org] [--players=3] [--game=deep] [--shots=FOLDER]
 // The second player has movement on, and the others have it off to save time.
 // Without an address it starts its own copy of the site and the room server.
 import { writeFileSync } from "node:fs";
@@ -46,7 +46,7 @@ async function person(name, language, path) {
     Element.prototype.animate = function (frames, o) { return animate.call(this, frames, { ...o, duration: o.duration / 10 }); };
     window.acted = 0; window.wrong = [];
     addEventListener("moved", ({ detail: { shown, real } }) => { acted++;
-      const table = (g) => JSON.stringify([g.deck, g.spare, g.hand, g.players.map((p) => [p.cards, p.played, p.out, p.safe])]);
+      const table = (g) => JSON.stringify([g.deck, g.spare, g.hand, g.players.map((p) => [p.cards, p.played, p.out, p.safe, !!p.shield, p.sane, p.mad].slice(0, real.result ? 5 : 7))]);
       if (table(shown) !== table(real)) wrong.push(table(shown) + " should be " + table(real) + " after " + JSON.stringify(real.log.slice(-4))); });` });
   await page.s("Page.navigate", { url: base + path });
   await need(page, `!!document.getElementById("name")`, "the start screen did not load");
@@ -68,7 +68,7 @@ try {
     await need(p, `!!document.getElementById("roomcode")`, "could not join");
   }));
   await need(host, `document.querySelectorAll(".seat").length === ${count}`, "not everyone appeared");
-  await host.run(click(".themes button:nth-child(2)"));
+  await host.run(click("#themes button:nth-child(2)"));
   await need(pages[1], `document.body.dataset.game === "space"`, "the theme did not reach the others");
   await shoot(host, "2-lobby");
   await shoot(pages[1], "2-lobby-zh");
@@ -92,7 +92,11 @@ try {
   const start = `document.getElementById("start").textContent`, words = [];
   for (const l of ["ja", "zh", "en"]) words.push(await host.run(`(() => { const m = document.getElementById("lang"); m.value = "${l}"; m.dispatchEvent(new Event("change")); return ${start} + document.documentElement.lang; })()`));
   if (words.join() !== "ゲームを始めるja,開始遊戲zh-Hant,Start the gameen") problems.push("the language menu gave " + words);
-  await host.run(click(`.themes button:nth-child(${option("theme") ?? 1})`));
+  await host.run(click(`#themes button:nth-child(${option("theme") ?? 1})`));
+  if (option("game")) {
+    await host.run(click("#kind-" + option("game")));
+    await need(pages[1], `document.body.dataset.game === ${JSON.stringify(option("game"))}`, "the choice of game did not reach the others");
+  }
   await host.run(click("#start"));
   await Promise.all(pages.map((p) => need(p, `!!document.querySelector(".hand .card")`, "the game did not start")));
   const around = `[...document.querySelectorAll(".place")].sort((a, b) => a.dataset.seat - b.dataset.seat).map((e) => e.querySelector("strong").textContent).join()`;
@@ -101,7 +105,7 @@ try {
   let shownPlay = false, shownGuess = false, reloaded = false, rounds = 0;
   for (let move = 0; ; ) {
     if (move > 400) throw new Error("the match did not finish");
-    const state = await Promise.all(pages.map((p) => p.run(`({ over: !!document.getElementById("results"), next: !!document.getElementById("next"), champion: !!document.querySelector("#results h1"), turn: !!document.querySelector(".mine.turn .hand button.card"), garbled: /\\[object|undefined|NaN|\\{\\d\\}/.test(document.getElementById("app").innerText), wide: document.documentElement.scrollWidth - 390 })`)));
+    const state = await Promise.all(pages.map((p) => p.run(`({ over: !!document.getElementById("results"), next: !!document.getElementById("next"), champion: !!document.querySelector("#results h1"), turn: !!document.querySelector(".mine.turn .hand button.card, #dealing"), garbled: /\\[object|undefined|NaN|\\{\\d\\}/.test(document.getElementById("app").innerText), wide: document.documentElement.scrollWidth - 390 })`)));
     for (const [i, s] of state.entries()) if (s.wide > 0 && !problems.some((t) => t.includes("wide"))) problems.push(`${NAMES[i]}: page is ${s.wide}px too wide`);
     if (state.some((s) => s.garbled)) throw new Error("garbled text on screen");
     if (state.every((s) => s.champion)) break;
@@ -114,7 +118,7 @@ try {
     const at = state.findIndex((s) => s.turn);
     if (at < 0) { await sleep(50); continue; }
     const p = pages[at];
-    if (!reloaded && move > 2) { // refresh in the middle of a turn: the same cards must come back
+    if (!reloaded && move > 2 && !(await p.run(`!!document.getElementById("dealing")`))) { // refresh in the middle of a turn: the same cards must come back
       reloaded = true;
       const cards = `[...document.querySelectorAll(".hand .rank")].map((e) => e.textContent).join()`, before = await p.run(cards);
       await p.s("Page.reload");
@@ -126,7 +130,8 @@ try {
     if (!shownPlay) { await shoot(p, "3-turn"); shownPlay = true; }
     // Pick a random card, then a random player and guess where asked.
     const guessing = await p.run(`(() => { const any = (q) => { const a = [...document.querySelectorAll(q)].filter((e) => !e.disabled); return a[Math.floor(Math.random() * a.length)]; };
-      any(".hand button.card")?.click(); any("#action .people button")?.click(); any("#guesses button")?.click(); return !!document.getElementById("guesses"); })()`);
+      if (document.getElementById("dealing")) { any("#dealing button").click(); any("#dealing button").click(); return false; }
+      any(".hand button.card")?.click(); [...document.querySelectorAll(".sides button")].at(Math.random() < 0.8 ? 1 : 0)?.click(); any("#action .people button")?.click(); any("#guesses button")?.click(); return !!document.getElementById("guesses"); })()`);
     if (guessing && !shownGuess) { await shoot(p, "4-guess" + (at % 2 ? "-zh" : "")); shownGuess = true; }
     if (!(await p.run(click("#confirm")))) throw new Error("the play button was not ready");
     move++;
@@ -147,6 +152,6 @@ try {
   problems.push(e.message);
 }
 for (const p of problems) console.log("FAIL  " + p);
-console.log(problems.length ? "" : `PASS  ${count} players finished a match`);
+console.log(problems.length ? "" : `PASS  ${option("game") ?? "classic"}: ${count} players finished a match`);
 await browser.close();
 process.exit(problems.length ? 1 : 0);

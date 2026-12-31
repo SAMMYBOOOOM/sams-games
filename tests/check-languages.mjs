@@ -15,7 +15,7 @@ setTimeout(() => { console.log("FAIL  gave up after 80 seconds"); process.exit(1
 const list = readFileSync(join(import.meta.dirname, "../site/puzzles/index.html"), "utf8");
 const games = [...list.matchAll(/href="play\/(\w+)\.html"/g)].map((m) => m[1]).filter((g) => !process.env.ONLY || process.env.ONLY.split(",").includes(g));
 // Names, and letters that mean the same in every language.
-const FINE = /Sam's Games|Simon Tatham('s Portable Puzzle Collection)?|Ctrl|Backspace|Shift|\bID\b|\bOK\b/g;
+const FINE = /Sam's Games|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Ctrl|Backspace|Shift|\bID\b|\bOK\b/g;
 const LEFT = `(() => { const out = new Set(), fine = ${FINE};
   const add = (t) => { if (/[A-Za-z]{2,}/.test(t.replace(fine, ""))) out.add(t.trim().replace(/\\s+/g, " ").slice(0, 90)); };
   const walk = document.createTreeWalker(document.body, 4);

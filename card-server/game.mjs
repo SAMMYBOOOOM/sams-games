@@ -58,13 +58,13 @@ export function startRound(g, random = randomInt) {
 
 // "only" limits an event to the listed seats. Everything else in the log is public.
 // The number lets the page tell which events are new, so it can act them out.
-function say(g, event) {
+export function say(g, event) {
   g.seq = (g.seq ?? 0) + 1;
   g.log.push({ ...event, id: g.seq });
   if (g.log.length > LOG_LIMIT) g.log.shift();
 }
-const alive = (g) => g.players.flatMap((p, i) => (p.out ? [] : [i]));
-function nextIn(g, from) {
+export const alive = (g) => g.players.flatMap((p, i) => (p.out ? [] : [i]));
+export function nextIn(g, from) {
   const n = g.players.length;
   for (let k = 1; k <= n; k++) if (!g.players[(from + k) % n].out && !g.players[(from + k) % n].gone) return (from + k) % n;
   return from;

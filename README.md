@@ -3,7 +3,7 @@
 A free browser games site: https://sams-games.duckdns.org
 
 - **Puzzles:** 40 games from [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/), compiled to WebAssembly, with previews, touch controls and a night mode.
-- **Card room:** an online bluffing card game for 2 to 6 players around a virtual table, with four themes.
+- **Card room:** two online bluffing games for 2 to 6 players around a virtual table: a classic one with four themes, and Letters from the Deep, a fan version of Lovecraft Letter.
 - **Board games:** Endless Tic-Tac-Toe, where your fourth mark makes your oldest disappear. Play the computer, someone beside you, or a friend online.
 
 The whole site is in English, Traditional Chinese and Japanese. There are no accounts, ads or tracking.
@@ -40,5 +40,7 @@ Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `ca
 More detail: [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md).
 
 ## Credits
+
+Letters from the Deep is based on Lovecraft Letter, designed by Seiji Kanai (project lead Nicolas Bongiu, original art Vincent Dutrait), published by Alderac Entertainment Group in 2017. It is an unofficial fan version, not made or endorsed by them, with its own pictures and wording.
 
 The puzzles are by Simon Tatham and contributors, under the MIT licence. The site serves a copy at `/puzzles/LICENCE.txt`. Two of them, Mines and Guess, are slightly modified: see `patches/`.

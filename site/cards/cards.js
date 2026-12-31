@@ -1,24 +1,32 @@
 // The card room page. The server decides everything; this only shows the room and sends choices.
 import { codeFromLink, connection, h, storage } from "/assets/client.js";
 import { art } from "./art.js";
-import { COPIES, TEXT, THEMES } from "./text.js";
+import { COPIES, DEEP, TEXT, THEMES } from "./text.js";
 
 const app = document.getElementById("app");
 const store = storage("cards.");
 let lang = I18N.lang; // the whole site's choice, from /assets/lang.js
 let room = null;     // the latest room message
 let code = codeFromLink();
-let pick = {};       // the move being put together: { card, target, guess, flip }
+let pick = {};       // the move being put together: { card, target, guess, flip }, and for the deep game { mad, deal, from }
 let notice = "";     // an error code or message key to show
 let wasMyTurn = false, copied = false;
 let dragging = false; // while the host drags a player, updates wait so the list stays put
 
 // --- Small helpers ----------------------------------------------------------------------------------
 const T = (key, ...args) => TEXT[lang][key].replace(/\{(\d)\}/g, (_, i) => args[i]);
-const theme = () => room?.theme ?? "fox";
-const cardName = (c) => THEMES[theme()].names[lang][c];
-const label = (c) => (lang !== "en" ? `「${c} ${cardName(c)}」` : `${cardName(c)} (${c})`);
-const rule = (c) => TEXT[lang].cards[c].replace(/\{(\d)\}/g, (_, n) => cardName(+n));
+// Letters from the Deep ("deep") has its own cards and one fixed look. Its cards from 10 up are the
+// insanity cards, and the last digit is the number.
+const isDeep = () => room?.kind === "deep";
+const theme = () => (isDeep() ? "deep" : room?.theme ?? "fox");
+const nameIn = (game, c) => (game === "deep" ? DEEP : THEMES[game]).names[lang][c];
+const cardName = (c) => nameIn(theme(), c);
+const numberOf = (c) => (isDeep() ? c % 10 : c);
+const label = Object.assign((c) => (lang !== "en" ? `「${numberOf(c)} ${cardName(c)}」` : `${cardName(c)} (${numberOf(c)})`),
+  { guess: (c) => (!isDeep() ? label(c) : lang === "en" ? String(c) : `「${c}」`) });
+const fill = (text, game) => text.replace(/\{(\d+)\}/g, (_, n) => nameIn(game, +n));
+const rule = (c) => (isDeep() ? fill(TEXT[lang].deepCards[c === 10 ? 10 : c % 10], "deep") : fill(TEXT[lang].cards[c], theme()));
+const madRule = (c) => fill(TEXT[lang].madCards[c], "deep");
 function who(seat, midSentence) {
   if (lang === "ja") return seat === room.you ? "あなた" : `${room.seats[seat].name}さん`;
   if (seat === room.you) return lang === "zh" ? "你" : midSentence ? "you" : "You";
@@ -105,11 +113,12 @@ function moving(from, to) {
   const g = to.game, before = from?.game;
   if (!from || !g || speed() === "off" || document.hidden) return null;
   const ended = (x) => x.phase === "roundEnd" || x.phase === "matchEnd";
-  if (g.log.length === 1 && g.log[0].t === "round" && (!before || ended(before))) return { deal: true, before, after: g, events: g.log, fresh: !before || before.phase === "matchEnd" };
+  // Being dealt a card can win the round at once in the deep game, so more than the start may be new.
+  if (g.log[0]?.t === "round" && g.log.every((e) => e.t === "round" || e.t === "shine") && (!before || ended(before))) return { deal: true, before, after: g, events: g.log, fresh: !before || before.phase === "matchEnd" };
   if (!before || before.round !== g.round) return null;
   const last = before.log.at(-1)?.id ?? 0, events = g.log.filter((e) => e.id > last);
   // More than one move means this browser was away, so go straight to the present.
-  if (!events.length || events.filter((e) => e.t === "play" || e.t === "kept").length > 1) return null;
+  if (!events.length || events.filter((e) => ["play", "kept", "dealt"].includes(e.t)).length > 1) return null;
   return { before, after: g, events };
 }
 function finishMoving() {
@@ -117,9 +126,10 @@ function finishMoving() {
   skipping = !!stage;
   wake?.();
 }
-const wait = (ms) => new Promise((done) => {
+// "steady" is for what everyone needs time to read: hardly quicker at fast speed, and never hurried.
+const wait = (ms, steady = false) => new Promise((done) => {
   if (skipping) return done();
-  const pace = (speed() === "normal" ? 1 : 0.45) * (waitingActs.length ? 0.5 : 1); // hurry if more has happened
+  const pace = steady ? (speed() === "normal" ? 1 : 0.8) : (speed() === "normal" ? 1 : 0.45) * (waitingActs.length ? 0.5 : 1); // hurry if more has happened
   const timer = setTimeout(end, ms * pace);
   function end() { clearTimeout(timer); wake = null; done(); }
   wake = end;
@@ -172,7 +182,9 @@ async function perform() {
   while (waitingActs.length && !skipping) {
     const { deal, before, after, events, fresh } = waitingActs.shift(), you = room.you;
     const s = (stage = structuredClone(deal ? after : before));
-    Object.assign(s, { options: null, result: null, phase: "play", say: null, spot: [] });
+    Object.assign(s, { options: null, pool: null, result: null, phase: "play", say: null, spot: [] });
+    const deep = after.kind === "deep";
+    const strange = (p) => deep && p.played.some((c) => c >= 10);
     lookAt(".felt", "start");
     const deck = () => boxOf(app.querySelector(".deck .stackup"));
     const draw = async (seat, hand) => {
@@ -188,7 +200,7 @@ async function perform() {
 
     if (deal) {
       const seats = after.players.flatMap((p, i) => (p.gone ? [] : [i]));
-      s.players.forEach((p) => Object.assign(p, { cards: 0, played: [], safe: false, out: p.gone }));
+      s.players.forEach((p) => Object.assign(p, { cards: 0, played: [], safe: false, shield: false, insane: false, out: p.gone, points: p.points, ...(before && !fresh && deep ? { sane: p.sane, mad: p.mad } : {}) }));
       Object.assign(s, { deck: after.deck + seats.length + 1, hand: [], log: [], turn: null });
       if (fresh) render(); else paint();
       tell(events[0]);
@@ -200,7 +212,7 @@ async function perform() {
       paint();
       await wait(600);
     }
-    for (const e of deal ? [] : events) {
+    for (const e of deal ? events.slice(1) : events) {
       const p = s.players[e.p], them = s.players[e.target];
       if (e.t === "play") {
         const from = boxOf(handOf(e.p));
@@ -210,13 +222,14 @@ async function perform() {
         paint();
         await fly(from, boxOf(app.querySelector(".spot")));
         p.played.push(e.card);
-        if (e.card === 4) p.safe = true;
+        if (e.mad && e.card === 14) p.shield = true;
+        else if (deep ? e.card % 10 === 4 : e.card === 4) p.safe = true;
         s.aimed = e.target;
         tell(e, "", [e.card]);
         if (e.target !== undefined && e.target !== e.p) arrow(e.p, e.target);
         await wait(e.target === undefined ? 1300 : 1900);
-        if (e.card === 6) for (let n = before.deck - after.deck - (after.phase === "play" ? 1 : 0); n > 0; n--) await draw(e.p, after.hand);
-        if (e.card === 7 && them) {
+        if (!deep && e.card === 6) for (let n = before.deck - after.deck - (after.phase === "play" ? 1 : 0); n > 0; n--) await draw(e.p, after.hand);
+        if ((deep ? e.card % 10 === 6 && !e.mad : e.card === 7) && them) {
           const a = boxOf(handOf(e.p)), b = boxOf(handOf(e.target));
           await Promise.all([fly(a, b), fly(b, a)]);
         }
@@ -240,6 +253,7 @@ async function perform() {
         if (e.p === you) s.hand = [];
         tell(e, "", [e.card]);
         await wait(1400);
+        p.insane = p.insane || strange(p);
         await draw(e.p, after.hand.slice(0, 1));
       } else if (e.t === "saw" || e.t === "compared") {
         tell(e, "secret", e.t === "saw" ? [e.card] : [e.mine, e.theirs]);
@@ -248,6 +262,61 @@ async function perform() {
         s.hand = [e.got];
         tell(e, "secret", [e.got]);
         await wait(2000);
+      } else if (e.t === "check") {
+        arrow();
+        s.turn = e.p;
+        s.aimed = null;
+        p.safe = false;
+        // Turn the cards over one at a time.
+        for (const [k, card] of e.cards.entries()) {
+          s.deck--;
+          p.played.push(card);
+          Object.assign(s, { say: { text: T("checking", who(e.p).trim(), k + 1, e.need) }, spot: e.cards.slice(0, k + 1) });
+          paint();
+          await wait(1800, true);
+        }
+        tell(e, e.ok ? "good" : "bad");
+        await wait(2400, true);
+      } else if (e.t === "mad") {
+        p.insane = true;
+        tell(e, "strange");
+        await wait(1200);
+      } else if (e.t === "drew") {
+        arrow();
+        tell(e);
+        await draw(e.p, after.hand);
+        await wait(900);
+      } else if (e.t === "took") {
+        tell(e, "strange", [10]);
+        await fly(boxOf(handOf(e.target)), boxOf(handOf(e.p)));
+        s.caseTaken = true;
+        p.cards++;
+        if (e.p === you) s.hand = [...after.hand];
+        if (e.target === you) s.hand = [10];
+        paint();
+        await wait(1600);
+      } else if (e.t === "pool") {
+        tell(e, "secret", []);
+        await wait(1200);
+      } else if (e.t === "dealt") {
+        tell(e, "strange", []);
+        const middle = boxOf(app.querySelector(".spot"));
+        await Promise.all(e.ps.map((i) => fly(boxOf(handOf(i)), middle)));
+        await Promise.all(e.ps.map((i) => fly(middle, boxOf(handOf(i)))));
+        await wait(700);
+      } else if (e.t === "given") {
+        s.hand = [e.card];
+        tell(e, "secret", [e.card]);
+        await wait(1800);
+      } else if (e.t === "shine") {
+        s.turn = e.p;
+        p.safe = false;
+        if (p.cards < 2) await draw(e.p, after.hand);
+        tell(e, "strange", e.cards);
+        await wait(2400);
+      } else if (e.t === "rise") {
+        tell(e, "strange");
+        await wait(2400);
       } else if (e.t === "kept") {
         const from = boxOf(handOf(e.p));
         p.cards = 1;
@@ -410,21 +479,26 @@ function lobby() {
         isHost && i !== room.you && h("button", { onclick: () => { if (confirm(T("removeSure", s.name))) net.send({ t: "remove", seat: i }); } }, T("remove"))))),
       isHost ? h("div", { class: "row" }, h("button", { class: "main", id: "start", disabled: !enough, onclick: () => net.send({ t: "start" }) }, T("start")), !enough && h("span", { class: "muted" }, T("needTwo")))
         : h("p", { class: "status" }, T("waitHost", room.seats[room.host].name))),
-    h("div", { class: "panel" }, h("h2", { id: "themelabel" }, T("theme")), !isHost && h("p", { class: "muted" }, T("hostPicks")),
-      h("div", { class: "themes", role: "radiogroup", "aria-labelledby": "themelabel" }, Object.entries(THEMES).map(([id, t]) =>
+    h("div", { class: "panel" }, h("h2", { id: "kindlabel" }, T("kind")), !isHost && h("p", { class: "muted" }, T("hostPicks")),
+      h("div", { class: "themes", role: "radiogroup", "aria-labelledby": "kindlabel" }, [["classic", art(room.theme, 9), T("classic"), T("classicAbout")], ["deep", art("deep", 18), DEEP.title[lang], DEEP.story[lang]]].map(([id, picture, title, about]) =>
+        h("button", { id: "kind-" + id, role: "radio", "aria-checked": String(id === room.kind), disabled: !isHost, onclick: () => net.send({ t: "kind", kind: id }) },
+          h("span", { svg: picture }), h("span", {}, h("strong", {}, title), h("small", {}, about)))))),
+    !isDeep() && h("div", { class: "panel" }, h("h2", { id: "themelabel" }, T("theme")),
+      h("div", { class: "themes", id: "themes", role: "radiogroup", "aria-labelledby": "themelabel" }, Object.entries(THEMES).map(([id, t]) =>
         h("button", { role: "radio", "aria-checked": String(id === room.theme), disabled: !isHost, onclick: () => net.send({ t: "theme", theme: id }) },
           h("span", { svg: art(id, 9) }), h("span", {}, h("strong", {}, t.title[lang]), h("small", {}, t.story[lang])))))),
     guide(),
-  ];
+  ].filter(Boolean);
 }
 function tags(i, mine) {
   const s = room.seats[i];
   return [i === room.you && !mine && "you", i === room.host && "host", s.gone ? "left" : !s.online && "offline"].filter(Boolean).map((k) => [h("span", { class: "tag" }, T(k)), " "]);
 }
-const chip = (c) => h("span", { class: "chip", title: cardName(c) }, drawing(c), String(c));
+const chip = (c) => h("span", { class: "chip" + (c >= 10 ? " strange" : ""), title: cardName(c) }, drawing(c), String(numberOf(c)));
 
 function bigCard(c, props = {}) {
-  return h(props.onclick ? "button" : "div", { class: "card", ...props }, h("span", { svg: art(theme(), c) }), h("span", { class: "rank" }, String(c)), h("b", {}, cardName(c)), h("small", {}, rule(c)));
+  return h(props.onclick ? "button" : "div", { class: "card" + (c >= 10 ? " strange" : ""), ...props }, h("span", { svg: art(theme(), c) }), h("span", { class: "rank" }, String(numberOf(c))), h("b", {}, cardName(c)), h("small", {}, rule(c)),
+    c > 10 && h("small", { class: "side" }, h("b", {}, T("madSide")), " ", madRule(c)));
 }
 
 function table() {
@@ -456,49 +530,72 @@ function theTable(g) {
         h("div", { class: "pile deck", role: "img", "aria-label": T("deck", g.deck) },
           h("span", { class: "stackup" + (g.deck ? "" : " none") }, Array.from({ length: layers }, (_, i) => h("span", { class: "back", style: `transform:translate(${i * 1.5}px,${(layers - 1 - i) * 1.5}px)` })), h("b", {}, h("span", {}, String(g.deck)))), T("deckShort")),
         g.spare !== false && h("div", { class: "pile spare" }, h("span", { class: "stackup" }, back()), T("spare")),
-        g.open.length > 0 && h("div", { class: "pile" }, h("span", { class: "chips" }, g.open.map(chip)), T("open"))),
-      h("div", { class: "spot" }, spot.map((c) => h("div", { class: "big" + (stage ? " pop" : "") }, h("span", { svg: art(theme(), c) }), h("i", {}, String(c)), cardName(c))))),
-    h("div", { class: `say ${said?.tone ?? ""}` }, said && h("span", {}, said.e.secret && h("small", {}, T("secret"), h("br")), line(said.e)), stage && h("small", {}, T("skip"))),
+        g.open.length > 0 && h("div", { class: "pile" }, h("span", { class: "chips" }, g.open.map(chip)), T("open")),
+        g.caseTaken === false && h("div", { class: "pile" }, h("span", { class: "chips" }, chip(10)), T("caseAside"))),
+      h("div", { class: "spot" }, spot.map((c) => h("div", { class: "big" + (stage ? " pop" : "") + (c >= 10 ? " strange" : "") }, h("span", { svg: art(theme(), c) }), h("i", {}, String(numberOf(c))), cardName(c))))),
+    h("div", { class: `say ${said?.tone ?? ""}` }, said && h("span", {}, said.text, said.e?.secret && h("small", {}, T("secret"), h("br")), said.e && line(said.e)), stage && h("small", {}, T("skip"))),
     seatAt(g, room.you));
 }
 function seatAt(g, i, style) {
   const p = g.players[i], over = !stage && !!g.result, mine = i === room.you, shown = over ? g.result.hands[i] : null;
   // While choosing whom a card is for, the seats on the table can be pressed as well as the buttons.
-  const can = !stage && pick.card !== undefined && g.phase === "play" && g.options?.[pick.card]?.targets.includes(i);
-  const state = [!over && g.turn === i && "turn", (p.out || p.gone) && "out", can && "can", can && pick.target === i && "chosen", g.aimed === i && "aimed", over && g.result.winners.includes(i) && "win", mine && "me"].filter(Boolean).join(" ");
+  const can = !stage && pick.card !== undefined && g.phase === "play" && !!sideOf(g)?.targets.includes(i);
+  const state = [!over && g.turn === i && "turn", (p.out || p.gone) && "out", can && "can", can && pick.target === i && "chosen", g.aimed === i && "aimed", over && g.result.winners.includes(i) && "win", p.insane && !p.out && "insane", mine && "me"].filter(Boolean).join(" ");
   return h("div", { class: "place " + state, "data-seat": i, style, onclick: can ? () => { pick.target = i; render(); } : undefined },
-    h("div", {}, h("strong", {}, room.seats[i].name), h("div", { class: "pts" }, T("points", p.points, g.goal)),
-      tags(i, mine), p.out && !p.gone && h("span", { class: "tag" }, T("out")), p.safe && h("span", { class: "tag safe pop" }, T("safe"))),
+    h("div", {}, h("strong", {}, room.seats[i].name), g.kind === "deep" ? h("div", { class: "pts" }, h("span", {}, `${T("sane")} ${p.sane}/2`), " ", h("span", {}, `${T("insane")} ${p.mad}/3`)) : h("div", { class: "pts" }, T("points", p.points, g.goal)),
+      tags(i, mine), p.out && !p.gone && h("span", { class: "tag" }, T("out")), p.safe && h("span", { class: "tag safe pop" }, T("safe")), p.shield && !p.out && h("span", { class: "tag safe" }, T("shield")), p.insane && !p.out && h("span", { class: "tag strange" }, T("insane"))),
     (!mine || shown !== null) && h("div", { class: "backs" }, shown !== null ? chip(shown) : Array.from({ length: p.cards }, back)),
     h("div", { class: "chips", "aria-label": T("played") }, p.played.map(chip)));
 }
 function myPanel(g) {
   const me = g.players[room.you], mine = !stage && g.turn === room.you;
   return h("div", { class: "panel mine" + (mine ? " turn" : "") },
-    h("p", { class: "status", role: "status" }, mine ? T(g.phase === "keep" ? "keepTurn" : "yourTurn") : me.out ? T("youAreOut") : stage || g.turn === room.you ? "\u00a0" : T("theirTurn", room.seats[g.turn].name)),
+    h("p", { class: "status", role: "status" }, mine ? T({ keep: "keepTurn", deal: "dealTurn" }[g.phase] ?? "yourTurn") : me.out ? T("youAreOut") : stage || g.turn === room.you ? "\u00a0" : T("theirTurn", room.seats[g.turn].name)),
     h("div", { class: "hand" }, g.hand.map((c, i) => {
       const blocked = mine && g.phase === "play" && g.options[c].blocked;
-      return bigCard(c, mine ? { "aria-pressed": String(pick.at === i), disabled: blocked, onclick: () => { pick = pick.at === i ? {} : { at: i, card: c }; render(); document.getElementById("action")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } } : {});
+      return bigCard(c, mine && g.phase !== "deal" ? { "aria-pressed": String(pick.at === i), disabled: blocked, onclick: () => { pick = pick.at === i ? {} : { at: i, card: c }; render(); document.getElementById("action")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } } : {});
     })),
-    mine && Object.values(g.options ?? {}).some((o) => o.blocked) && h("p", { class: "muted" }, T("must8", cardName(8))),
+    mine && Object.values(g.options ?? {}).some((o) => o.blocked) && h("p", { class: "muted" }, isDeep() ? T("mustKey", Object.keys(g.options).filter((c) => !g.options[c].blocked).map(cardName).join(" / ")) : T("must8", cardName(8))),
+    mine && g.phase === "deal" && dealPanel(g),
     mine && pick.card !== undefined && (g.phase === "keep" ? keepPanel(g) : playPanel(g)),
     news(recent(g.log)));
 }
 
+// What the chosen card can do. In the deep game that depends on which of its two effects is used.
+function sideOf(g) {
+  const o = g.options?.[pick.card];
+  return !isDeep() ? o : !o ? null : !o.mad ? o.sane : pick.mad === undefined ? null : pick.mad ? o.mad : o.sane;
+}
 function playPanel(g) {
-  const { targets, needsTarget } = g.options[pick.card];
-  const needGuess = pick.card === 1 && targets.length > 0;
+  const side = sideOf(g), deep = isDeep(), targets = side?.targets ?? [], guesses = deep ? [0, 2, 3, 4, 5, 6, 7, 8] : [0, 2, 3, 4, 5, 6, 7, 8, 9];
+  const needGuess = numberOf(pick.card) === 1 && targets.length > 0;
   if (targets.length === 1) pick.target = targets[0];
-  const ready = !targets.length || (pick.target !== undefined && (!needGuess || pick.guess !== undefined));
+  const ready = side && (!targets.length || (targets.includes(pick.target) && (!needGuess || pick.guess !== undefined)));
   const choose = (key, value) => () => { pick[key] = value; render(); };
+  // A number in the deep game can be two different cards.
+  const both = (n) => (n ? [n, n + 10] : [10]).map(cardName).join(" / ");
   return h("div", { id: "action" },
+    deep && g.options[pick.card].mad && [h("h2", {}, T("chooseSide")), h("div", { class: "choices sides" }, [false, true].map((mad) =>
+      h("button", { class: mad ? "strange" : "", "aria-pressed": String(pick.mad === mad), onclick: () => { Object.assign(pick, { mad, target: undefined }); render(); } }, h("b", {}, T(mad ? "madSide" : "normalSide")), h("small", {}, mad ? madRule(pick.card) : rule(pick.card)))))],
     targets.length > 0 && [h("h2", {}, T("chooseTarget")), h("div", { class: "choices people" }, targets.map((i) =>
       h("button", { "aria-pressed": String(pick.target === i), onclick: choose("target", i) }, room.seats[i].name, i === room.you && ` (${T("you")})`)))],
-    needsTarget && !targets.length && h("p", {}, T("noTarget")),
-    needGuess && [h("h2", {}, T("chooseGuess")), h("div", { class: "choices", id: "guesses" }, [0, 2, 3, 4, 5, 6, 7, 8, 9].map((c) =>
-      h("button", { "aria-pressed": String(pick.guess === c), onclick: choose("guess", c) }, drawing(c), `${c} ${cardName(c)}`)))],
-    h("div", { class: "row" }, h("button", { class: "main", id: "confirm", disabled: !ready, onclick: () => net.send({ t: "play", card: pick.card, target: pick.target, guess: pick.guess }) }, T("play", cardName(pick.card))),
+    side?.needsTarget && !targets.length && h("p", {}, T("noTarget")),
+    needGuess && [h("h2", {}, T("chooseGuess")), h("div", { class: "choices", id: "guesses" }, guesses.map((c) =>
+      h("button", { "aria-pressed": String(pick.guess === c), onclick: choose("guess", c) }, drawing(deep && !c ? 10 : c), `${c} ${deep ? both(c) : cardName(c)}`)))],
+    h("div", { class: "row" }, h("button", { class: "main", id: "confirm", disabled: !ready, onclick: () => net.send({ t: "play", card: pick.card, target: pick.target, guess: pick.guess, mad: deep ? !!pick.mad : undefined }) }, T("play", cardName(pick.card))),
       h("button", { onclick: () => { pick = {}; render(); } }, T("cancel"))));
+}
+// After the insane effect of Nyarlathotep: tap two players to swap what they will get.
+function dealPanel(g) {
+  const cards = (pick.deal ??= g.pool.map(([, c]) => c));
+  const tap = (k) => () => {
+    if (pick.from === undefined) pick.from = k;
+    else { [cards[k], cards[pick.from]] = [cards[pick.from], cards[k]]; pick.from = undefined; }
+    render();
+  };
+  return h("div", { id: "action" }, h("p", {}, T("dealHow")), h("div", { class: "choices", id: "dealing" }, g.pool.map(([seat], k) =>
+    h("button", { "aria-pressed": String(pick.from === k), onclick: tap(k) }, drawing(cards[k]), h("span", {}, h("b", {}, room.seats[seat].name), h("br"), `${numberOf(cards[k])} ${cardName(cards[k])}`)))),
+    h("button", { class: "main", id: "confirm", onclick: () => net.send({ t: "deal", cards }) }, T("dealDone")));
 }
 function keepPanel(g) {
   const under = g.hand.filter((_, i) => i !== pick.at);
@@ -512,6 +609,8 @@ function results(g, isHost) {
   return h("div", { class: "panel mine turn", id: "results" },
     ended && h("h1", {}, T("champion", list(r.champions))),
     r.winners.length > 0 && h("p", { class: "status" }, T(r.winners.length > 1 ? "winsMany" : "wins", list(r.winners))),
+    !r.winners.length && !ended && h("p", { class: "status" }, T("nobodyWon")),
+    isDeep() && r.winners.length > 0 && h("p", {}, T(r.mad ? "wonMad" : "wonSane")),
     r.bonus !== null && h("p", {}, T("bonus", who(r.bonus).trim(), cardName(0))),
     shown.length > 0 && h("div", { class: "row" }, h("span", { class: "muted" }, T("finalHands")), shown.map(([c, i]) => h("span", { class: "row" }, room.seats[i].name, chip(c)))),
     h("div", { class: "row", style: "margin-top:.8rem" }, isHost
@@ -530,8 +629,16 @@ function news(events) {
     h("li", { class: e.secret ? "secret" : "" }, e.secret && h("em", {}, T("secret")), line(e))));
 }
 function guide() {
-  return h("details", { class: "panel", id: "guide" }, h("summary", {}, T("rules")), h("ul", {}, TEXT[lang].how.map((line) => h("li", {}, line))),
-    h("div", { class: "guide" }, COPIES.map((n, c) => h("div", {}, h("span", { svg: art(theme(), c) }), h("span", {}, h("strong", {}, `${c} ${cardName(c)}`), " ", h("small", {}, T("copies", n)), h("br"), rule(c))))));
+  // Outside a room both games are explained. Inside one, only the one being played.
+  const picture = (game, c) => h("span", { svg: art(game, c) });
+  const classic = () => h("details", { class: "panel", id: "guide" }, h("summary", {}, room ? T("rules") : `${T("rules")}: ${T("classic")}`), h("ul", {}, TEXT[lang].how.map((l) => h("li", {}, l))),
+    h("div", { class: "guide" }, COPIES.map((n, c) => h("div", {}, picture(theme(), c), h("span", {}, h("strong", {}, `${c} ${cardName(c)}`), " ", h("small", {}, T("copies", n)), h("br"), rule(c))))));
+  const say = (text) => fill(text, "deep");
+  const deep = () => h("details", { class: "panel", id: room ? "guide" : "guide-deep" }, h("summary", {}, room ? T("rules") : `${T("rules")}: ${DEEP.title[lang]}`), h("h2", {}, T("deepName")), h("ul", {}, TEXT[lang].deepHow.map((l) => h("li", {}, say(l)))),
+    h("div", { class: "guide" }, [10, 1, 11, 2, 12, 3, 13, 4, 14, 5, 15, 6, 16, 7, 17, 8, 18].map((c) => h("div", { class: c >= 10 ? "strange" : "" }, picture("deep", c), h("span", {}, h("strong", {}, `${c % 10} ${nameIn("deep", c)}`), " ", c !== 10 && h("small", {}, T("copies", DEEP.copies[c])), h("br"), say(TEXT[lang].deepCards[c === 10 ? 10 : c % 10]),
+      c > 10 && [h("br"), h("b", {}, T("madSide")), " ", say(TEXT[lang].madCards[c])])))),
+    h("p", { class: "muted", id: "credit" }, T("credit")));
+  return !room ? h("div", {}, classic(), deep()) : isDeep() ? deep() : classic();
 }
 
 // --- Start ------------------------------------------------------------------------------------------

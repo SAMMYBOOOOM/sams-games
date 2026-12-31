@@ -25,6 +25,7 @@ Test the card game. The first command checks the rules and rooms. The second pla
     cd card-server && npm test
     node tests/check-cards.mjs
     node tests/check-cards.mjs https://sams-games.duckdns.org --players=6
+    node tests/check-cards.mjs --game=deep
 
 One player in that test has movement on, sped up ten times. It fails if a table that was acted out ever differs from the real one.
 

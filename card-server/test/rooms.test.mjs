@@ -212,3 +212,18 @@ test("six players play whole matches over the network", async () => {
   assert.ok(all[3].room.game.result.champions.length >= 1);
   await all[0].ask({ t: "lobby" }, (m) => isRoom(m) && !m.game);
 });
+test("the host chooses the card game, and each keeps to its own moves", async () => {
+  const { url } = await start();
+  const { all: [host, guest] } = await roomOf(url, ["a", "b"]);
+  assert.equal(guest.room.kind, "classic");
+  await guest.ask({ t: "kind", kind: "deep" }, isError("host_only"));
+  for (const kind of ["other", "constructor", null]) await host.ask({ t: "kind", kind }, isError("bad_message"));
+  const changed = guest.until((m) => isRoom(m) && m.kind === "deep");
+  host.send({ t: "kind", kind: "deep" });
+  await changed;
+  await begin([host, guest]);
+  assert.equal(guest.room.game.open.length, 5);
+  await host.ask({ t: "keep", card: 1, under: [] }, isError("wrong_phase"));
+  await host.ask({ t: "kind", kind: "classic" }, isError("wrong_phase"));
+  await guest.ask({ t: "leave" }, (m) => m.t === "bye");
+});
