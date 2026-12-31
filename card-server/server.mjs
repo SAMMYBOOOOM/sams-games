@@ -1,7 +1,7 @@
 // WebSocket front door for the card rooms. Caddy passes /cards/ws to this.
 //   PORT           default 8090, on this machine only
 //   STATE_FILE     where rooms are saved, so a restart does not end a game
-//   ALLOW_ORIGIN   the site allowed to connect, for example https://sam-games.duckdns.org
+//   ALLOW_ORIGIN   the sites allowed to connect, with commas between, for example https://sams-games.duckdns.org
 import http from "node:http";
 import { pathToFileURL } from "node:url";
 import { WebSocketServer } from "ws";
@@ -19,7 +19,7 @@ export function attach(server, rooms, { origin = null, limits = {} } = {}) {
   server.on("upgrade", (req, socket, head) => {
     const refuse = (status) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
     if (new URL(req.url, "http://x").pathname !== "/cards/ws") return refuse("404 Not Found");
-    if (origin && req.headers.origin !== origin) return refuse("403 Forbidden");
+    if (origin && !origin.split(",").includes(req.headers.origin)) return refuse("403 Forbidden");
     // Caddy is the only thing that can reach this port, and it sets this header itself.
     const address = req.headers["x-forwarded-for"]?.split(",").pop().trim() ?? req.socket.remoteAddress;
     const usage = addresses.get(address) ?? { open: 0, joins: 0 };

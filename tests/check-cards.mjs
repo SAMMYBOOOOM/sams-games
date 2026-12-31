@@ -1,5 +1,5 @@
 // Plays the card game in real browser pages, one per player, by pressing the buttons on screen.
-//   node tests/check-cards.mjs [https://sam-games.duckdns.org] [--players=3] [--shots=FOLDER]
+//   node tests/check-cards.mjs [https://sams-games.duckdns.org] [--players=3] [--shots=FOLDER]
 // Without an address it starts its own copy of the site and the room server.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -37,7 +37,7 @@ async function person(name, language, path) {
   await page.s("Page.enable");
   await page.s("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await page.s("Emulation.setTouchEmulationEnabled", { enabled: true });
-  await page.s("Page.addScriptToEvaluateOnNewDocument", { source: `window.confirm = () => true; if (!localStorage.getItem("cards.lang")) localStorage.setItem("cards.lang", "${language}");` });
+  await page.s("Page.addScriptToEvaluateOnNewDocument", { source: `window.confirm = () => true; if (!localStorage.getItem("lang")) localStorage.setItem("lang", "${language}");` });
   await page.s("Page.navigate", { url: base + path });
   await need(page, `!!document.getElementById("name")`, "the start screen did not load");
   pages.push(page);

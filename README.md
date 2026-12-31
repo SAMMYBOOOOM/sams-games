@@ -1,11 +1,11 @@
 # Sam's Games
 
-A free browser games site: https://sam-games.duckdns.org
+A free browser games site: https://sams-games.duckdns.org
 
-- **Puzzles:** 40 games from [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/), compiled to WebAssembly, with previews and a night mode.
+- **Puzzles:** 40 games from [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/), compiled to WebAssembly, with previews, touch controls and a night mode.
 - **Card room:** an online bluffing card game for 2 to 6 players, in English, Traditional Chinese and Japanese, with four themes.
 
-There are no accounts, ads or tracking.
+The whole site is in English, Traditional Chinese and Japanese. There are no accounts, ads or tracking.
 
 ## What's here
 
@@ -32,7 +32,8 @@ Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `ca
 
     node tests/check-live.mjs
     node tests/check-live.mjs --touch
-    node tests/check-cards.mjs https://sam-games.duckdns.org
+    node tests/check-languages.mjs
+    node tests/check-cards.mjs https://sams-games.duckdns.org
 
 More detail: [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md).
 

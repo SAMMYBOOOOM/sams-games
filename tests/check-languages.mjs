@@ -1,0 +1,117 @@
+// Checks that nothing on the site is left in English in the other languages.
+//   node tests/check-languages.mjs [https://sams-games.duckdns.org | folder]
+// Opens every puzzle in Chinese and Japanese and reads the page, menus, settings, game types and
+// touch controls. Also checks that the choice is shared by every page. ONLY=net,mines limits the
+// games, and ONLY=site checks just the other pages.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { serve } from "../scripts/serve.mjs";
+import { GAME_READY, launch } from "./browser.mjs";
+
+const args = process.argv.slice(2), shots = args.find((a) => a.startsWith("--shots="))?.slice(8);
+const target = args.find((a) => !a.startsWith("--")) ?? "https://sams-games.duckdns.org";
+const base = (target.includes("://") ? target : (await serve(target)).base).replace(/\/$/, "");
+setTimeout(() => { console.log("FAIL  gave up after 80 seconds"); process.exit(1); }, 80000).unref();
+const list = readFileSync(join(import.meta.dirname, "../site/puzzles/index.html"), "utf8");
+const games = [...list.matchAll(/href="play\/(\w+)\.html"/g)].map((m) => m[1]).filter((g) => !process.env.ONLY || process.env.ONLY.split(",").includes(g));
+// Names, and letters that mean the same in every language.
+const FINE = /Sam's Games|Simon Tatham('s Portable Puzzle Collection)?|Ctrl|Backspace|Shift|\bID\b|\bOK\b/g;
+const LEFT = `(() => { const out = new Set(), fine = ${FINE};
+  const add = (t) => { if (/[A-Za-z]{2,}/.test(t.replace(fine, ""))) out.add(t.trim().replace(/\\s+/g, " ").slice(0, 90)); };
+  const walk = document.createTreeWalker(document.body, 4);
+  for (let n; (n = walk.nextNode()); ) if (!n.parentElement.closest("script,style,noscript,#rules,#apology details,#lang")) add(n.data);
+  document.querySelectorAll("[aria-label],[placeholder],input[type=button]").forEach((e) => { if (e.id !== "lang") [e.getAttribute("aria-label"), e.placeholder, e.type === "button" && e.tagName === "INPUT" && e.value].forEach((t) => t && add(t)); });
+  add(document.title);
+  return [...out]; })()`;
+
+const browser = await launch(["--lang=en-US"]);
+let problems = 0;
+const report = (ok, name, detail = "") => { if (!ok) problems++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  " + detail : ""}`); };
+const PHONE = { width: 390, height: 844, deviceScaleFactor: 1, mobile: true };
+async function shoot(page, name) {
+  if (shots) writeFileSync(join(shots, `lang-${name}.png`), Buffer.from((await page.s("Page.captureScreenshot", { format: "png" })).data, "base64"));
+}
+async function open(path, errors, separate = false) {
+  const page = await browser.open((m) => { if (m.method === "Runtime.exceptionThrown") errors?.push(m.params.exceptionDetails.exception?.description ?? "script error"); }, { separate });
+  await page.s("Page.enable");
+  await page.s("Runtime.enable");
+  await page.s("Emulation.setDeviceMetricsOverride", PHONE);
+  await page.s("Emulation.setTouchEmulationEnabled", { enabled: true });
+  // A real pop-up would stop the page until someone closed it.
+  await page.s("Page.addScriptToEvaluateOnNewDocument", { source: "window.popups = []; window.alert = (m) => popups.push(m);" });
+  page.go = async (p) => { await page.s("Page.navigate", { url: base + p }); await page.waitFor(`location.pathname === ${JSON.stringify(p)} && document.readyState === "complete"`, 20000); };
+  await page.go(path);
+  return page;
+}
+const choose = (l) => `(() => { const m = document.getElementById("lang"); m.value = "${l}"; m.dispatchEvent(new Event("change")); })()`;
+
+async function checkGame(game) {
+  const found = new Set(), errors = [], page = await open(`/puzzles/play/${game}.html`, errors);
+  if (!(await page.waitFor(GAME_READY, 30000))) return "did not start";
+  await page.run(choose("en")); // the tabs share one saved choice
+  const english = await page.run("document.body.innerText");
+  for (const l of ["zh", "ja"]) {
+    await page.run(choose(l));
+    const read = async (where) => { for (const t of await page.run(LEFT)) found.add(`${l} ${where}: ${t}`); };
+    await read("page");
+    if (l === "zh" ? game === "mines" : game === "solo") await shoot(page, game + "-" + l);
+    if (!(await page.run(`!!document.getElementById("rules-local")?.innerText && document.getElementById("rules").hidden`))) errors.push(`no ${l} rules`);
+    for (const [where, press] of [["preferences", `document.getElementById("prefs").click()`], ["game ID", `document.getElementById("specific").click()`], ["seed", `document.getElementById("random").click()`], ["save", `document.getElementById("save").click()`],
+      ["custom", `[...document.querySelectorAll("#gametype button, #gametype label")].at(-1).click()`]]) {
+      await page.run(press);
+      if (!(await page.waitFor(`!!document.getElementById("dlgform")`, 3000))) { errors.push(`${where} did not open`); continue; }
+      await read(where);
+      if (game === "mines" && where === "custom" && !(await page.run(`document.getElementById("dlgform").innerText.includes("${l === "zh" ? "地雷數" : "地雷の数"}")`))) errors.push(`${l}: the number of mines is named wrongly`);
+      if (game === "mines" && where === "custom") await shoot(page, "custom-" + l);
+      await page.run(`[...document.querySelectorAll("#dlgform input[type=button]")].at(-1).click()`);
+    }
+    await page.run(`document.getElementById("solve")?.click()`); // changes the status line
+    await page.run(`new Promise((r) => setTimeout(r, 50))`);
+    await read("solved");
+    // Translated pop-ups have a line of their own above the original message.
+    for (const m of await page.run("popups.splice(0)")) if (/[A-Za-z]{2,}/.test(m.split("\n(")[0])) found.add(`${l} pop-up: ${m}`);
+    await page.run(`document.getElementById("specific").click()`);
+    await page.run(`document.querySelector("#dlgform input[type=text]").value = "nonsense"`);
+    await page.run(`document.querySelector("#dlgform input[type=button]").click()`);
+    const popup = (await page.run("popups.splice(0)"))[0] ?? "";
+    if (!/\n\(/.test(popup) || /[A-Za-z]{2,}/.test(popup.split("\n(")[0])) errors.push(`${l}: a bad game ID gave the pop-up "${popup}"`);
+    if (await page.run(`!!document.getElementById("dlgform")`)) await page.run(`[...document.querySelectorAll("#dlgform input[type=button]")].at(-1).click()`);
+    await page.run(`document.getElementById("undo").click()`);
+    const wide = await page.run(`document.documentElement.scrollWidth - innerWidth`);
+    if (wide > 0) errors.push(`${l}: ${wide}px too wide`);
+  }
+  await page.run(choose("en"));
+  if ((await page.run("document.body.innerText")).replace(/\s+/g, " ") !== english.replace(/\s+/g, " ") && !["mines"].includes(game)) errors.push("switching back did not restore the English page");
+  await page.close();
+  return [...errors, ...found].join(" | ");
+}
+
+const queue = [...games], began = Date.now();
+await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 6) }, async () => {
+  for (let g; (g = queue.shift()); ) { const bad = await checkGame(g).catch((e) => e.message); report(!bad, g, bad + (process.env.TIMES ? ` ${((Date.now() - began) / 1000).toFixed(0)}s` : "")); }
+}));
+
+// One visitor, all pages: choose once and every page follows, including after a reload.
+if (!process.env.ONLY || process.env.ONLY.split(",").includes("site")) {
+const errors = [], v = await open("/", errors, true);
+for (const [l, home, room, puzzle, tag] of [["zh", "紙牌室", "紙牌室", "踩地雷", "zh-Hant"], ["ja", "カードルーム", "カードルーム", "マインスイーパ", "ja"]]) {
+  await v.go("/");
+  await v.run(choose(l));
+  const text = "document.body.innerText";
+  report((await v.run(text)).includes(home) && !(await v.run(LEFT)).length, `Homepage in ${l}`, (await v.run(LEFT)).join(" | "));
+  await shoot(v, "home-" + l);
+  await v.go("/puzzles/");
+  report((await v.run(text)).includes(puzzle) && !(await v.run(LEFT)).length, `Puzzle list in ${l}`, (await v.run(LEFT)).join(" | "));
+  await shoot(v, "list-" + l);
+  const hits = async (q) => v.run(`(() => { const f = document.getElementById("find"); f.value = ${JSON.stringify(q)}; f.dispatchEvent(new Event("input")); return [...document.querySelectorAll(".tiles li:not([hidden])")].filter((e) => !e.closest("[hidden]")).length; })()`);
+  report((await hits(puzzle)) === 1 && (await hits("mines")) >= 1, `Search in ${l}, by both names`);
+  await v.go("/cards/");
+  report((await v.run("document.querySelector('#app h1').textContent")) === room && (await v.run("document.documentElement.lang")) === tag && !(await v.run(LEFT)).length, `Card room in ${l}`, (await v.run(LEFT)).join(" | "));
+  await v.go("/puzzles/doc/mines.html");
+  report(await v.run(`!!document.getElementById("rules-local") && document.getElementById("lang").value === "${l}"`), `Manual says it is in English, in ${l}`);
+}
+report(!errors.length, "No script errors", errors.join(" | "));
+}
+console.log(`\n${problems} problem(s) in total`);
+await browser.close();
+process.exit(problems ? 1 : 0);

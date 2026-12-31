@@ -179,8 +179,9 @@ test("a server restart does not end the game", async () => {
   again.rooms.save();
 });
 test("other websites and floods are refused", async () => {
-  const { url } = await start({ origin: "https://good.example", limits: { burst: 5, perSecond: 0.1, joinsPerMinute: 2 } });
-  await assert.rejects(player(url, { origin: "https://evil.example" }));
+  const { url } = await start({ origin: "https://old.example,https://good.example", limits: { burst: 5, perSecond: 0.1, joinsPerMinute: 2 } });
+  for (const origin of ["https://evil.example", "https://good.example,", "example"]) await assert.rejects(player(url, { origin }));
+  (await player(url, { origin: "https://old.example" })).ws.close();
   const p = await player(url, { origin: "https://good.example" });
   for (let i = 0; i < 2; i++) await p.ask({ t: "join", code: "AAAAA", name: "x" }, isError("no_room"));
   await p.ask({ t: "join", code: "AAAAA", name: "x" }, isError("slow_down"));

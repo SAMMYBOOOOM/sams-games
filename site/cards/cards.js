@@ -7,8 +7,7 @@ const store = {
   get: (k) => { try { return localStorage.getItem("cards." + k); } catch { return null; } },
   set: (k, v) => { try { v === null ? localStorage.removeItem("cards." + k) : localStorage.setItem("cards." + k, v); } catch {} },
 };
-const LANGUAGES = { en: "en", zh: "zh-Hant", ja: "ja" }; // our name for each: the browser's
-let lang = [store.get("lang"), navigator.language.slice(0, 2).toLowerCase()].find((l) => l in LANGUAGES) ?? "en";
+let lang = I18N.lang; // the whole site's choice, from /assets/lang.js
 let room = null;     // the latest room message
 let code = location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5);
 let pick = {};       // the move being put together: { card, target, guess, flip }
@@ -124,12 +123,8 @@ function receive(m) {
 // --- Screens ----------------------------------------------------------------------------------------
 function render() {
   if (dragging) return;
-  document.documentElement.lang = LANGUAGES[lang];
   document.body.dataset.game = theme();
-  document.getElementById("lang").value = lang;
-  document.getElementById("here").textContent = T("room");
   document.title = (wasMyTurn && room?.game ? "● " : "") + T("room") + " - Sam's Games";
-  window.dispatchEvent(new Event("langchange"));
   const typed = [...app.querySelectorAll("input")].map((i) => [i.id, i.value]);
   const opened = [...app.querySelectorAll("details[open]")].map((d) => d.id);
   const focused = document.activeElement?.id;
@@ -334,7 +329,7 @@ function guide() {
 }
 
 // --- Start ------------------------------------------------------------------------------------------
-document.getElementById("lang").addEventListener("change", (e) => { lang = e.target.value; store.set("lang", lang); render(); });
+window.addEventListener("langchange", () => { lang = I18N.lang; render(); });
 window.addEventListener("hashchange", () => {
   const next = location.hash.slice(1).toUpperCase();
   if (next && next !== room?.code) location.reload();

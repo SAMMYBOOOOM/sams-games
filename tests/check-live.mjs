@@ -1,5 +1,5 @@
 // Checks a deployed copy of the site. No npm packages needed (Node 22+ and Edge or Chrome).
-//   node tests/check-live.mjs [https://sam-games.duckdns.org] [--via=127.0.0.1:8443]
+//   node tests/check-live.mjs [https://sams-games.duckdns.org] [--via=127.0.0.1:8443]
 // Give a folder instead of an address to test a local build. --touch plays with taps, drags and the on-screen keypad instead of a mouse and keyboard.
 // --via sends HTTPS through another address, such as an SSH tunnel to the server, while still
 // checking the real hostname and certificate. JOBS=n sets how many games are open at once.
@@ -17,7 +17,7 @@ const args = process.argv.slice(2);
 const via = args.find((a) => a.startsWith("--via="))?.slice(6);
 const touch = args.includes("--touch"); // play with taps and drags on a phone-sized screen
 const jobs = Number(process.env.JOBS ?? 10);
-const target = args.find((a) => !a.startsWith("--")) ?? "https://sam-games.duckdns.org";
+const target = args.find((a) => !a.startsWith("--")) ?? "https://sams-games.duckdns.org";
 const base = (target.includes("://") ? target : (await serve(target)).base).replace(/\/$/, "");
 setTimeout(() => { console.log("FAIL  gave up after 100 seconds"); process.exit(1); }, 100000).unref();
 const EXPECTED_GAMES = 40;

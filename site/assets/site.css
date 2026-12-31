@@ -58,3 +58,15 @@ a.folder:hover { border-color: var(--accent); }
   width: 100%; max-width: 24rem; margin-bottom: 1.5rem; padding: .6rem .8rem; font: inherit;
   color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: .5rem;
 }
+
+/* Languages. The menu is added by lang.js. */
+:lang(zh-Hant) { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+:lang(ja) { font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, system-ui, sans-serif; }
+.bar-buttons { display: flex; gap: .5rem; }
+#lang { max-width: 7.5rem; padding: .35rem .5rem; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; }
+@media (max-width: 40rem) {
+  .bar button { padding: .35rem .5rem; }
+  .bar button, .bar nav { font-size: .92rem; }
+  #lang { max-width: 6rem; padding: .35rem .2rem; font-size: .92rem; }
+  .bar-buttons { gap: .35rem; }
+}

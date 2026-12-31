@@ -1,12 +1,8 @@
 /* The card room. Colours and buttons for the page itself come from /assets/site.css. */
-:lang(zh-Hant) { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
 body { --tint: #f08a3c; --card: #fff6e6; --ink: #2b2140; }
 body[data-game="space"] { --tint: #3fb6d9; --card: #eaf5fc; --ink: #12304d; }
 body[data-game="tea"] { --tint: #8fb56f; --card: #f7f1df; --ink: #22362b; }
 body[data-game="court"] { --tint: #d9a441; --card: #fdf3e3; --ink: #3a1626; }
-:lang(ja) { font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, system-ui, sans-serif; }
-.bar-buttons { display: flex; gap: .5rem; }
-#lang { max-width: 7.5rem; padding: .35rem .5rem; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; }
 h1 { margin: .4rem 0; }
 h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
 button, input { font: inherit; }
@@ -98,10 +94,6 @@ details summary { cursor: pointer; font-weight: 600; min-height: 2rem; }
 .guide small { color: var(--muted); }
 @media (max-width: 40rem) {
   .panel { padding: .8rem; }
-  .bar button { padding: .35rem .5rem; }
-  .bar button, .bar nav { font-size: .92rem; }
-  #lang { max-width: 6rem; padding: .35rem .2rem; font-size: .92rem; }
-  .bar-buttons { gap: .35rem; }
   .card small { font-size: .8rem; }
   .seats.table { grid-template-columns: 1fr 1fr; }
   .seats.table .seat { padding: .45rem .55rem; }

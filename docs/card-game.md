@@ -26,7 +26,7 @@ The server holds the deck and checks every move. Browsers are only sent what `vi
 
 ## Adding a language
 
-Add its wording to `TEXT` and its card names to every theme in `site/cards/text.js`, then add it to `LANGUAGES` in `cards.js`, the menu in `site/cards/index.html` and the day/night words in `site/assets/theme.js`. `npm test` checks that nothing is missing.
+Add its wording to `TEXT` and its card names to every theme in `site/cards/text.js`. `npm test` checks that nothing is missing. For the rest of the site, add it to `NAMES`, `TAGS` and `at` in `site/assets/lang.js`, and to every entry in `words.js` and `rules.js`. `tests/check-languages.mjs` finds what was missed.
 
 ## Adding a theme
 

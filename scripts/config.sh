@@ -1,5 +1,5 @@
 # Shared settings. Any of them can be overridden from the environment.
-SERVER="${SERVER:-ubuntu@sam-games.duckdns.org}"
+SERVER="${SERVER:-ubuntu@sams-games.duckdns.org}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/sam-games.key}"
 REMOTE_DIR="${REMOTE_DIR:-/srv/puzzles}"
 WORK="${WORK:-$HOME}"            # holds the puzzles source, emsdk and the built site

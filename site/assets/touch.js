@@ -273,8 +273,8 @@ document.addEventListener("DOMContentLoaded", function () {
   panel.appendChild(zoomRow);
 
   var hint = HINTS[game] || "";
-  if (modes.length > 1) hint += (hint ? " " : "") + "Touch and hold for “" + modes[1] + "”, or pick it above.";
   if (hint) panel.appendChild(el("p", "hint", hint));
+  if (modes.length > 1) panel.appendChild(el("p", "hint", "Touch and hold for “" + modes[1] + "”, or pick it above."));
 
   // Show the controls on touch screens, or as soon as a touch is used.
   function useTouch() { document.documentElement.classList.add("touch"); }

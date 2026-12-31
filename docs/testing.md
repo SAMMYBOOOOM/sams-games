@@ -24,7 +24,11 @@ Test the card game. The first command checks the rules and rooms. The second pla
 
     cd card-server && npm test
     node tests/check-cards.mjs
-    node tests/check-cards.mjs https://sam-games.duckdns.org --players=6
+    node tests/check-cards.mjs https://sams-games.duckdns.org --players=6
+
+Check that no English is left on any page, menu or settings box in the other languages:
+
+    node tests/check-languages.mjs
 
 ## Options
 
@@ -33,5 +37,5 @@ Test the card game. The first command checks the rules and rooms. The second pla
 - Another site: `node tests/check-live.mjs https://example.org`
 - Through an SSH tunnel, when port 443 can't be reached from outside:
 
-      ssh -N -L 8443:127.0.0.1:443 -i ~/.ssh/sam-games.key ubuntu@sam-games.duckdns.org
+      ssh -N -L 8443:127.0.0.1:443 -i ~/.ssh/sam-games.key ubuntu@sams-games.duckdns.org
       node tests/check-live.mjs --via=127.0.0.1:8443

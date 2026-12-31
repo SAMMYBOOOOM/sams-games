@@ -16,6 +16,18 @@ Night mode is the default. The button at the top right switches to day mode, and
 
 Most puzzles never need a drag, so sliding a finger scrolls the page or the zoomed board and never plays a move. Puzzles that are played by dragging are listed in `DRAGS`. When zoomed they need two fingers, or the Move button. Pinching the board zooms it in every puzzle. The hold time is 200 ms, or 350 ms in the dragging puzzles.
 
+## Languages
+
+The menu beside the night/day button sets the language for the whole site, and the browser remembers it. The pages are written in English, and these files in `site/assets/` translate them as they appear:
+
+| File | What it holds |
+| --- | --- |
+| `lang.js` | The menu and the translating |
+| `words.js` | Everything on the pages, menus, settings and status lines |
+| `rules.js` | How to play each puzzle |
+
+The card room keeps its own wording in `site/cards/text.js`. The full puzzle manual is only in English.
+
 ## Board colours
 
 The puzzles draw with a numbered palette. `board.js` swaps in night colours as they are read, so this needs no change to the puzzle source code. Each puzzle has its own list there, in the order of the `COL_` names at the top of that puzzle's C file.

@@ -8,11 +8,9 @@
 
   function label(button) {
     var night = root.dataset.theme === "night";
-    var words = { zh: ["日間", "夜間"], ja: ["昼", "夜"] }[root.lang.slice(0, 2)] || ["Day", "Night"];
-    button.textContent = night ? "☀ " + words[0] : "☾ " + words[1];
+    button.textContent = night ? "☀ Day" : "☾ Night"; // lang.js translates it
     button.setAttribute("aria-label", night ? "Switch to day mode" : "Switch to night mode");
   }
-  window.addEventListener("langchange", function () { document.querySelectorAll("[data-theme-toggle]").forEach(label); });
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
       label(button);

@@ -39,4 +39,4 @@ To try the built site on your own PC first:
 
     SERVER=ubuntu@example.org bash scripts/deploy.sh
 
-If you use another domain, change it in `deploy/Caddyfile` too.
+If you use another domain, change it in `deploy/Caddyfile` and `deploy/cards.service` too.

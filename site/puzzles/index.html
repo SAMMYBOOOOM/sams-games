@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Puzzles - Sam's Games</title>
+<script src="/assets/words.js"></script>
+<script src="/assets/lang.js"></script>
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/site.css">
 </head>
@@ -77,12 +79,15 @@
 <footer>From Simon Tatham's Portable Puzzle Collection, by Simon Tatham and contributors. <a href="doc/index.html">Manual</a> · <a href="LICENCE.txt">Licence</a></footer>
 <script>
 var find = document.getElementById("find");
+// The game's English name, from its address, always works as well as the translated one.
+document.querySelectorAll(".tiles li").forEach(function (tile) { tile.dataset.english = " " + tile.querySelector("a").pathname.split("/").pop(); });
+window.addEventListener("langchange", function () { find.dispatchEvent(new Event("input")); });
 find.addEventListener("input", function () {
   var want = find.value.trim().toLowerCase(), any = false;
   document.querySelectorAll("section").forEach(function (section) {
     var shown = 0;
     section.querySelectorAll("li").forEach(function (tile) {
-      tile.hidden = !tile.textContent.toLowerCase().includes(want);
+      tile.hidden = !(tile.textContent + tile.dataset.english).toLowerCase().includes(want);
       if (!tile.hidden) shown++;
     });
     section.hidden = !shown;

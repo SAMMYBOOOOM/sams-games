@@ -1,0 +1,178 @@
+// Traditional Chinese and Japanese for the text on every page except the card room (its words are
+// in /cards/text.js) and the rules of each puzzle (rules.js). English is the key.
+// A key like "pegs:Cross" applies only to that game.
+window.WORDS = {
+  // Whole pieces of text: [Traditional Chinese, Japanese]
+  text: {
+    "Sam's Games": ["Sam's Games", "Sam's Games"],
+    // Page furniture
+    "☀ Day": ["☀ 日間", "☀ 昼"], "☾ Night": ["☾ 夜間", "☾ 夜"],
+    "Switch to day mode": ["切換到日間模式", "昼モードに切り替える"], "Switch to night mode": ["切換到夜間模式", "夜モードに切り替える"],
+    "Puzzles": ["益智遊戲", "パズル"], "Card room": ["紙牌室", "カードルーム"],
+    "Puzzles by Simon Tatham": ["Simon Tatham 的益智遊戲", "Simon Tatham のパズル集"],
+    "40 logic and number puzzles to play on your own": ["40 款可以一個人玩的邏輯與數字遊戲", "ひとりで遊べる論理・数字パズル40種"],
+    "An online card game for 2 to 6 friends": ["適合 2 至 6 位朋友的線上紙牌遊戲", "2〜6人で遊べるオンラインカードゲーム"],
+    "Find a puzzle": ["搜尋遊戲", "パズルを探す"], "No puzzle matches that.": ["找不到符合的遊戲。", "一致するパズルがありません。"],
+    "Logic and deduction": ["邏輯推理", "論理と推理"], "Number puzzles": ["數字遊戲", "数字パズル"],
+    "Lines, loops and regions": ["線條、迴圈與區域", "線・ループ・領域"], "Moving and matching": ["移動與配對", "動かす・そろえる"],
+    "From Simon Tatham's Portable Puzzle Collection, by Simon Tatham and contributors.": ["出自 Simon Tatham's Portable Puzzle Collection，由 Simon Tatham 與其他貢獻者製作。", "Simon Tatham's Portable Puzzle Collection より。制作は Simon Tatham と協力者のみなさん。"],
+    "from Simon Tatham's Portable Puzzle Collection": ["出自 Simon Tatham's Portable Puzzle Collection", "Simon Tatham's Portable Puzzle Collection より"],
+    "Manual": ["說明書（英文）", "説明書（英語）"], "Licence": ["授權條款（英文）", "ライセンス（英語）"],
+    "Full instructions": ["完整說明（英文）", "詳しい説明（英語）"], "Back to main puzzles page": ["回到遊戲列表", "パズル一覧に戻る"],
+    "If you've been reading this message for more than a second or two, then": ["如果這段訊息停留超過一兩秒，代表", "このメッセージが数秒たっても消えない場合、"],
+    "this WebAssembly puzzle doesn't seem to be working in your web browser": ["你的瀏覽器可能無法執行這個遊戲", "お使いのブラウザではこのパズルが動かないようです"],
+    ". Sorry!": ["。很抱歉！", "。申し訳ありません。"], "More information": ["更多資訊（英文）", "詳しい情報（英語）"],
+    // Game menu
+    "Game": ["遊戲", "ゲーム"], "Type": ["類型", "種類"], "game": ["", ""], "move": ["", ""],
+    "New": ["新遊戲", "新規"], "Restart": ["重新開始", "最初から"], "Undo": ["復原", "元に戻す"], "Redo": ["重做", "やり直す"], "Solve": ["顯示解答", "答えを見る"],
+    "Enter game ID...": ["輸入遊戲 ID…", "ゲームIDを入力…"], "Enter random seed...": ["輸入隨機種子…", "乱数シードを入力…"],
+    "Download save file...": ["下載存檔…", "セーブファイルを保存…"], "Upload save file...": ["載入存檔…", "セーブファイルを読み込む…"], "Preferences...": ["偏好設定…", "設定…"],
+    "Custom...": ["自訂…", "カスタム…"], "More...": ["更多…", "その他…"], "More": ["更多", "その他"], "More (small)": ["更多（小）", "その他（小）"],
+    "Link to this puzzle:": ["這一局的連結：", "この問題へのリンク："], "by game ID": ["用遊戲 ID", "ゲームID"], "by random seed": ["用隨機種子", "乱数シード"],
+    "OK": ["確定", "OK"], "Cancel": ["取消", "キャンセル"],
+    "Download saved-game file": ["下載存檔", "セーブファイルを保存"], "Click to download the": ["按這裡下載", "ここを押して保存："], "saved-game file": ["存檔", "セーブファイル"],
+    // Touch controls
+    "What a tap does": ["輕點的動作", "タップしたときの動作"],
+    "Fire / ball": ["雷射／球", "発射／玉"], "Mark sure": ["標記確定", "確定の印"], "Bridge": ["橋", "橋"], "No bridge": ["不能有橋", "橋なし"],
+    "Domino": ["骨牌", "ドミノ"], "Rule out": ["排除", "除外"], "Edge": ["邊線", "線"], "Arrow": ["箭頭", "矢印"], "Number": ["數字", "数字"], "Notes": ["筆記", "メモ"],
+    "Monster": ["怪物", "モンスター"], "Bulb": ["燈泡", "電球"], "Dot": ["點", "点"], "Dots": ["點", "点"], "Line": ["線", "線"], "No line": ["沒有線", "線なし"],
+    "Wall": ["牆", "壁"], "No wall": ["沒有牆", "壁なし"], "Magnet": ["磁鐵", "磁石"], "Mark": ["標記", "印"], "Colour": ["上色", "色"],
+    "Dig": ["挖開", "開ける"], "Flag": ["插旗", "旗"], "Black": ["黑", "黒"], "White": ["白", "白"], "Turn left": ["左轉", "左回転"], "Turn right": ["右轉", "右回転"], "Lock": ["鎖定", "固定"],
+    "Clear": ["清除", "消す"], "Cross": ["打叉", "×印"], "Draw": ["畫", "描く"], "Erase": ["清除", "消す"], "Next": ["下一格", "次"], "Previous": ["上一格", "前"], "Circle": ["圈", "丸"],
+    "Tent": ["帳篷", "テント"], "Empty": ["空地", "空き地"], "Track": ["鐵軌", "線路"], "Ghost": ["幽靈", "幽霊"], "Vampire": ["吸血鬼", "吸血鬼"], "Zombie": ["殭屍", "ゾンビ"],
+    "Submit": ["送出", "決定"], "Remove the last colour": ["移除最後一個顏色", "最後の色を消す"], "Fill in all notes": ["填入所有筆記", "メモをすべて入れる"],
+    "Smaller board": ["縮小棋盤", "盤面を小さく"], "Bigger board": ["放大棋盤", "盤面を大きく"], "Move": ["移動", "移動"],
+    "Drag from one island to the next to build a bridge.": ["從一座島拖到下一座島來造橋。", "島から次の島へドラッグして橋をかけます。"],
+    "Tap beside the cube to roll it that way.": ["輕點方塊旁邊，方塊就會往那個方向滾。", "キューブの隣をタップすると、その方向に転がります。"],
+    "Tap or drag to choose squares, then tap a number.": ["輕點或拖曳選取格子，再點數字。", "タップかドラッグでマスを選び、数字をタップします。"],
+    "Tap a number to flag everything around it, when all of it must be mines.": ["當數字周圍沒挖開的格子一定全是地雷時，點那個數字就會全部插旗。", "周りの開いていないマスがすべて地雷のとき、数字をタップすると全部に旗が立ちます。"],
+    "Tap colours to fill the row, then tap Submit. You can also drag them.": ["點顏色填滿一列，再點「送出」。也可以用拖曳的。", "色をタップして1列うめ、「決定」を押します。ドラッグもできます。"],
+    "Tap in the direction you want to slide.": ["往想滑行的方向輕點。", "すべりたい方向をタップします。"],
+    "Tap a square, then a number.": ["先點格子，再點數字。", "マスをタップして、数字をタップします。"], "Tap a square, then a monster.": ["先點格子，再點怪物。", "マスをタップして、モンスターをタップします。"],
+    "Drag a colour from one region to another.": ["把顏色從一個區域拖到另一個區域。", "色をある領域から別の領域へドラッグします。"],
+    "Drag from square to square to draw the loop.": ["在格子之間拖曳來畫出迴圈。", "マスからマスへドラッグしてループを描きます。"],
+    "Drag a peg over its neighbour into a hole.": ["把棋子拖過旁邊的棋子，放進空洞。", "ペグを隣のペグの上を越えて穴へドラッグします。"],
+    "Drag from corner to corner to draw a rectangle.": ["從一角拖到對角來畫矩形。", "角から角へドラッグして長方形を描きます。"],
+    "Drag from a square to the one that follows it.": ["從一格拖到它的下一格。", "マスから、その次のマスへドラッグします。"],
+    "Drag the points until no lines cross.": ["拖曳各點，直到沒有線交叉。", "線が交差しなくなるまで点をドラッグします。"],
+    // Names and one-line descriptions
+    "Black Box": ["黑盒子", "ブラックボックス"], "Fire lasers to find the hidden balls": ["發射雷射，找出藏起來的球", "レーザーを撃って隠れた玉を探す"],
+    "Dominosa": ["骨牌配對", "ドミノ探し"], "Find where each domino sits": ["找出每張骨牌的位置", "それぞれのドミノの場所を見つける"],
+    "Guess": ["猜顏色", "色当て"], "Crack the colour code": ["破解顏色密碼", "色の暗号を解く"],
+    "Light Up": ["點燈", "美術館"], "Place bulbs to light every square": ["放燈泡照亮每一格", "電球を置いて全マスを照らす"],
+    "Magnets": ["磁鐵", "磁石"], "Place magnets without equal poles touching": ["放置磁鐵，同極不能相鄰", "同じ極が隣り合わないように磁石を置く"],
+    "Map": ["地圖填色", "地図の塗り分け"], "Colour the map with four colours": ["用四種顏色為地圖上色", "4色で地図を塗り分ける"],
+    "Mines": ["踩地雷", "マインスイーパ"], "Clear the field, never hit a mine": ["清空場地，別踩到地雷", "地雷を踏まずに全部開ける"],
+    "Mosaic": ["馬賽克", "モザイク"], "Shade squares to match the counts": ["依照數字塗黑格子", "数字に合わせてマスを塗る"],
+    "Pattern": ["數織", "お絵かきロジック"], "Paint the picture from its row clues": ["依照行列提示畫出圖案", "行と列のヒントから絵を完成させる"],
+    "Range": ["視野", "黒どこ"], "Shade squares by how far each number sees": ["依照每個數字能看多遠來塗黑", "数字から見える範囲をもとに塗る"],
+    "Tents": ["帳篷", "テント"], "Pitch a tent beside each tree": ["在每棵樹旁搭一頂帳篷", "それぞれの木の隣にテントを張る"],
+    "Undead": ["不死怪物", "アンデッド"], "Place monsters seen through mirrors": ["依照鏡子裡看到的來放怪物", "鏡に映る数からモンスターを置く"],
+    "Unruly": ["黑白平衡", "白黒バランス"], "Balance black and white in every line": ["讓每行每列黑白一樣多", "すべての列で白と黒を同じ数にする"],
+    "Filling": ["填區塊", "フィルオミノ"], "Fill regions with their own size": ["用區域的大小填滿區域", "領域をその大きさの数字でうめる"],
+    "Keen": ["算術方格", "計算ブロック"], "Number grid with sums in each cage": ["每個框都有算式的數字方格", "枠ごとの計算に合う数字を入れる"],
+    "Signpost": ["路標", "道しるべ"], "Follow the arrows in number order": ["依數字順序跟著箭頭走", "数字の順に矢印をたどる"],
+    "Singles": ["數壹", "ひとりにしてくれ"], "Black out the repeated numbers": ["塗黑重複的數字", "重複する数字を黒く塗る"],
+    "Solo": ["數獨", "数独"], "Sudoku, with many variations": ["數獨與多種變化玩法", "いろいろな変種もある数独"],
+    "Towers": ["摩天樓", "ビルディング"], "Place towers to match what each side sees": ["依照各側看到的數量放置高樓", "各辺から見える数に合わせてビルを置く"],
+    "Unequal": ["不等式", "不等号パズル"], "Number grid with greater-than signs": ["有大於符號的數字方格", "不等号のついた数字パズル"],
+    "Bridges": ["數橋", "橋をかけろ"], "Join every island with bridges": ["用橋連接所有的島", "すべての島を橋でつなぐ"],
+    "Galaxies": ["天體秀", "天体ショー"], "Split the grid into symmetrical shapes": ["把方格分成對稱的形狀", "盤面を点対称の形に分ける"],
+    "Loopy": ["數迴", "スリザーリンク"], "Draw one single loop around the clues": ["依提示畫出一個迴圈", "ヒントに合う1つの輪を描く"],
+    "Net": ["接網路", "ネットワークつなぎ"], "Rotate the pipes into one network": ["旋轉管線，連成一個網路", "パイプを回して1つにつなぐ"],
+    "Palisade": ["圍欄", "囲い分け"], "Fence off equal-sized regions": ["圍出大小相同的區域", "同じ大きさの領域に区切る"],
+    "Pearl": ["珍珠", "ましゅ"], "Thread one loop through the pearls": ["用一條迴圈串起珍珠", "真珠を1つの輪でつなぐ"],
+    "Rectangles": ["分割矩形", "四角に切れ"], "Divide the grid into rectangles": ["把方格分成矩形", "盤面を長方形に分ける"],
+    "Slant": ["斜線", "ごきげんななめ"], "Draw diagonals that never make a loop": ["畫斜線，但不能形成迴圈", "輪ができないように斜線を引く"],
+    "Tracks": ["鋪鐵路", "線路づくり"], "Train Tracks": ["鋪鐵路", "線路づくり"], "Lay a railway from A to B": ["從 A 鋪鐵路到 B", "AからBまで線路をしく"],
+    "Untangle": ["解開線團", "線ほどき"], "Move points until no lines cross": ["移動各點，直到線不再交叉", "線が交差しなくなるまで点を動かす"],
+    "Cube": ["滾方塊", "キューブ転がし"], "Roll the cube to pick up all the blue faces": ["滾動方塊，收集所有藍色面", "キューブを転がして青い面を集める"],
+    "Fifteen": ["數字推盤", "15パズル"], "Slide the tiles into order": ["把方塊滑到正確順序", "タイルをすべらせて順に並べる"],
+    "Flip": ["翻轉", "ライツアウト"], "Turn over squares until all are lit": ["翻轉格子，直到全部亮起", "マスを裏返して全部を明るくする"],
+    "Flood": ["染色", "色ぬり"], "Flood the board with one colour": ["把整個棋盤染成一種顏色", "盤面を1色で染める"],
+    "Inertia": ["慣性滑行", "すべって宝石集め"], "Slide to every gem, avoid the mines": ["滑行收集所有寶石，避開地雷", "地雷をよけてすべての宝石を取る"],
+    "Netslide": ["滑動網路", "スライドネット"], "Slide rows to rebuild the network": ["滑動行列，重建網路", "列をすべらせて網をつなぎ直す"],
+    "Pegs": ["孔明棋", "ペグソリティア"], "Jump pegs until one is left": ["跳吃棋子，直到剩下一顆", "ペグを飛び越えて最後の1つにする"],
+    "Same Game": ["消除同色", "さめがめ"], "Clear groups of matching colours": ["消除相同顏色的方塊", "同じ色のかたまりを消す"],
+    "Sixteen": ["十六格推盤", "16パズル"], "Slide whole rows into order": ["滑動整行整列來排序", "列ごとすべらせて順に並べる"],
+    "Twiddle": ["旋轉方塊", "回転パズル"], "Rotate blocks to put tiles in order": ["旋轉區塊，把數字排好", "ブロックを回して順に並べる"]
+  },
+
+  // Whole texts with a changing part: $1 is translated too if it is known.
+  sentences: [
+    [/^(.*), from Simon Tatham's Portable Puzzle Collection$/, "$1 - Simon Tatham's Portable Puzzle Collection", "$1 - Simon Tatham's Portable Puzzle Collection"],
+    [/^(.*) - Sam's Games$/, "$1 - Sam's Games", "$1 - Sam's Games"],
+    [/^(.*) preferences$/, "$1：偏好設定", "$1：設定"], [/^(.*) configuration$/, "$1：自訂", "$1：カスタム"],
+    [/^(.*) random selection$/, "$1：輸入隨機種子", "$1：乱数シードを入力"], [/^(.*) game selection$/, "$1：輸入遊戲 ID", "$1：ゲームIDを入力"],
+    [/^Touch and hold for “(.*)”, or pick it above\.$/, "長按是「$1」，也可以在上方切換。", "長押しで「$1」。上のボタンでも切り替えられます。"],
+    [/^Colour (\d+)$/, "顏色 $1", "色 $1"],
+    [/^Zoom (\d+)% · or pinch the board$/, "縮放 $1%・也可以雙指縮放", "拡大 $1%・ピンチでも拡大できます"],
+    [/^Zoom (\d+)% · two fingers to move$/, "縮放 $1%・用兩指移動", "拡大 $1%・2本指で移動"],
+    [/^Zoom (\d+)% · slide to move$/, "縮放 $1%・滑動來移動", "拡大 $1%・スライドで移動"]
+  ],
+
+  // For text the games put together themselves: first these patterns, then the parts below.
+  patterns: [
+    [/(\d+) wrong and (\d+) missed balls\./, "$1 顆標錯，$2 顆沒找到。", "まちがい $1 個、見落とし $2 個。"],
+    [/(\d+) too many balls marked\./, "多標了 $1 顆球。", "印をつけた玉が $1 個多すぎます。"],
+    [/\((\d+) errors?\)/, "（$1 次錯誤）", "（ミス $1 回）"],
+    [/\(1 safe space remains\)/, "（還剩 1 個安全格）", "（安全なマスは残り1つ）"], [/\((\d+) safe spaces remain\)/, "（還剩 $1 個安全格）", "（安全なマスは残り $1）"],
+    [/(\d+) mines? didn't fit!/, "有 $1 個地雷放不下！", "地雷 $1 個が置けませんでした！"],
+    [/\(target (\d+)\)/, "（目標 $1）", "（目標 $1）"],
+    [/(\d+ \/ \d+) moves/, "$1 步", "$1 手"], [/([\d-]+) balls/, "$1 顆球", "玉 $1 個"], [/(\d+%?) mines/, "$1 個地雷", "地雷 $1 個"], [/(\d+%) 個地雷/, "$1 地雷", "$1"], [/地雷 (\d+%) 個/, "$1", "地雷 $1"],
+    [/(\d+) colours/, "$1 種顏色", "$1 色"], [/(\d+) points/, "$1 個點", "点 $1 個"], [/(\d+) regions/, "$1 個區域", "領域 $1"],
+    [/regions of size (\d+)/, "每區 $1 格", "領域の大きさ $1"], [/rotating (\S+) blocks/, "旋轉 $1 區塊", "$1 のブロックを回転"],
+    [/Order (\d+)/, "最大數字 $1", "最大の数字 $1"], [/^\s*Size: /, "", ""], [/Puzzle is ([^.]*)\./, "這一局：$1。", "この問題：$1。"]
+  ],
+
+  parts: {
+    // Status lines
+    "Moves since auto-solve": ["自動解答後步數", "自動解答後の手数"], "Moves": ["步數", "手数"], "Active": ["已連通", "接続済み"], "Marked": ["已標記", "印"], "Deaths": ["踩雷次數", "爆発"],
+    "Balls marked": ["已標記的球", "印をつけた玉"], "Clues left": ["剩餘提示", "残りのヒント"], "Gems": ["寶石", "宝石"], "Score": ["分數", "得点"], "Selected": ["已選", "選択中"],
+    "Region size": ["區域大小", "領域の大きさ"], "COMPLETED!": ["完成！", "完成！"], "COMPLETE!": ["完成！", "完成！"], "CORRECT!": ["正確！", "正解！"], "FAILED!": ["失敗！", "失敗！"], "DEAD!": ["踩到地雷了！", "爆発しました！"],
+    "Cannot move!": ["沒有可消除的了！", "もう消せません！"], "Auto-solved.": ["已自動解答。", "自動で解きました。"], "Auto solved": ["已自動解答", "自動で解きました"], "Auto-solver used.": ["使用過自動解答。", "自動解答を使用。"],
+    "Wrong! Guess again.": ["不對！再試一次。", "はずれ！もう一度。"], "Click button to verify guesses.": ["按左上角的按鈕檢查答案。", "左上のボタンで答え合わせ。"],
+    "having to be guessed": ["需要猜測", "推測が必要"], "impossible": ["無解", "解けません"], "ambiguous": ["有多個解", "答えが複数"], "unfinished": ["未完成", "未完成"],
+    // Difficulty
+    "Trivial": ["入門", "入門"], "Basic": ["基礎", "基本"], "Easy": ["簡單", "かんたん"], "Normal": ["普通", "ふつう"], "Medium": ["中等", "中くらい"], "Intermediate": ["中級", "中級"], "Tricky": ["較難", "やや難"],
+    "Hard": ["困難", "難しい"], "Advanced": ["進階", "上級"], "Extreme": ["極難", "極難"], "Unreasonable": ["超難（需要試猜）", "超難（仮定が必要）"], "Recursive": ["需要試猜", "仮定が必要"], "Ambiguous": ["可能有多個解", "答えが複数あり得る"],
+    "Difficulty": ["難度", "難しさ"], "Standard": ["標準", "標準"], "Super": ["進階", "上級"],
+    // Kinds of puzzle
+    "wrapping": ["邊緣相連", "端がつながる"], "multiplication only": ["只有乘法", "かけ算のみ"], "strip clues": ["減少提示", "ヒント少なめ"], "free ends": ["起點終點不固定", "両端は自由"], "rows only": ["只排行", "行だけ"], "orientable": ["要考慮方向", "向きも合わせる"],
+    "Killer": ["殺手", "キラー"], "Jigsaw": ["不規則", "ジグソー"], "Unequal": ["不等式", "不等号"], "Adjacent": ["相鄰", "隣接"], "Crosses": ["十字", "十字"], "Random": ["隨機", "ランダム"], "pegs:Cross": ["十字", "十字"], "Cross": ["十字", "十字"], "Octagon": ["八角形", "八角形"],
+    "Cube": ["正方體", "立方体"], "Tetrahedron": ["四面體", "四面体"], "Octahedron": ["八面體", "八面体"], "Icosahedron": ["二十面體", "二十面体"],
+    // Tilings
+    "Squares": ["正方形", "正方形"], "Triangular": ["三角形", "三角形"], "Honeycomb": ["蜂巢", "ハニカム"], "Snub-Square": ["扭稜正方形", "変形正方形"], "Cairo": ["開羅五邊形", "カイロ五角形"], "Kites": ["箏形", "たこ形"],
+    "Penrose (kite/dart)": ["彭羅斯（箏與鏢）", "ペンローズ（カイトとダート）"], "Penrose Kite/Dart": ["彭羅斯（箏與鏢）", "ペンローズ（カイトとダート）"], "Penrose (rhombs)": ["彭羅斯（菱形）", "ペンローズ（ひし形）"], "Penrose Rhombs": ["彭羅斯（菱形）", "ペンローズ（ひし形）"],
+    "Great-Hexagonal": ["大六邊形", "大六角形"], "Great Hexagonal": ["大六邊形", "大六角形"], "Kagome": ["籠目", "籠目"], "Octagonal": ["八邊形", "八角形"], "Floret": ["花瓣形", "花形"], "Dodecagonal": ["十二邊形", "十二角形"],
+    "Great-Dodecagonal": ["大十二邊形", "大十二角形"], "Great-Great-Dodecagonal": ["特大十二邊形", "特大十二角形"], "Compass-Dodecagonal": ["羅盤十二邊形", "羅針盤十二角形"], "Hats": ["帽子形", "帽子形"], "Spectres": ["幽靈形", "スペクトル形"], "Altair": ["牛郎星形", "アルタイル形"],
+    // Settings
+    "Width": ["寬度", "幅"], "Height": ["高度", "高さ"], "Width / top": ["寬度／上邊", "幅／上辺"], "Height / bottom": ["高度／下邊", "高さ／下辺"], "Grid size": ["方格大小", "盤面の大きさ"], "Size (s*s)": ["大小", "大きさ"], "Grid type": ["格子形狀", "マスの形"], "Board type": ["棋盤形狀", "盤の形"], "Shape type": ["翻轉形狀", "裏返す形"], "Type of solid": ["立體形狀", "立体の種類"],
+    "No. of balls": ["球數", "玉の数"], "No. of colours": ["顏色數", "色の数"], "Colours": ["顏色數", "色の数"], "Mines": ["地雷數", "地雷の数"], "Regions": ["區域數", "領域の数"], "Number of points": ["點數", "点の数"], "Pegs per guess": ["每次猜的顏色數", "1回の色の数"], "Guesses": ["可猜次數", "回数"],
+    "Allow blanks": ["允許空格", "空きを許す"], "Allow duplicates": ["允許重複", "重複を許す"], "Allow loops": ["允許迴圈", "ループを許す"], "Allow unsoluble": ["允許無解的題目", "解けない問題も許す"], "Max. bridges per direction": ["每個方向最多幾座橋", "1方向の橋の最大数"],
+    "%age of island squares": ["島的比例", "島の割合"], "%age of black squares": ["黑格比例", "黒マスの割合"], "Expansion factor (%age)": ["擴張比例", "拡張率"], "Expansion factor": ["擴張係數", "拡張率"], "Extra moves permitted": ["額外步數", "追加できる手数"], "Maximum number on dominoes": ["骨牌最大數字", "ドミノの最大の数字"],
+    "Symmetry": ["對稱", "対称"], "None": ["無", "なし"], "2-way mirror": ["雙向鏡射", "2方向の鏡映"], "4-way mirror": ["四向鏡射", "4方向の鏡映"], "8-way mirror": ["八向鏡射", "8方向の鏡映"], "2-way diagonal mirror": ["雙向對角鏡射", "2方向の対角鏡映"], "4-way diagonal mirror": ["四向對角鏡射", "4方向の対角鏡映"],
+    "2-way rotational": ["旋轉 180°", "180度回転"], "4-way rotational": ["旋轉 90°", "90度回転"], "2-way rotation": ["旋轉 180°", "180度回転"], "4-way rotation": ["旋轉 90°", "90度回転"],
+    "Multiplication only": ["只有乘法", "かけ算のみ"], "Strip clues": ["減少提示", "ヒントを減らす"], "Aggressive generation (longer)": ["加強出題（較久）", "難しめに生成（時間がかかる）"], "Walls wrap around": ["邊緣相連", "端がつながる"], "Barrier probability": ["障礙機率", "壁の確率"], "Ensure unique solution": ["保證只有一個解", "答えを1つにする"], "Ensure solubility": ["保證可解", "必ず解けるようにする"],
+    "Number of shuffling moves": ["打亂步數", "混ぜる手数"], "Region size ": ["區域大小", "領域の大きさ"], "Scoring system": ["計分方式", "得点の計算"], "Start and end in corners": ["起點和終點在角落", "角から始まり角で終わる"], "Mode": ["模式", "モード"], "Unique rows and columns": ["行列不可重複", "同じ行・列を禁止"], "Disallow consecutive 1 clues": ["不允許連續的 1", "1のヒントの連続を禁止"],
+    "Columns of sub-blocks": ["每宮的欄數", "ブロックの列数"], "Rows of sub-blocks": ["每宮的列數", "ブロックの行数"], "\"X\" (require every number in each main diagonal)": ["「X」（對角線也不可重複）", "「X」（対角線にもすべての数字）"], "Jigsaw (irregularly shaped sub-blocks)": ["不規則宮格", "ジグソー（不規則なブロック）"], "Killer (digit sums)": ["殺手數獨（數字總和）", "キラー（数字の合計）"],
+    "Rotating block size": ["旋轉區塊大小", "回転するブロックの大きさ"], "One number per row": ["每行同一個數字", "1行に同じ数字"], "Orientation matters": ["要考慮方向", "向きも合わせる"], "Game ID": ["遊戲 ID", "ゲームID"], "Game random seed": ["隨機種子", "乱数シード"],
+    // Preferences
+    "Keyboard shortcuts without Ctrl": ["鍵盤快捷鍵不用按 Ctrl", "Ctrlなしのショートカット"], "Show possible bridge locations": ["顯示可以造橋的位置", "橋をかけられる場所を表示"], "Sense of arrow keys": ["方向鍵的作用", "矢印キーの動き"], "Move the tile": ["移動方塊", "タイルを動かす"], "Move the gap": ["移動空格", "空きを動かす"], "Label colours with numbers": ["在顏色上標數字", "色に番号をつける"],
+    "Keep mouse highlight after changing a pencil mark": ["修改筆記後保持選取", "メモの変更後も選択を保つ"], "Draw non-light marks even when lit": ["照亮後仍顯示標記", "照らされても印を表示"], "Draw excluded grid lines faintly": ["淡化顯示已排除的線", "除外した線を薄く表示"], "Auto-follow unique paths of edges": ["自動延伸唯一的路線", "一本道の線を自動で延ばす"], "Based on grid only": ["只依格子", "盤面だけで判断"], "Based on grid and game state": ["依格子與目前進度", "盤面と進み具合で判断"], "No": ["否", "いいえ"],
+    "Victory flash effect": ["過關閃光效果", "クリア時の光り方"], "Cyclic": ["循環", "順番に"], "Each to white": ["逐一變白", "1つずつ白く"], "All to white": ["全部變白", "全部白く"], "Number regions": ["顯示區域編號", "領域に番号をつける"], "Display style for stipple marks": ["點記號的大小", "点の印の大きさ"], "Small": ["小", "小"], "Large": ["大", "大"],
+    "Highlight adjacent flags when clicking on a clue": ["點提示時標示周圍的旗子", "ヒントを押すと周りの旗を強調"], "Permit marking squares with a ? instead of a flag": ["除了旗子也可以標「?」", "旗のほかに「?」も使う"], "Highlight loops involving unlocked squares": ["標示含未鎖定格子的迴圈", "固定していないマスのループを強調"], "Cursor mode": ["游標模式", "カーソルの動き"], "Half-grid": ["半格", "半マス"], "Full-grid": ["整格", "1マス"], "Automatically clear edges in completed regions": ["自動清除已完成區域內的邊線", "完成した領域の線を自動で消す"],
+    "Puzzle appearance": ["外觀", "見た目"], "Traditional": ["傳統", "伝統的"], "Loopy-style": ["數迴風格", "スリザーリンク風"], "Mouse button order": ["滑鼠按鍵", "マウスボタン"], "Left to fill, right to dot": ["左鍵塗黑，右鍵標點", "左で塗る、右で点"], "Left to dot, right to fill": ["左鍵標點，右鍵塗黑", "左で点、右で塗る"], "Left \\, right /": ["左鍵 \\，右鍵 /", "左で \\、右で /"], "Left /, right \\": ["左鍵 /，右鍵 \\", "左で /、右で \\"], "Fade grounded components": ["淡化連到邊緣的線", "端につながった線を薄くする"],
+    "Victory rotation effect": ["過關旋轉效果", "クリア時の回り方"], "Unidirectional": ["同方向", "同じ向き"], "Meshing gears": ["齒輪式", "歯車のように"], "Show numbers on black squares": ["在黑格上顯示數字", "黒マスにも数字を表示"], "Monster representation": ["怪物顯示方式", "モンスターの表示"], "Pictures": ["圖案", "絵"], "Letters": ["字母", "文字"], "Monster count display": ["怪物數量顯示", "モンスターの数の表示"], "Total": ["總數", "合計"], "Remaining": ["剩餘", "残り"], "Placed/Total": ["已放／總數", "配置済み／合計"],
+    "Snap points to a grid": ["讓點對齊格線", "点を格子に合わせる"], "Show edges that cross another edge": ["標示交叉的線", "交差している線を強調"], "Display style for vertices": ["點的樣式", "点の表示"], "Circles": ["圓點", "丸"], "Numbers": ["數字", "数字"]
+  },
+
+  // Pop-up messages, by kind. The last one catches everything else.
+  alerts: [
+    [/sol(ve|ution|uble)|impossible|inconsistent|self-consistent|contradiction/i, "無法解出這個題目。", "この問題は解けませんでした。"],
+    [/width|height|size|large|area|small|order|dimension|must be|may not|too many|at least/i, "這個設定不適用，請換一個數字。", "この設定は使えません。別の値にしてください。"],
+    [/loading|preferences/i, "無法讀取或儲存檔案。", "ファイルの読み込みか保存に失敗しました。"],
+    [/./, "無法使用這個內容，請檢查後再試。", "この内容は使えません。確認してもう一度お試しください。"]
+  ],
+  manual: ["這份完整說明書只有英文。每個遊戲頁面的下方都有簡短的中文玩法。", "この詳しい説明書は英語だけです。各パズルのページの下に、日本語の短い遊び方があります。"]
+};
