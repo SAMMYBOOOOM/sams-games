@@ -1,0 +1,16 @@
+sam-games.duckdns.org {
+	root * /srv/puzzles
+	encode gzip
+
+	# The puzzles used to live at the top level. Keep old links working.
+	@old path /play/* /doc/* /LICENCE.txt
+	redir @old /puzzles{uri} permanent
+
+	# The card game's room server.
+	reverse_proxy /cards/ws 127.0.0.1:8090
+
+	# Browsers check for a newer copy each time, so updates show up at once.
+	header Cache-Control no-cache
+
+	file_server
+}

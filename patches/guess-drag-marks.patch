@@ -1,0 +1,13 @@
+diff --git a/guess.c b/guess.c
+index ee187f7..97360a6 100644
+--- a/guess.c
++++ b/guess.c
+@@ -1411,7 +1411,7 @@ static void game_redraw(drawing *dr, game_drawstate *ds,
+     if (ds->drag_col != 0) {
+         debug(("Loading from blitter."));
+         blitter_load(dr, ds->blit_peg, ds->blit_ox, ds->blit_oy);
+-        draw_update(dr, ds->blit_ox, ds->blit_oy, PEGSZ, PEGSZ);
++        draw_update(dr, ds->blit_ox, ds->blit_oy, PEGSZ+2, PEGSZ+2);
+     }
+ 
+     /* draw the colours */

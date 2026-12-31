@@ -1,0 +1,25 @@
+[Unit]
+Description=Sam's Games card rooms
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/node --max-old-space-size=160 /srv/card-server/server.mjs
+Environment=PORT=8090 ALLOW_ORIGIN=https://sam-games.duckdns.org STATE_FILE=%S/cards/rooms.json
+Restart=always
+RestartSec=2
+
+# Runs as its own throwaway user that can write only to /var/lib/cards.
+DynamicUser=yes
+StateDirectory=cards
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=250M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

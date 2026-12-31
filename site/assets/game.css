@@ -1,0 +1,74 @@
+/* Restyles the upstream puzzle pages. Loaded after their built-in <style>. */
+h1 { margin: 0; font-size: 1.7rem; }
+h2 { margin: .1rem 0 1rem; font-size: .9rem; font-weight: 400; color: var(--muted); }
+hr { display: none; }
+body > p, #apology { max-width: 44rem; margin-left: auto; margin-right: auto; }
+/* Upstream hides the puzzle until it has started, but the board needs a real size to start with. */
+#puzzle[style*="none"] { display: block !important; visibility: hidden; height: 0; overflow: hidden; }
+#puzzlecanvascontain {
+  width: 100%; max-width: 44rem; height: min(66vh, 44rem); margin: .8rem auto;
+  display: flex; align-items: center; justify-content: center;
+}
+@media (max-width: 40rem) { #puzzlecanvascontain { height: min(60vh, 100vw); } }
+/* The games read this to work out their day colours, so keep it the same in both modes. */
+#puzzlecanvas { flex: none; background-color: #dcdee1; border-radius: .4rem; }
+#puzzlecanvas:focus-visible { outline: 2px solid var(--line); outline-offset: 4px; }
+#statusbar {
+  max-width: 44rem; height: auto; min-height: 1.9em; margin: 0 auto; padding: .15em .8em;
+  text-align: center; white-space: normal;
+  background: var(--panel); border: 1px solid var(--line); border-radius: .4rem;
+}
+#gamemenu { font-size: .95rem; font-weight: 600; }
+#gamemenu li { border-color: var(--line); background: var(--panel); }
+#gamemenu li[role=separator] { background: none; }
+#gamemenu li > * { padding: .4em .85em; }
+#gamemenu ul ul { background: var(--panel); box-shadow: 0 .5rem 1.5rem #0006; }
+#gamemenu :disabled { color: var(--muted); opacity: .55; }
+#gamemenu li > :hover:not(:disabled), #gamemenu li > .focus-within { background: var(--raised); }
+#gamemenu li > div:after, #gamemenu li li > div:after { content: "▾"; }
+#gamemenu li li > div:after { content: "▸"; }
+#dlgdimmer { opacity: .6; }
+#dlgform {
+  background: var(--panel) !important; color: var(--text); border: 1px solid var(--line) !important;
+  border-radius: .6rem; padding: 1.2rem !important; max-width: calc(100vw - 2rem);
+}
+#dlgform input, #dlgform select, #dlgform button {
+  font: inherit; color: var(--text); background: var(--raised);
+  border: 1px solid var(--line); border-radius: .3rem; padding: .25rem .5rem; margin: .15rem;
+}
+
+/* Touch controls. Hidden until a touch screen is detected; see touch.js. */
+#puzzlecanvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#puzzlecanvas.slides { touch-action: pan-x pan-y; }
+#boardscroll { max-width: 44rem; margin: .8rem auto; }
+#boardscroll #puzzlecanvascontain { margin: 0; }
+#boardscroll.zoomed { overflow: auto; overscroll-behavior: contain; height: min(66vh, 44rem); border-radius: .4rem; background: var(--panel); }
+#boardscroll.zoomed #puzzlecanvascontain { width: calc(100% * var(--zoom)); max-width: none; height: calc(100% * var(--zoom)); }
+#boardscroll.pinching { overflow: hidden; }
+.touchpanel { display: none; max-width: 44rem; margin: .7rem auto; }
+.touch .touchpanel { display: block; }
+.touchpanel button {
+  min-height: 2.9rem; min-width: 2.9rem; padding: .3rem .7rem; font: inherit; font-weight: 600; color: var(--text);
+  background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; touch-action: manipulation;
+}
+.touchpanel button:active { background: var(--raised); }
+.touchpanel button:disabled { opacity: .45; }
+.modes { display: flex; gap: .4rem; }
+.modes button { flex: 1; }
+.touchpanel button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.pad { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin-top: .5rem; }
+.pad:empty { display: none; }
+.pad button { flex: 1 1 2.9rem; max-width: 4.5rem; font-size: 1.15rem; }
+.pad .wide { flex: 1 1 auto; max-width: none; font-size: 1rem; }
+.pad .colour { color: #111; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.zoom { display: flex; align-items: center; justify-content: center; gap: .8rem; margin-top: .5rem; color: var(--muted); }
+.hint { margin: .6rem 0 0; color: var(--muted); font-size: .95rem; }
+@media (max-width: 40rem) {
+  #gamemenu .verbiage { display: none; }
+  #gamemenu li[role=separator] { display: none; }
+  #gamemenu li > * { padding: .55em .6em; }
+  #boardscroll.zoomed { height: min(60vh, 100vw); }
+  .bar { padding: .6rem 0; }
+  h1 { font-size: 1.4rem; }
+  h2 { margin-bottom: .6rem; }
+}

@@ -1,0 +1,41 @@
+# Sam's Games
+
+A free browser games site: https://sam-games.duckdns.org
+
+- **Puzzles:** 40 games from [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/), compiled to WebAssembly, with previews and a night mode.
+- **Card room:** an online bluffing card game for 2 to 6 players, in English, Traditional Chinese and Japanese, with four themes.
+
+There are no accounts, ads or tracking.
+
+## What's here
+
+| Folder | Contents |
+| --- | --- |
+| `site/` | Homepage, puzzle list, card room page, styles and night mode |
+| `card-server/` | The card game's rules and room server (Node.js), with tests |
+| `scripts/` | Build the puzzles, take previews, set up a server, deploy |
+| `patches/` | Our two small changes to the puzzle source |
+| `deploy/` | Caddy config and the setup script that runs on the server |
+| `tests/` | Browser tests for the live site |
+| `docs/` | How it all works and how to run it |
+
+The compiled puzzles aren't in this repo. `scripts/build-site.sh` builds them from the original source.
+
+## Common tasks
+
+Build and deploy from Linux or WSL:
+
+    bash scripts/build-site.sh
+    bash scripts/deploy.sh
+
+Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `card-server/`):
+
+    node tests/check-live.mjs
+    node tests/check-live.mjs --touch
+    node tests/check-cards.mjs https://sam-games.duckdns.org
+
+More detail: [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md).
+
+## Credits
+
+The puzzles are by Simon Tatham and contributors, under the MIT licence. The site serves a copy at `/puzzles/LICENCE.txt`. Two of them, Mines and Guess, are slightly modified: see `patches/`.

@@ -1,0 +1,58 @@
+diff --git a/mines.c b/mines.c
+index 3ef1273..154a7de 100644
+--- a/mines.c
++++ b/mines.c
+@@ -4356,6 +4356,35 @@ static char *mines_move_cursor(const struct game_drawstate *ds, int button, int
+     return MOVE_UI_UPDATE;
+ }
+ 
++/*
++ * Sam's Games addition: if every square still covered around a number
++ * must be a mine, write a move to buf that flags all of them.
++ */
++static bool flag_all_command(const game_state *from,
++                             const game_drawstate *ds, int ctile, char *buf)
++{
++    int j, ni, covered = 0, unflagged = 0;
++    char *p = buf;
++
++    if (from->board[ctile] <= 0)
++        return false;
++    for (j = 0; j < ds->grid->nsize; j++) {
++        ni = ds->grid->neighbours[ctile*ds->grid->nsize + j];
++        if (ni < 0 || from->board[ni] >= 0)
++            continue;
++        covered++;
++        if (from->board[ni] == -1)
++            continue;
++        if (ds->grid->type == MINES_GRID_SQUARE)
++            p += sprintf(p, "%sPF%d,%d", unflagged ? ";" : "",
++                         ni%ds->w, ni/ds->w);
++        else
++            p += sprintf(p, "%sPF%d", unflagged ? ";" : "", ni);
++        unflagged++;
++    }
++    return unflagged > 0 && covered == from->board[ctile];
++}
++
+ static char *interpret_move(const game_state *from, game_ui *ui,
+                             const game_drawstate *ds,
+                             int x, int y, int button)
+@@ -4441,6 +4470,8 @@ static char *interpret_move(const game_state *from, game_ui *ui,
+         }
+ 
+         cmd = right_click_command(ui, from->board[ctile]);
++        if (!cmd && flag_all_command(from, ds, ctile, buf))
++            return dupstr(buf);
+         if (!cmd)
+             return MOVE_NO_EFFECT;
+ 
+@@ -4546,6 +4577,8 @@ uncover:
+ 
+ 		return dupstr(buf);
+ 	    }
++            if (flag_all_command(from, ds, ctile, buf))
++                return dupstr(buf);
+ 	}
+ 
+ 	return MOVE_UI_UPDATE;

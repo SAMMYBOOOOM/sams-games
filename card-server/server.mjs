@@ -1,0 +1,84 @@
+// WebSocket front door for the card rooms. Caddy passes /cards/ws to this.
+//   PORT           default 8090, on this machine only
+//   STATE_FILE     where rooms are saved, so a restart does not end a game
+//   ALLOW_ORIGIN   the site allowed to connect, for example https://sam-games.duckdns.org
+import http from "node:http";
+import { pathToFileURL } from "node:url";
+import { WebSocketServer } from "ws";
+import { RuleError } from "./game.mjs";
+import { Rooms } from "./rooms.mjs";
+
+const LIMITS = { connections: 300, perAddress: 20, burst: 30, perSecond: 5, joinsPerMinute: 30 };
+
+export function attach(server, rooms, { origin = null, limits = {} } = {}) {
+  const max = { ...LIMITS, ...limits };
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 2048 });
+  const addresses = new Map(); // address -> { open, joins }
+  const conns = new Set();
+
+  server.on("upgrade", (req, socket, head) => {
+    const refuse = (status) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
+    if (new URL(req.url, "http://x").pathname !== "/cards/ws") return refuse("404 Not Found");
+    if (origin && req.headers.origin !== origin) return refuse("403 Forbidden");
+    // Caddy is the only thing that can reach this port, and it sets this header itself.
+    const address = req.headers["x-forwarded-for"]?.split(",").pop().trim() ?? req.socket.remoteAddress;
+    const usage = addresses.get(address) ?? { open: 0, joins: 0 };
+    if (conns.size >= max.connections || usage.open >= max.perAddress) return refuse("503 Service Unavailable");
+    addresses.set(address, usage);
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      usage.open++;
+      const conn = {
+        ws, alive: true, room: null, seat: null, budget: max.burst, at: Date.now(),
+        send: (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); },
+        replaced: () => { conn.room = conn.seat = null; conn.send({ t: "bye", why: "elsewhere" }); ws.close(); },
+      };
+      conns.add(conn);
+      ws.on("pong", () => { conn.alive = true; });
+      ws.on("error", () => {});
+      ws.on("close", () => { conns.delete(conn); usage.open--; rooms.disconnect(conn); });
+      ws.on("message", (data) => {
+        const now = Date.now();
+        conn.budget = Math.min(max.burst, conn.budget + ((now - conn.at) / 1000) * max.perSecond) - 1;
+        conn.at = now;
+        if (conn.budget < 0) return ws.close(1008, "too many messages");
+        try {
+          let m;
+          try { m = JSON.parse(data); } catch { throw new RuleError("bad_message"); }
+          if (!m || typeof m !== "object" || Array.isArray(m)) throw new RuleError("bad_message");
+          // Stops anyone guessing room codes or filling the server with rooms.
+          if (["create", "join", "rejoin"].includes(m.t) && ++usage.joins > max.joinsPerMinute) throw new RuleError("slow_down");
+          rooms.handle(conn, m);
+        } catch (e) {
+          if (!(e instanceof RuleError)) console.error(e);
+          conn.send({ t: "error", code: e instanceof RuleError ? e.message : "server_error" });
+        }
+      });
+    });
+  });
+
+  const beat = setInterval(() => {
+    for (const conn of conns) {
+      if (!conn.alive) { conn.ws.terminate(); continue; }
+      conn.alive = false;
+      conn.ws.ping();
+    }
+    rooms.tidy();
+  }, 20000);
+  const minute = setInterval(() => {
+    for (const [address, usage] of addresses) usage.open ? (usage.joins = 0) : addresses.delete(address);
+  }, 60000);
+  return { close() { clearInterval(beat); clearInterval(minute); for (const c of conns) c.ws.terminate(); wss.close(); } };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const rooms = new Rooms({ file: process.env.STATE_FILE ?? null });
+  const server = http.createServer((req, res) => res.writeHead(req.url === "/cards/health" ? 200 : 404).end(req.url === "/cards/health" ? "ok" : ""));
+  const front = attach(server, rooms, { origin: process.env.ALLOW_ORIGIN ?? null });
+  server.listen(Number(process.env.PORT ?? 8090), "127.0.0.1", () => console.log("Card rooms ready"));
+  for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => {
+    rooms.save();
+    front.close();
+    server.close();
+    process.exit(0);
+  });
+}

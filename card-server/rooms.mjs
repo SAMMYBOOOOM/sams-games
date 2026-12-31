@@ -1,0 +1,207 @@
+// Rooms: who is sitting where, reconnecting, and saving to disk. The rules live in game.mjs.
+import { randomBytes, randomInt } from "node:crypto";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { keep, MAX_PLAYERS, MIN_PLAYERS, newMatch, play, removePlayer, RuleError, shuffled, startRound, viewFor } from "./game.mjs";
+
+export const THEMES = ["fox", "space", "tea", "court"];
+const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O, which look like 1 and 0
+const EMPTY_FOR = 60 * 60 * 1000;  // delete a room after this long with nobody connected
+const HOST_AWAY = 60 * 1000;       // pass the host role on after this long offline
+
+const fail = (code) => { throw new RuleError(code); };
+
+export class Rooms {
+  constructor({ file = null, maxRooms = 100, now = Date.now } = {}) {
+    Object.assign(this, { file, maxRooms, now, rooms: new Map(), sockets: new Map() }); // sockets: seat object -> connection
+    if (file) this.load();
+  }
+
+  // --- Saving -------------------------------------------------------------------------------------
+  load() {
+    let saved;
+    try { saved = JSON.parse(readFileSync(this.file, "utf8")); } catch (e) {
+      if (e.code !== "ENOENT") console.error("Could not read saved rooms:", e.message);
+      return;
+    }
+    for (const room of saved) this.rooms.set(room.code, { ...room, emptySince: room.emptySince ?? this.now() });
+  }
+  save() {
+    if (!this.file) return;
+    clearTimeout(this.saving);
+    this.saving = null;
+    writeFileSync(this.file + ".new", JSON.stringify([...this.rooms.values()]), { mode: 0o600 });
+    renameSync(this.file + ".new", this.file);
+  }
+  saveSoon() {
+    if (this.file && !this.saving) this.saving = setTimeout(() => {
+      // A full disk must not stop the games that are being played.
+      try { this.save(); } catch (e) { console.error("Could not save rooms:", e.message); }
+    }, 1000);
+  }
+
+  // --- Joining ------------------------------------------------------------------------------------
+  name(raw) {
+    const name = typeof raw === "string" ? raw.normalize("NFC").replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").replace(/\s+/g, " ").trim() : "";
+    if (!name || [...name].length > 16) fail("bad_name");
+    return name;
+  }
+  sit(room, name, conn) {
+    const seat = { name, token: randomBytes(18).toString("base64url"), awaySince: null };
+    room.seats.push(seat);
+    this.connect(room, seat, conn);
+    return seat;
+  }
+  connect(room, seat, conn) {
+    const old = this.sockets.get(seat);
+    if (old && old !== conn) old.replaced();
+    this.sockets.set(seat, conn);
+    seat.awaySince = null;
+    room.emptySince = null;
+    Object.assign(conn, { room, seat });
+    conn.send({ t: "seat", code: room.code, token: seat.token });
+    this.update(room);
+  }
+  disconnect(conn) {
+    const { room, seat } = conn;
+    if (!room || this.sockets.get(seat) !== conn) return;
+    this.sockets.delete(seat);
+    seat.awaySince = this.now();
+    if (!room.seats.some((s) => this.sockets.has(s))) room.emptySince = this.now();
+    this.update(room);
+  }
+  find(code) {
+    return (typeof code === "string" && this.rooms.get(code.trim().toUpperCase())) || fail("no_room");
+  }
+
+  // --- Messages from browsers -----------------------------------------------------------------------
+  handle(conn, m) {
+    if (!conn.room) {
+      if (m.t === "create") {
+        const name = this.name(m.name);
+        if (this.rooms.size >= this.maxRooms) fail("server_full");
+        let code;
+        do code = Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join(""); while (this.rooms.has(code));
+        const room = { code, theme: THEMES.includes(m.theme) ? m.theme : THEMES[0], order: "random", seats: [], host: null, match: null, emptySince: null };
+        this.rooms.set(code, room);
+        const seat = { name, token: randomBytes(18).toString("base64url"), awaySince: null };
+        room.host = seat.token;
+        room.seats.push(seat);
+        return this.connect(room, seat, conn);
+      }
+      if (m.t === "join") {
+        const room = this.find(m.code), name = this.name(m.name);
+        if (room.match) fail("already_started");
+        if (room.seats.length >= MAX_PLAYERS) fail("room_full");
+        if (room.seats.some((s) => s.name.toLowerCase() === name.toLowerCase())) fail("name_taken");
+        return void this.sit(room, name, conn);
+      }
+      if (m.t === "rejoin") {
+        const room = this.find(m.code), seat = room.seats.find((s) => s.token === m.token && !s.gone);
+        return this.connect(room, seat ?? fail("no_seat"), conn);
+      }
+      fail("not_in_room");
+    }
+
+    const { room, seat } = conn, at = room.seats.indexOf(seat), g = room.match;
+    const hostOnly = () => { if (room.host !== seat.token) fail("host_only"); };
+    switch (m.t) {
+      case "theme":
+        hostOnly();
+        if (!THEMES.includes(m.theme)) fail("bad_message");
+        room.theme = m.theme;
+        break;
+      case "order": // who sits next to whom: shuffled at the start of each match, or set by the host
+        hostOnly();
+        if (g) fail("wrong_phase");
+        if (!["random", "set"].includes(m.order)) fail("bad_message");
+        room.order = m.order;
+        if (Array.isArray(m.names)) {
+          // Someone may have joined or left meanwhile, so anyone not listed goes to the end.
+          const place = (s) => { const i = m.names.indexOf(s.name); return i < 0 ? Infinity : i; };
+          room.seats = room.seats.map((s) => [place(s), s]).sort(([a], [b]) => (a === b ? 0 : a - b)).map(([, s]) => s);
+        }
+        break;
+      case "start":
+        hostOnly();
+        if (g && g.phase !== "matchEnd") fail("already_started");
+        room.seats = room.seats.filter((s) => !s.gone);
+        if (room.seats.length < MIN_PLAYERS) fail("player_count");
+        if (room.order !== "set") room.seats = shuffled(room.seats);
+        room.match = newMatch(room.seats.length);
+        break;
+      case "lobby": // after a match, so that new people can join
+        hostOnly();
+        if (!g || g.phase !== "matchEnd") fail("wrong_phase");
+        room.seats = room.seats.filter((s) => !s.gone);
+        room.match = null;
+        break;
+      case "next":
+        hostOnly();
+        if (g?.phase !== "roundEnd") fail("wrong_phase");
+        startRound(g);
+        break;
+      case "play": if (!g) fail("wrong_phase"); play(g, at, m); break;
+      case "keep": if (!g) fail("wrong_phase"); keep(g, at, m); break;
+      case "remove": {
+        hostOnly();
+        const other = room.seats[m.seat];
+        if (!Number.isInteger(m.seat) || !other || other === seat || other.gone) fail("bad_target");
+        this.unseat(room, other, "removed");
+        break;
+      }
+      case "leave": return this.unseat(room, seat, "left");
+      default: fail("bad_message");
+    }
+    this.update(room);
+  }
+
+  unseat(room, seat, why) {
+    const conn = this.sockets.get(seat);
+    if (conn) {
+      this.sockets.delete(seat);
+      conn.room = conn.seat = null;
+      conn.send({ t: "bye", why });
+    }
+    if (room.match) {
+      seat.gone = true;
+      removePlayer(room.match, room.seats.indexOf(seat));
+    } else room.seats = room.seats.filter((s) => s !== seat);
+    const left = room.seats.filter((s) => !s.gone);
+    if (!left.length) {
+      this.rooms.delete(room.code);
+      return this.saveSoon();
+    }
+    if (room.host === seat.token) room.host = (left.find((s) => this.sockets.has(s)) ?? left[0]).token;
+    if (!left.some((s) => this.sockets.has(s))) room.emptySince ??= this.now();
+    this.update(room);
+  }
+
+  // --- Messages to browsers ---------------------------------------------------------------------------
+  update(room) {
+    this.saveSoon();
+    room.seats.forEach((seat, at) => {
+      this.sockets.get(seat)?.send({
+        t: "room", code: room.code, theme: room.theme, order: room.order ?? "random", you: at,
+        host: room.seats.findIndex((s) => s.token === room.host),
+        seats: room.seats.map((s) => ({ name: s.name, online: this.sockets.has(s), gone: !!s.gone })),
+        game: room.match ? viewFor(room.match, at) : null,
+      });
+    });
+  }
+  // Called now and then to clear out empty rooms and replace hosts who have gone quiet.
+  tidy() {
+    for (const room of this.rooms.values()) {
+      if (room.emptySince && this.now() - room.emptySince > EMPTY_FOR) {
+        this.rooms.delete(room.code);
+        this.saveSoon();
+        continue;
+      }
+      const host = room.seats.find((s) => s.token === room.host);
+      const stand = room.seats.find((s) => this.sockets.has(s));
+      if (host && !this.sockets.has(host) && stand && this.now() - host.awaySince > HOST_AWAY) {
+        room.host = stand.token;
+        this.update(room);
+      }
+    }
+  }
+}

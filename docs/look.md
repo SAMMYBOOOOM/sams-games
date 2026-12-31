@@ -1,0 +1,32 @@
+# Look and night mode
+
+Night mode is the default. The button at the top right switches to day mode, and the browser remembers the choice.
+
+| File in `site/assets/` | What it does |
+| --- | --- |
+| `site.css` | Page colours and layout, for every page |
+| `game.css` | Restyles the puzzle pages |
+| `theme.js` | The night/day button |
+| `touch.js` | Touch controls |
+| `board.js` | Board colours for each puzzle, and fitting the board to the page |
+
+## Touch controls
+
+`touch.js` turns taps, holds and drags into the mouse buttons the puzzles expect, and adds the mode buttons, keypads and zoom under the board. The button names for each puzzle are in `MODES`, and the one-line help is in `HINTS`. The controls only appear on touch screens.
+
+Most puzzles never need a drag, so sliding a finger scrolls the page or the zoomed board and never plays a move. Puzzles that are played by dragging are listed in `DRAGS`. When zoomed they need two fingers, or the Move button. Pinching the board zooms it in every puzzle. The hold time is 200 ms, or 350 ms in the dragging puzzles.
+
+## Board colours
+
+The puzzles draw with a numbered palette. `board.js` swaps in night colours as they are read, so this needs no change to the puzzle source code. Each puzzle has its own list there, in the order of the `COL_` names at the top of that puzzle's C file.
+
+In some puzzles black and white mean different things, such as the pearls in Pearl. Those keep real black and white, on a mid-toned board that shows both.
+
+## Previews
+
+The puzzle list shows a night and a day picture of each game. After changing board colours, retake them with the built site and the sample boards from the puzzle source:
+
+    cp -r site/. ~/site/
+    node scripts/make-previews.mjs ~/site ~/puzzles/icons
+
+This writes to `site/puzzles/previews/`. Then deploy.

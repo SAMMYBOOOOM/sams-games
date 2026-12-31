@@ -1,0 +1,37 @@
+# Testing
+
+    node tests/check-live.mjs
+
+It needs Node 22 or newer and Edge or Chrome, with no packages to install. Set `BROWSER_PATH` if the browser isn't found.
+
+It checks the certificate, the HTTP to HTTPS redirect, the homepage, the manual and the licence. Then it opens every game linked from the homepage in a headless browser and checks that:
+
+- nothing fails to load and there are no script errors
+- a board is drawn
+- day mode redraws it on a lighter background, and the page fits a phone screen
+- a click, drag or key press makes a move, and Undo reverses it
+- New game starts a different puzzle
+
+It does not check that a puzzle can be solved to the end, or how the games feel on a phone.
+
+Run it a second time as a phone, using taps, holds, drags and the on-screen keypads:
+
+    node tests/check-live.mjs --touch
+
+This also checks, on a screen with a phone's fractional pixel ratio, that Mines flags around a number, that sliding a zoomed Mines board plays nothing, that pinching zooms the board, and that dragging in Guess leaves no marks.
+
+Test the card game. The first command checks the rules and rooms. The second plays a whole match in several browser pages at once, either on your PC or on the live site:
+
+    cd card-server && npm test
+    node tests/check-cards.mjs
+    node tests/check-cards.mjs https://sam-games.duckdns.org --players=6
+
+## Options
+
+- Only some games: `ONLY=net,mines node tests/check-live.mjs`
+- A local build: `node tests/check-live.mjs ~/site`
+- Another site: `node tests/check-live.mjs https://example.org`
+- Through an SSH tunnel, when port 443 can't be reached from outside:
+
+      ssh -N -L 8443:127.0.0.1:443 -i ~/.ssh/sam-games.key ubuntu@sam-games.duckdns.org
+      node tests/check-live.mjs --via=127.0.0.1:8443
