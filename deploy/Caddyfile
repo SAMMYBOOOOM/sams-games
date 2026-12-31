@@ -14,8 +14,3 @@ sams-games.duckdns.org {
 
 	file_server
 }
-
-# The site's first address, until 31 Dec 2026. Remove this once that name is given up.
-sam-games.duckdns.org {
-	redir https://sams-games.duckdns.org{uri} permanent
-}
