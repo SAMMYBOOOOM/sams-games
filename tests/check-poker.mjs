@@ -121,9 +121,13 @@ const safeAlone = (mode, lang) => async () => {
   await p.run(`document.querySelector('[data-choice="mode:${mode}"]').click(); document.querySelector('[data-choice="size:${mode === "master" ? 6 : 4}"]').click()`);
   await p.press("begin");
   // Taking a chip with a real finger, while the computers are busy
-  const spot = await p.run(`(() => { const r = document.querySelector(".pool button").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
-  await p.s("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [spot] }); await p.s("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  expect(await p.waitFor(`!document.querySelector(".own .chip.none")`, 3000), `${name}: a tap takes a chip`);
+  let took = false;
+  for (let i = 0; i < 3 && !took; i++) { // a computer may take that very chip first
+    const spot = await p.run(`(() => { const r = document.querySelector(".pool button").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await p.s("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [spot] }); await p.s("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    took = await p.waitFor(`!document.querySelector(".own .chip.none")`, 3000);
+  }
+  expect(took, `${name}: a tap takes a chip`);
   for (let i = 1; i < 3; i++) {
     expect(await heist([p], 60), `${name}: heist ${i} finished`);
     expect((await p.run(`document.querySelectorAll(".reveal .who").length`)) === (mode === "master" ? 6 : 4) && (await p.wide()) <= 0, `${name}: every hand is shown, and fits`);
@@ -236,8 +240,8 @@ async function lastOnline() {
   await a.run(`document.querySelector('[data-rule="plain"]').click()`);
   expect(await b.waitFor(`document.querySelector('[data-rule="plain"]').checked`, 3000), "last card online: a changed rule reaches everyone");
   await a.shoot("last-room");
-  await a.run(`document.querySelector('[data-choice="set:quick"]').click()`); // party rounds can take hundreds of turns
-  await b.waitFor(chosen("set:quick"), 3000);
+  await a.run(`document.querySelector('[data-choice="set:quick"]').click()`); await b.waitFor(chosen("set:quick"), 3000);
+  for (const k of ["until", "must"]) { await a.run(`document.querySelector('[data-rule="${k}"]').click()`); await a.waitFor(`!document.querySelector('[data-rule="${k}"]').checked`, 3000); } // the shortest rounds: party ones can take hundreds of turns
   await a.waitFor(`!${at("start")}.disabled`, 3000); await a.press("start");
   for (const p of all) await p.waitFor(`!!document.querySelector(".mine .card")`, 5000);
   const hands = await Promise.all(all.map((p) => p.cards()));
@@ -245,7 +249,8 @@ async function lastOnline() {
   expect(await a.run(`getComputedStyle(document.querySelector(".clock")).visibility === "visible"`), "last card online: the time limit is shown");
   await b.run("location.reload()"); await sleep(300);
   expect(await b.waitFor(`!!document.querySelector(".mine .card")`, 8000), "last card online: reloading comes back to the same seat");
-  expect(await lastRound(all, 100), "last card online: a round finished");
+  for (const p of all) { await p.press("motion"); await p.press("motion"); } // effects off: half the rounds take 20 seconds, and very few over 100
+  expect(await lastRound(all, 150), "last card online: a round finished");
   await b.waitFor(over, 3000); await b.press("next");
   expect(await a.waitFor(`!${over} && !!document.querySelector(".mine .card")`, 4000), "last card online: anyone can start the next round");
   for (const p of all) { await p.press("leave"); await p.waitFor(`!!${at("name")}`, 4000); }

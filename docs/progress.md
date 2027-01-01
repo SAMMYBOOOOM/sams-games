@@ -13,12 +13,13 @@ As of 1 January 2027. This is the overview; each part has its own page in this f
 | --- | --- | --- |
 | Puzzles | 40 games by Simon Tatham, with previews, touch controls and a night mode | [look.md](look.md) |
 | Card room | Online bluffing games for 2 to 6: a classic one with four themes, and Letters from the Deep | [card-game.md](card-game.md) |
-| Board games | Chess, xiangqi, shogi, banqi, and three kinds of Tic-Tac-Toe (Endless, Ultimate, Matryoshka), with clocks, undo and hints | [board-games.md](board-games.md) |
+| Board games | Chess, xiangqi, shogi, banqi, and three kinds of Tic-Tac-Toe (Endless, Ultimate, Matryoshka), and Sea Battle (a fan version of Battleship) with Salvo and Ship Powers, with clocks, undo and hints | [board-games.md](board-games.md) |
 | Poker games | Big 2, Dou Dizhu, Safecrackers, and Last Card (a fan version of UNO) | [poker-games.md](poker-games.md) |
 | Daily puzzles | The server searches for new checkmate problems each night, in 1 to 4 moves, giving people a reason to come back | [nightly.md](nightly.md) |
 | Game review | After an online game, the server finds each player's biggest mistakes overnight | [nightly.md](nightly.md) |
 | Open lobby | Hosts can make a room public, so anyone can join without a code | [open-lobby.md](open-lobby.md) |
 | Languages | English, Traditional Chinese and Japanese everywhere | [look.md](look.md) |
+| Sounds | Made in the browser for every game except the puzzles, with one switch for the whole site | [look.md](look.md) |
 
 Fan versions of published games have their own names, pictures and wording, and a credit in the README.
 
@@ -38,6 +39,7 @@ Oracle can reclaim a free server that sits idle. For ours, idle means under 20% 
 
 ## Lessons
 
+- **Long rounds:** with effects on, a quarter of quick Last Card rounds take over 100 seconds. The online test uses shorter rules, so it doesn't fail by chance.
 - **Names that clash:** the room server once sent a turn `limit` that replaced Safecrackers' own alarm `limit`, and online games drew 30,000 alarms. A test now checks every poker game for this.
 - **A test that fails now and then** may be a real bug. Compare it with the previous commit before blaming a busy PC.
 - **Browser tests** are heavy. Run at most two at once, and the unit tests on their own.

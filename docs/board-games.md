@@ -1,6 +1,6 @@
 # The board games
 
-`/boards/` has seven games: chess, xiangqi, banqi, shogi, Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Some share one tile and have tabs (`FAMILIES` in `text.js`): banqi is with xiangqi, and the three Tic-Tac-Toe games are together. Each menu then shows a card for every game in the family, with its picture from `pictures.js` and a line from `ABOUT`. Each can be played against the computer, by two people on one device, or online.
+`/boards/` has ten games: chess, xiangqi, banqi, shogi, Endless Tic-Tac-Toe, Matryoshka, Ultimate Tic-Tac-Toe, and Sea Battle with its variations Salvo and Ship Powers. Some share one tile and have tabs (`FAMILIES` in `text.js`): banqi is with xiangqi, and the three Tic-Tac-Toe games are together. Each menu then shows a card for every game in the family, with its picture from `pictures.js` and a line from `ABOUT`. Each can be played against the computer, by two people on one device, or online.
 
 | File | What it does |
 | --- | --- |
@@ -20,6 +20,25 @@
 | `card-server/boards.mjs` | Online rooms, built on `rooms.mjs` |
 | `site/assets/lobby.js` | The open lobby, shared with the card room (see [open-lobby.md](open-lobby.md)) |
 | `site/assets/client.js`, `rooms.css` | Shared with the card room: connecting, storage, panels and buttons |
+
+## Sea Battle
+
+A fan version of Battleship, approved by Sam on 1 January 2027. The three games are one set of files in `sea/`; `salvo/` and `powers/` only choose the variant.
+
+| Game | What is different |
+| --- | --- |
+| Classic | One shot a turn on 10 by 10 squares, with ships of 5, 4, 3, 3 and 2 |
+| Salvo | A shot for each ship still afloat. Optional: only the number of hits is told |
+| Ship Powers | Each ship has a power: shield, double shot, cross, sonar, repair. The uses are in `POWERS` in `sea/rules.js` |
+
+"Sunk in silence" can be turned on in all three.
+
+- **Hidden ships:** `view()` in `rules.js` leaves out what a player may not know. The server sends only that, and the page draws only that.
+- **One phone:** a cover hides everything until the next player presses "I'm ready". After a shot the result stays until "Hide and pass". A new round starts covered.
+- **The clock** (30 seconds, online only) doesn't run while ships are placed or before the first shot.
+- **The computer** counts how many ways the remaining ships could lie on each square (`chart` in `computer.js`). Hard always uses that, medium sometimes, and easy mostly shoots at random. It is given only what `view()` shows.
+
+In `shell.js`, such games use `canAct`, `actor`, `untimed`, `options` and `status`, described at the top of that file.
 
 ## Endless Tic-Tac-Toe
 

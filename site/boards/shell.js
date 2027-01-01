@@ -18,7 +18,11 @@
 //   update(ui, still) brings them up to date with ui.game(). "still" means without movement
 //   sound             the sound of a move: a name from /assets/sound.js, or sound(state, before) which returns one or a list.
 //                     Without it, pieces sound like wood, and taking one is heard
+//   options           optional: { value(), panel() }, choices for a new game. newRound() is given them after the starter
+//   status(ui)        optional: the words under the board, instead of whose turn it is
 //   small(ui)         optional: a line of help under the status, or about how the round ended
+// Rules can also have canAct(state, player), for games where it isn't simply one player's turn, with
+// actor(state), whose go it is on a shared device; and untimed(state), for when the clock waits.
 // ui has T (words), game() (the state), mine() (whether this device may move), seat() (which player
 // this device is, or null with two on one device), act(move), hint(text) to explain why something can't be
 // done, marks() (arrows to draw over the board), and restyle() for when the pieces look different.
@@ -58,7 +62,8 @@ const lobby = openLobby("/boards/ws", {
 });
 const net = connection("/boards/ws", { message: receive, lost: render });
 const game = () => (mode === "online" ? room?.game : solo);
-const mine = () => { const g = game(); return !!g && g.winner === null && (me() === null || g.turn === me()); };
+const canAct = (g, p) => (rules.canAct ? rules.canAct(g, p) : g.winner === null && g.turn === p);
+const mine = () => { const g = game(); return !!g && g.winner === null && (me() === null || canAct(g, me())); };
 const me = () => (mode === "online" ? room.you : mode === "computer" ? 0 : null); // null: both players are here
 
 // --- Online -------------------------------------------------------------------------------------------
@@ -95,8 +100,8 @@ function receive(m) {
     return;
   }
   if (m.t === "room") {
-    const had = room?.game, myTurn = m.game?.winner === null && m.game.turn === m.you, begun = room && !had && m.game;
-    if ((begun || (myTurn && !(had && had.winner === null && had.turn === room.you))) && navigator.vibrate) navigator.vibrate(40);
+    const had = room?.game, myTurn = m.game?.winner === null && canAct(m.game, m.you), begun = room && !had && m.game;
+    if ((begun || (myTurn && !(had && canAct(had, room.you)))) && navigator.vibrate) navigator.vibrate(40);
     const inPlace = mode === "online" && had && m.game && parts && !document.querySelector(".notice");
     room = m;
     mode = "online";
@@ -140,9 +145,10 @@ function begin(newMode, newLevel = null) {
   mode = newMode;
   level = newLevel;
   notice = "";
-  solo = { round: 1, starter: 0, score: [0, 0] };
+  solo = { round: 1, starter: 0, score: [0, 0], options: def.options?.value() };
   deal(0);
   render();
+  computerMove();
   scrollTo(0, 0);
   if (level && def.warm) setTimeout(def.warm, 400);
 }
@@ -150,7 +156,7 @@ function deal(starter) {
   asked++;
   past = [];
   const time = def.clocks ? chosenTime() : null, total = time?.base ? time : null;
-  Object.assign(solo, rules.newRound(starter), { time: total, clocks: fullClocks(total), limit: time?.move, deadline: null, ends: null, late: false });
+  Object.assign(solo, rules.newRound(starter, solo.options), { time: total, clocks: fullClocks(total), limit: time?.move, deadline: null, ends: null, late: false });
 }
 function next() {
   if (mode === "online") return net.send({ t: "next" });
@@ -166,12 +172,12 @@ function act(m) {
   parts.hint = "";
   parts.marks = [];
   if (mode === "online") return net.send({ ...m, t: "place" });
-  move(m);
+  move(m, me() ?? undefined);
   computerMove();
 }
-function move(m) {
+function move(m, player) {
   const mover = solo.turn, before = def.clocks && structuredClone(solo);
-  if (!rules.play(solo, m)) return;
+  if (!rules.play(solo, m, player)) return;
   if (before) past.push(before);
   stop(solo, solo.time, mover, Date.now(), solo.winner === null);
   startClock();
@@ -217,17 +223,17 @@ async function help() {
   on.hint = m.declare ? T("hintedClaim") : m.drop ? T("hintedDrop", T("name" + m.drop)) : T(m.promote === true ? "hintedPromote" : "hinted");
   update();
 }
-const ui = { T, game, mine, act, seat: () => me(), hint(text) { if (parts) { parts.hint = text; update(); } }, marks: () => parts?.marks ?? [],
+const ui = { T, game, mine, act, seat: () => me(), online: () => mode === "online", nameOf: (p) => nameOf(p), hint(text) { if (parts) { parts.hint = text; update(); } }, marks: () => parts?.marks ?? [],
   restyle() { const old = document.getElementById("guide"), now = guide(); now.open = old.open; old.replaceWith(now); } };
 function computerMove() {
-  if (mode !== "computer" || solo.winner !== null || solo.turn !== 1) return;
+  if (mode !== "computer" || solo.winner !== null || !canAct(solo, 1)) return;
   const g = solo, now = ++asked;
   const current = () => solo === g && mode === "computer" && now === asked;
   const ms = g.clocks && Math.max(60, g.clocks[1] / 25 + g.time.inc * 500); // on a chess clock, it must not use its time up
   thinking = setTimeout(async () => {
     if (!current()) return;
     const m = await rules.choose(g, level, ...(ms ? [ms] : []));
-    if (current()) move(m);
+    if (current()) { move(m, 1); computerMove(); } // some moves leave it its turn
   }, ms ? Math.min(def.pause, ms) : def.pause ?? 700 + Math.random() * 400);
 }
 
@@ -282,7 +288,7 @@ function typedName() {
 function menu() {
   const create = () => {
     const time = def.clocks && chosenTime();
-    go({ t: "create", kind: def.id, name: typedName(), timer: def.clocks ? !!time : document.getElementById("timed").checked, ...(time?.base ? { time } : {}) });
+    go({ t: "create", kind: def.id, name: typedName(), options: def.options?.value(), timer: def.clocks ? !!time : document.getElementById("timed").checked, ...(time?.base ? { time } : {}) });
   };
   const go = (m) => { notice = ""; net.connect(m); }, last = store.get("last");
   const online = h("div", { class: "panel" }, h("h2", {}, T("online")),
@@ -300,7 +306,7 @@ function menu() {
   return [
     h("h1", {}, T("title")),
     ...(family.length > 1 ? [familyTabs(family.map((id) => ({ href: `/boards/${id}/`, here: id === def.id, picture: PICTURES[id](), title: SHORT[id][lang], about: ABOUT[id][lang] })))] : []),
-    h("p", { class: "muted" }, T("intro")), ...(def.clocks ? [timePanel()] : []),
+    h("p", { class: "muted" }, T("intro")), ...(def.clocks ? [timePanel()] : []), ...(def.options ? [def.options.panel()] : []),
     ...(last && store.get("seat." + last) ? [h("p", {}, h("button", { id: "back", class: "main", onclick: () => { code = last; go({ t: "rejoin", code: last, token: store.get("seat." + last) }); } }, T("back", last)))] : []),
     ...(code ? [online, lobby.element, ...here] : [...here, online, lobby.element]), // someone with an invitation wants to join
     guide(),
@@ -351,7 +357,7 @@ function listen(g) {
   }
   if (g.winner !== null && old.winner === null) return Sound.play(g.winner < 0 ? "turn" : me() === null || g.winner === me() ? "win" : "lose", 650);
   if (g.check && old.place !== place) return Sound.play("check", 200);
-  if (on && g.winner === null && g.turn === me() && (old.turn !== g.turn || again)) Sound.play("turn", 450);
+  if (on && canAct(g, me()) && (!canAct(old.state, me()) || again)) Sound.play("turn", 450);
 }
 // Brings the board on screen up to date, moving only what changed. "still" skips the movement.
 function update(still = false) {
@@ -359,7 +365,7 @@ function update(still = false) {
   const g = game(), over = g.winner !== null, myTurn = mine();
   parts.round.textContent = T("round", g.round);
   parts.players.forEach((e, p) => {
-    e.className = `player ${p ? "ring" : "cross"}-side${!over && g.turn === p ? " turn" : ""}`;
+    e.className = `player ${p ? "ring" : "cross"}-side${canAct(g, p) ? " turn" : ""}`;
     const badge = def.badge(p, g);
     if (badge !== parts.badges[p]) e.children[0].innerHTML = parts.badges[p] = badge;
     e.children[1].replaceChildren(h("b", {}, nameOf(p)), ...(mode === "online" && !room.seats[p].online ? [h("small", {}, T("offline"))] : []), ...(g.clocks ? [parts.times[p]] : []));
@@ -367,8 +373,8 @@ function update(still = false) {
   });
   def.update(ui, still);
   listen(g);
-  const words = over ? g.winner < 0 ? T("draw") : (me() === null ? T("wins", nameOf(g.winner)) : T(g.winner === me() ? "youWin" : "youLose"))
-    : mode === "computer" && g.turn === 1 ? T("thinking") : me() === g.turn ? T("yourTurn") : T("turn", nameOf(g.turn));
+  const words = def.status?.(ui) || (over ? g.winner < 0 ? T("draw") : (me() === null ? T("wins", nameOf(g.winner)) : T(g.winner === me() ? "youWin" : "youLose"))
+    : mode === "computer" && g.turn === 1 ? T("thinking") : me() === g.turn ? T("yourTurn") : T("turn", nameOf(g.turn)));
   const ask = !over && g.ask, asking = ask && (ask.from === me() ? T("asked") : T(ask.what === "undo" ? "asksUndo" : "asksDraw", nameOf(ask.from)));
   const small = over ? (g.late ? T(g.winner < 0 ? "lateDraw" : "late") : def.small?.(ui)) : asking || (myTurn && parts.hint) || def.small?.(ui) || (g.refused?.includes(me()) && T("declined"));
   const said = [h("p", { class: "status" }, words), h("small", {}, small || "")];

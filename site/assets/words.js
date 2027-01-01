@@ -19,6 +19,8 @@ window.WORDS = {
     "Big 2": ["大老二", "ビッグ2（大老二）"], "Four players race to empty their hands. Twos are the highest.": ["四個人比賽誰先出完牌，2 最大。", "4人で手札を早くなくすことを競います。一番強いのは2です。"],
     "Dou Dizhu (Fight the Landlord)": ["鬥地主", "闘地主（ドウディーチュウ）"], "Two against one, with bombs and a rocket.": ["兩個農民對一個地主，還有炸彈和王炸。", "2人対1人で戦います。爆弾とロケットもあります。"],
     "Tic-Tac-Toe": ["井字棋", "三目並べ"], "Three new twists: Endless, Ultimate and Matryoshka.": ["三種新玩法：無限井字棋、終極井字棋和俄羅斯娃娃棋。", "3つの新しい遊び方：無限三目並べ、アルティメット、マトリョーシカ。"],
+    "Sea Battle": ["海戰棋", "海戦ゲーム"], "Sea Battle: Salvo": ["海戰棋：齊射", "海戦ゲーム：一斉射撃"], "Sea Battle: Ship Powers": ["海戰棋：艦艇技能", "海戦ゲーム：艦の特技"],
+    "Find and sink the hidden fleet. Salvo and Ship Powers are in here too.": ["找出並擊沉藏起來的艦隊，還有齊射和艦艇技能兩種玩法。", "隠れた艦隊を見つけて沈めましょう。一斉射撃と艦の特技もあります。"],
     "Board games": ["棋類遊戲", "ボードゲーム"], "Endless Tic-Tac-Toe": ["無限井字棋", "無限三目並べ"],
     "Matryoshka": ["俄羅斯娃娃棋", "マトリョーシカ"], "Ultimate Tic-Tac-Toe": ["終極井字棋", "アルティメット三目並べ"],
     "Daily puzzles": ["每日棋題", "今日の詰め問題"], "New checkmate puzzles every night. Can you force the win?": ["每晚都有新的殺棋題。你能強制將死對方嗎？", "毎晩、新しい詰め問題を出題します。必ず詰ませられますか？"],

@@ -1,0 +1,70 @@
+/* Sea Battle, Salvo and Ship Powers. The sea keeps its colours by day and night. */
+.atsea { display: flex; flex-direction: column; }
+.atsea > * { order: 2; }
+.atsea > .row.spread, .atsea > .players { order: 0; }
+.atsea .players { margin: .3rem 0 .4rem; }
+.atsea .player { padding-block: .2rem; }
+.atsea .player .score { font-size: 1.3rem; }
+.atsea > .say { order: 1; min-height: 3.1rem; margin: 0 0 .3rem; line-height: 1.35; } /* above the sea, so it is always in view */
+.atsea > .clock { order: 1; margin: .1rem 0 .4rem; }
+.atsea [hidden] { display: none !important; }
+
+.sea { position: relative; display: grid; grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr)); width: 100%; aspect-ratio: 1; overflow: hidden; border: 2px solid #0b3353; border-radius: .6rem; user-select: none; -webkit-user-select: none;
+  background: repeating-linear-gradient(0deg, #8fc7ec44 0 1px, transparent 1px 10%), repeating-linear-gradient(90deg, #8fc7ec44 0 1px, transparent 1px 10%), radial-gradient(circle at 30% 20%, #1f6ea8, #124a78 80%); }
+main .sea button:not(.ship) { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; opacity: 1; -webkit-tap-highlight-color: transparent; }
+main .sea button[aria-disabled=true]:not(.ship) { cursor: default; }
+main .sea button[aria-disabled=false]:not(.ship):hover { background: #ffffff26; }
+.sea button > svg { display: block; width: 100%; height: 100%; padding: 6%; }
+main .sea button.area { background: #ffd16655 !important; }
+main .sea button.guard { background: #7fe3b155; }
+main .sea button.swept { background: #7fe3b126; } /* what the sonar counted */
+main .sea button.last { box-shadow: inset 0 0 0 2px #ffffffcc; }
+.sea button[data-heard]::after { content: attr(data-heard); position: absolute; right: 2%; bottom: 0; padding: 0 .2em; border-radius: .3em; background: #7fe3b1; color: #06281a; font-size: .68rem; font-weight: 800; line-height: 1.25; }
+.ships { position: absolute; inset: 0; pointer-events: none; }
+.ships .ship { position: absolute; }
+.ship svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px #0007); pointer-events: none; }
+.ship.lost { opacity: .6; }
+
+.placing .ships { pointer-events: auto; }
+main .placing .ship { min-height: 0; padding: 0; border: 0; border-radius: .5rem; background: none; touch-action: none; cursor: grab; }
+main .placing .ship.held { z-index: 2; background: #7fe3b155; cursor: grabbing; }
+main .placing .ship.bad { background: #ff5a3c99; }
+.placing .sea { touch-action: none; }
+.atsea .centre { margin: .5rem 0; }
+
+.cover { display: grid; justify-items: center; align-content: center; gap: .3rem; min-height: min(26rem, 62vh); padding: 1.5rem; text-align: center; border-radius: .9rem; background: #124a78; color: #fff; }
+.cover span { width: 11rem; }
+.cover h2 { margin: 1rem 0 0; font-size: 1.5rem; }
+.cover p { margin: 0 0 1rem; }
+
+.battle { display: flex; flex-direction: column; }
+.battle .centre { order: 2; min-height: 2.8rem; }
+.battle #fire, .battle #hide { min-width: 60%; }
+.below { order: 3; display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; }
+.title { display: block; color: var(--muted); font-weight: 600; }
+.fleet { min-width: 0; line-height: 1.2; }
+.fleet > div { display: flex; align-items: center; gap: .5rem; min-height: 1.5rem; }
+.fleet > div > span { flex: none; width: calc(var(--long) * 1rem); }
+.fleet .gone { opacity: .45; text-decoration: line-through; }
+.fleet svg { display: block; width: 100%; }
+.tag { display: inline-block; margin-left: .4rem; padding: 0 .5rem; border-radius: 1rem; background: #7fe3b1; color: #06281a; }
+.doubt { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0 0; font-size: .85rem; }
+.doubt span { padding: 0 .5rem; border-radius: 1rem; background: #ffd166; color: #2b2005; }
+.powers { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; margin-top: .4rem; }
+main .powers button { display: grid; justify-items: center; min-width: 0; min-height: 3.4rem; padding: .2rem 0; font-size: .8rem; line-height: 1.2; }
+.powers span { width: 1.4rem; }
+.powers svg { display: block; }
+main .powers [aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* A shield and a repair are aimed at your own sea, so the two change places. */
+.battle.turned .enemy, .battle.turned .fleet { display: none; }
+.battle.turned .below { order: 0; grid-template-columns: 1fr; }
+
+.burst { position: absolute; inset: -60%; z-index: 3; border-radius: 50%; pointer-events: none; }
+.burst.splash { border: 3px solid #eaf6ff; animation: ripple .7s ease-out backwards; }
+.burst.boom { background: radial-gradient(circle, #fff6c9 10%, #ffb02e 35%, #ff5a3c 60%, transparent 72%); animation: blast .6s ease-out backwards; }
+.burst.shield, .burst.sonar, .burst.repair { inset: -100%; border: 4px solid #7fe3b1; animation: ripple 1s ease-out backwards; }
+@keyframes ripple { from { transform: scale(.1); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+@keyframes blast { from { transform: scale(.1); opacity: 1; } 60% { opacity: 1; } to { transform: scale(1.1); opacity: 0; } }
+.check.house { align-items: start; padding: .4rem 0; }
+.house strong, .house small { display: block; line-height: 1.4; }
+.house small { color: var(--muted); }

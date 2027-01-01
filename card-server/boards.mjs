@@ -5,6 +5,9 @@ import { fullClocks, readTime, stop, winnerOnTime } from "../site/boards/clock.j
 import * as chess from "../site/boards/chess/rules.js";
 import * as endless from "../site/boards/endless/rules.js";
 import * as matryoshka from "../site/boards/matryoshka/rules.js";
+import * as powers from "../site/boards/powers/rules.js";
+import * as salvo from "../site/boards/salvo/rules.js";
+import * as sea from "../site/boards/sea/rules.js";
 import * as shogi from "../site/boards/shogi/rules.js";
 import * as ultimate from "../site/boards/ultimate/rules.js";
 import * as xiangqi from "../site/boards/xiangqi/rules.js";
@@ -14,8 +17,9 @@ import { Rooms } from "./rooms.mjs";
 export const MOVE_TIME = 15000; // with the clock on, running out loses the round. A game's own moveTime comes first
 const GRACE = 700;              // for a move that is still on its way
 // Each game has newRound(starter) and play(state, move). A state has turn and winner: null while it
-// is being played, then 0, 1, or -1 for a draw.
-export const GAMES = { endless, matryoshka, ultimate, xiangqi, shogi, chess, banqi };
+// is being played, then 0, 1, or -1 for a draw. Sea Battle also has canAct() for placing ships at the same time,
+// options, clean() for them, view() for what one player may know, and untimed() for when the clock waits.
+export const GAMES = { endless, matryoshka, ultimate, xiangqi, shogi, chess, banqi, sea, salvo, powers };
 // Saved when they end, and reviewed at night. These also have chess clocks, taking back and draw offers.
 const REVIEWED = ["chess", "xiangqi", "shogi"];
 export const SHORTEST = 10; // moves. Anything shorter isn't worth a review
@@ -39,7 +43,7 @@ export class BoardRooms extends Rooms {
   // timer is whether there is any clock. time is for chess clocks, and without it each move is timed.
   settings(m) {
     const kind = kindOf(m), time = m.time && REVIEWED.includes(kind) ? readTime(m.time) ?? fail("bad_message") : null;
-    return { kind, timer: m.timer === true || !!time, time };
+    return { kind, timer: m.timer === true || !!time, time, ...(GAMES[kind].clean && { options: GAMES[kind].clean(m.options) }) };
   }
   listed(room) { return { kind: room.kind ?? "endless", timer: room.timer, time: room.time }; }
   // Someone with the code may have opened another game's page. Send them to the right one.
@@ -57,7 +61,7 @@ export class BoardRooms extends Rooms {
   }
   begin(room) {
     const g = room.match;
-    Object.assign(g, rulesOf(room).newRound(g.starter), { late: false, clocks: fullClocks(room.time), deadline: null, ask: null, refused: [] });
+    Object.assign(g, rulesOf(room).newRound(g.starter, room.options), { late: false, clocks: fullClocks(room.time), deadline: null, ask: null, refused: [] });
     if (!REVIEWED.includes(room.kind)) return;
     room.games = (room.games ?? 0) + 1; // over the life of the room, so a game's code is never used twice
     g.review = `${room.code}-${room.games}`;
@@ -73,8 +77,8 @@ export class BoardRooms extends Rooms {
     g.moves = null;
   }
   taken(code) { return super.taken(code) || !!this.archive?.has(code); }
-  shown(room) {
-    const { starter, seen, secret, moves, ...game } = room.match ?? {};
+  shown(room, at) {
+    const { view } = rulesOf(room), { starter, seen, secret, moves, ...game } = (room.match && view ? view(room.match, at) : room.match) ?? {};
     // "now" lets the page work out how far its clock is from this one. Sending only the time left
     // would be wrong whenever a message is read late, as when a phone has been asleep.
     return { kind: room.kind ?? "endless", timer: room.timer, time: room.time, now: this.now(), game: room.match && { ...game, limit: this.timeFor(room) } };
@@ -86,13 +90,14 @@ export class BoardRooms extends Rooms {
     if (!g) fail("wrong_phase");
     if (m.t === "place") {
       if (g.winner !== null) fail("wrong_phase");
-      if (g.turn !== at) fail("not_your_turn");
-      if (!rulesOf(room).play(g, m)) fail("bad_target");
+      const { canAct, play, untimed } = rulesOf(room);
+      if (canAct ? !canAct(g, at) : g.turn !== at) fail("not_your_turn");
+      if (!play(g, m, at)) fail("bad_target");
       g.ask = null;
       g.refused = [];
       stop(g, room.time, at, this.now(), g.winner === null);
       if (g.moves && !m.resign && !m.declare) g.moves.push(rulesOf(room).pack(m));
-      if (g.winner === null) this.startClock(room); // so the first move of a round is never timed
+      if (g.winner === null) { if (!untimed?.(g)) this.startClock(room); } // so the first move of a round is never timed
       else this.finish(room, g.winner); // not always whoever moved
     } else if (m.t === "next") {
       if (g.winner === null) return; // both players pressed it

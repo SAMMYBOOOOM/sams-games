@@ -39,6 +39,11 @@ Test the poker games, with the computer and online. `ONLY=computer`, `ONLY=onlin
     node tests/check-poker.mjs
     node tests/check-poker.mjs https://sams-games.duckdns.org
 
+Play Sea Battle and its variations on one phone, against the computer and online. It also checks that no page is ever sent the other player's ships:
+
+    node tests/check-sea.mjs
+    node tests/check-sea.mjs https://sams-games.duckdns.org
+
 Check the sounds: that each one makes a noise, that the games play the right ones, and that the switch covers the whole site. It can't tell whether they sound nice. Run it on its own:
 
     node tests/check-sounds.mjs

@@ -54,13 +54,20 @@ export const TITLES = {
   xiangqi: { en: "Xiangqi (Chinese Chess)", zh: "象棋", ja: "シャンチー（中国象棋）" },
   shogi: { en: "Shogi (Japanese Chess)", zh: "日本將棋", ja: "将棋" },
   ultimate: { en: "Ultimate Tic-Tac-Toe", zh: "終極井字棋", ja: "アルティメット三目並べ" },
+  sea: { en: "Sea Battle", zh: "海戰棋", ja: "海戦ゲーム" },
+  salvo: { en: "Sea Battle: Salvo", zh: "海戰棋：齊射", ja: "海戦ゲーム：一斉射撃" },
+  powers: { en: "Sea Battle: Ship Powers", zh: "海戰棋：艦艇技能", ja: "海戦ゲーム：艦の特技" },
 };
 // For the cards that lead from one game to another in the same family
 export const SHORT = {
   xiangqi: { en: "Xiangqi", zh: "象棋", ja: "シャンチー" }, banqi: { en: "Banqi", zh: "暗棋", ja: "バンチー" },
   endless: { en: "Endless", zh: "無限井字棋", ja: "無限" }, ultimate: { en: "Ultimate", zh: "終極井字棋", ja: "アルティメット" }, matryoshka: { en: "Matryoshka", zh: "俄羅斯娃娃棋", ja: "マトリョーシカ" },
+  sea: { en: "Classic", zh: "經典", ja: "基本" }, salvo: { en: "Salvo", zh: "齊射", ja: "一斉射撃" }, powers: { en: "Ship Powers", zh: "艦艇技能", ja: "艦の特技" },
 };
 export const ABOUT = {
+  sea: { en: "One shot each, until a fleet is gone", zh: "輪流一發，直到一方全沉", ja: "1発ずつ、艦隊が沈むまで" },
+  salvo: { en: "One shot for every ship you have left", zh: "剩幾艘船就能打幾發", ja: "残った船の数だけ一度に撃つ" },
+  powers: { en: "Shields, sonar, double shots and repairs", zh: "護盾、聲納、雙發和維修", ja: "シールド、ソナー、2連射、修理" },
   xiangqi: { en: "The full game: trap the other general", zh: "完整規則：將死對方的將帥", ja: "本格ルール：相手の将を詰ませる" },
   banqi: { en: "Dark chess: flip pieces over and hunt", zh: "翻開蓋著的棋子，互相追捕", ja: "裏返しの駒をめくって追いかける" },
   endless: { en: "Your fourth mark removes your oldest", zh: "放第四個，最舊的就消失", ja: "4つ目で一番古い印が消える" },
@@ -68,5 +75,5 @@ export const ABOUT = {
   matryoshka: { en: "Big dolls cover small ones", zh: "大娃娃蓋住小娃娃", ja: "大きい人形を小さい人形にかぶせる" },
 };
 // Games that share one place in the list. Each one's menu leads to the others.
-export const FAMILIES = [["xiangqi", "banqi"], ["endless", "ultimate", "matryoshka"]];
+export const FAMILIES = [["xiangqi", "banqi"], ["endless", "ultimate", "matryoshka"], ["sea", "salvo", "powers"]];
 export const withCommon = (id, own) => Object.fromEntries(Object.keys(COMMON).map((l) => [l, { title: TITLES[id][l], ...COMMON[l], ...own[l] }]));

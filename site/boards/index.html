@@ -21,6 +21,7 @@
 <li><a href="/boards/xiangqi/"><div class="shot" id="xiangqi"></div><strong>Xiangqi (Chinese Chess)</strong><span>Horses, cannons and a river. Banqi (Dark Chess) is in here too.</span></a></li>
 <li><a href="/boards/shogi/"><div class="shot" id="shogi"></div><strong>Shogi (Japanese Chess)</strong><span>Pieces you capture join your side.</span></a></li>
 <li><a href="/boards/endless/"><div class="shot" id="ultimate"></div><strong>Tic-Tac-Toe</strong><span>Three new twists: Endless, Ultimate and Matryoshka.</span></a></li>
+<li><a href="/boards/sea/"><div class="shot" id="sea"></div><strong>Sea Battle</strong><span>Find and sink the hidden fleet. Salvo and Ship Powers are in here too.</span></a></li>
 </ul>
 <p><a href="/boards/review/">Look at an online game again, with its biggest mistakes</a></p>
 <div id="open"></div>
@@ -30,6 +31,8 @@ import { ultimatePicture } from "/boards/ultimate/art.js";
 document.getElementById("ultimate").innerHTML = ultimatePicture();
 import { chessPicture } from "/boards/chess/art.js";
 document.getElementById("chess").innerHTML = chessPicture();
+import { seaPicture } from "/boards/sea/art.js";
+document.getElementById("sea").innerHTML = seaPicture();
 import { dailyPicture } from "/boards/daily/art.js";
 document.getElementById("daily").innerHTML = dailyPicture(new Date().getDate());
 import { xiangqiPicture } from "/boards/xiangqi/art.js";

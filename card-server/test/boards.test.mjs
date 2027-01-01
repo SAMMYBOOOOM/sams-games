@@ -214,6 +214,32 @@ async function moves(all, cells) {
     await both;
   }
 }
+test("Sea Battle online: both place at once, and nobody is sent the other fleet", async () => {
+  const { url } = await start(), a = await person(url), b = await person(url), ROWS = [0, 20, 40, 60, 80].map((at) => ({ at, down: false })), hidden = (p, q) => !p.room.game.fleets[q]?.some(Boolean);
+  const { code } = await a.ask({ t: "create", name: "Ann", kind: "salvo", timer: true, options: { hidden: true, silent: "yes", more: 1 } }, isRoom);
+  const ready = a.until((m) => isRoom(m) && m.game);
+  await b.ask({ t: "join", code, name: "Bob", kind: "salvo" }, (m) => isRoom(m) && m.game);
+  await ready;
+  assert.deepEqual(a.room.game.options, { silent: false, hidden: true });
+  await a.ask({ t: "place", ships: ROWS.slice(1) }, isError("bad_target"));
+  const told = b.until(isRoom);
+  await a.ask({ t: "place", ships: ROWS }, isRoom);
+  await told;
+  assert.ok(a.room.game.fleets[0] && hidden(b, 0) && a.room.game.deadline === null && b.room.game.deadline === null);
+  await a.ask({ t: "place", ships: ROWS }, isError("not_your_turn"));
+  const both = a.until(isRoom);
+  await b.ask({ t: "place", ships: ROWS }, isRoom);
+  await both;
+  assert.ok(hidden(a, 1) && hidden(b, 0) && a.room.game.phase === "fire");
+  const all = [a, b], g = a.room.game.turn;
+  await all[1 - g].ask({ t: "place", cells: [0, 1, 2, 3, 9] }, isError("not_your_turn"));
+  const seen = all[1 - g].until(isRoom);
+  await all[g].ask({ t: "place", cells: [0, 1, 2, 3, 9] }, isRoom);
+  await seen;
+  assert.equal(all[g].room.game.last.hits, 4);
+  assert.ok(all[g].room.game.last.shots.every((x) => x.hit === null), "only the count is told");
+  assert.ok(a.room.game.deadline && hidden(a, 1) && hidden(b, 0));
+});
 test("two friends play online, take turns to start, and can come back", async () => {
   const { url } = await start(), { code, all } = await pair(url), first = all[0].room.game.turn;
   const third = await person(url);
