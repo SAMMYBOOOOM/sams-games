@@ -38,8 +38,9 @@ export class PokerRooms extends Rooms {
     const g = room.match, base = { kind: room.kind, timer: room.timer, size: this.seatsIn(room), mode: room.mode, team: room.team, now: this.now(), game: null };
     if (!g) return base;
     const people = g.places.map((i) => (i < 0 ? { bot: true } : { name: room.seats[i].name, online: this.sockets.has(room.seats[i]), gone: !!room.seats[i].gone }));
-    if (GAMES[room.kind].live) return { ...base, game: { ...GAMES[room.kind].rules.view(g.state, g.places.indexOf(at)), deadline: g.deadline ?? null, limit: this.times.turn, people } };
-    return { ...base, game: { ...GAMES[room.kind].rules.view(g.state, g.places.indexOf(at)), round: g.round, score: g.score, deadline: g.deadline, limit: this.times.turn, people } };
+    const { live, rules } = GAMES[room.kind], view = rules.view(g.state, g.places.indexOf(at));
+    if (live) return { ...base, game: { ...view, ...(rules.TURNS && { deadline: g.deadline ?? null, limit: this.times.turn }), people } }; // Safecrackers has a "limit" of its own
+    return { ...base, game: { ...view, round: g.round, score: g.score, deadline: g.deadline, limit: this.times.turn, people } };
   }
   command(conn, m) {
     const { room, seat } = conn, at = room.seats.indexOf(seat), g = room.match, { rules } = GAMES[room.kind];

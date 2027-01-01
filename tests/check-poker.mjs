@@ -143,6 +143,7 @@ async function safeOnline() {
   await a.waitFor(`!${at("start")}.disabled`, 3000); await a.press("start");
   for (const p of all) await p.waitFor(`!!document.querySelector(".own .one")`, 5000);
   expect((await a.run(`document.querySelectorAll(".mates .seat").length`)) === 3 && (await a.run(`document.querySelectorAll(".mates .one").length`)) === 0, "safecrackers online: a team of four, with the others' cards hidden");
+  expect((await a.run(`document.querySelectorAll(".red .counter i").length`)) === 3, "safecrackers online: three alarms to lose, not thousands");
   await b.run("location.reload()"); await sleep(300);
   expect(await b.waitFor(`!!document.querySelector(".own .one")`, 8000), "safecrackers online: reloading comes back to the same seat");
   for (let i = 1; i < 3; i++) { expect(await heist(all, 60), `safecrackers online: heist ${i} finished`); await b.press("next"); await a.waitFor(`!${over}`, 3000); }

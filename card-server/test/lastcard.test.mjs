@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { choose } from "../../site/poker/lastcard/computer.js";
 import * as r from "../../site/poker/lastcard/rules.js";
 import words from "../../site/poker/lastcard/words.js";
-import { PokerRooms } from "../poker.mjs";
+import { GAMES, PokerRooms } from "../poker.mjs";
 
 // Cards are written as colour and face: r7, y+2, gs (skip), br (reverse), ga (discard all), re (skip everyone), or w, w4, w6, w10, wm (mix), wx (swap). A copy number may follow: r7#1.
 const FACE = { s: r.SKIP, r: r.REVERSE, "+2": r.TWO, e: r.SKIP_ALL, a: r.ALL }, WILDS = { w: r.WILD, w4: r.FOUR, wm: r.SHUFFLE, wx: r.SWAP, w6: r.SIX, w10: r.TEN };
@@ -273,6 +273,16 @@ test("online: the time limit plays for whoever's turn it is, and only if it was 
     assert.equal(r.moment(room.match.state), was);
     await wait(250);
     assert.equal(r.moment(room.match.state) !== was, timer);
+    for (const p of all) rooms.handle(p, { t: "leave" });
+  }
+});
+test("online: what the room adds never replaces something the game itself sends", () => {
+  for (const [kind, { rules }] of Object.entries(GAMES)) {
+    const rooms = new PokerRooms(), all = [person(), person()];
+    all.forEach((p, i) => rooms.handle(p, { t: i ? "join" : "create", kind, name: "P" + i, code: all[0].room?.code }));
+    rooms.handle(all[0], { t: "start" });
+    const g = all[0].now.game, own = JSON.parse(JSON.stringify(rules.view(all[0].room.match.state, g.you))), sent = JSON.parse(JSON.stringify(g));
+    for (const [k, v] of Object.entries(own)) assert.deepEqual(sent[k], v, `${kind}: ${k}`);
     for (const p of all) rooms.handle(p, { t: "leave" });
   }
 });
