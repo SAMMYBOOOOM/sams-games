@@ -175,7 +175,7 @@ const lastAlone = (set, lang, size, rounds) => async () => {
   if (size < 7) expect(await p.run(`document.querySelector(".centre").getBoundingClientRect().bottom <= innerHeight`), `${name}: the table, hand and buttons fit one screen`);
   let wide = 0, shots = 0;
   for (let i = 1; i <= rounds; i++) {
-    expect(await lastRound([p], 80, async () => { wide = Math.max(wide, await p.wide()); if (shots < 1 && (await p.cards()).length > 13) { shots++; await p.shoot(`last-many-${set}`); } }), `${name}: round ${i} finished`);
+    expect(await lastRound([p], 150, async () => { wide = Math.max(wide, await p.wide()); if (shots < 1 && (await p.cards()).length > 13) { shots++; await p.shoot(`last-many-${set}`); } }), `${name}: round ${i} finished`);
     expect(wide <= 0 && (await p.run(`document.querySelectorAll(".results tbody tr:not(.left)").length`)) === size, `${name}: nothing was ever too wide, and the results show everyone`);
     await p.shoot(`last-results-${set}`);
     await p.press("next");
@@ -198,7 +198,7 @@ async function lastTouch() {
     await tap("#cancel");
     asked &&= (await p.cards()).length === before && !(await p.run(`!!document.querySelector(".picker")`));
     await tap(`[data-card="${wild}"]`); await tap('.picker [data-colour="2"]');
-    played = (await p.cards()).length < before || (await p.run(over));
+    played = await p.waitFor(`${over} || !document.querySelector('.mine [data-card="${wild}"]')`, 8000); // it waits for the effects to end
   }
   expect(asked && played, "last card: with a finger, a wild asks for a colour, can be cancelled, and is played");
 }

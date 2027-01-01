@@ -67,3 +67,5 @@ Check that no English is left on any page, menu or settings box in the other lan
 
       ssh -N -L 8443:127.0.0.1:443 -i ~/.ssh/sam-games.key ubuntu@sams-games.duckdns.org
       node tests/check-live.mjs --via=127.0.0.1:8443
+
+**Lost connections:** on 1 January 2027, about 1 in 20 to 1 in 150 game connections from our PC to the live site never opened, while 300 made on the server itself all did. So it is the line between them, not the server. `client.js` gives up after 4 seconds and tries again. A live test can still fail because of it: repeat it alone before looking for a bug.

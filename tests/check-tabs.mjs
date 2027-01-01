@@ -39,6 +39,16 @@ expect(first.ahead > 0, `a tab that is pointed at is loaded before the click (${
 expect(!/Connecting/.test(first.lobby) && /No public rooms|no open rooms|open/i.test(first.lobby), "its lobby connects once it is shown");
 const second = await point("/boards/powers/", `I18N.set("zh")`);
 expect(second.lang.startsWith("zh") && second.title.includes("海戰棋"), `a language chosen in between counts (${second.lang}, ${second.title})`);
+// A connection that never opens is given up, and the next one works.
+if (!process.argv[2]) {
+  await p.s("Page.enable"); // again, as the tool let go of the tab above
+  await p.s("Page.addScriptToEvaluateOnNewDocument", { source: `{ const Real = WebSocket; let n = 0; window.WebSocket = function (url) { window.sockets = ++n; return n === 1 ? { readyState: 0, close() {} } : new Real(url); }; }` });
+  await p.s("Page.navigate", { url: base + "/boards/endless/" });
+  await p.waitFor(`window.sockets === 1`, 5000);
+  expect(await p.waitFor(`window.sockets === 2 && !/Connecting|連線中|接続しています/.test(document.getElementById("app").innerText)`, 7000), "a connection that hangs is tried again");
+  await sleep(4500);
+  expect((await p.run("window.sockets")) === 2, "and one that works is left alone");
+}
 console.log(problems.length ? "\n" + problems.join("\n") : "\nNo problems");
 await browser.close();
 process.exit(problems.length ? 1 : 0);

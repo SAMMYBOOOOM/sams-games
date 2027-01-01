@@ -22,7 +22,7 @@ export const codeFromLink = () => location.hash.slice(1).toUpperCase().replace(/
 
 // state: idle, open, lost (and trying again), or elsewhere (the seat was opened in another tab)
 export function connection(path, { message, lost }) {
-  let ws = null, tries = 0, timer = null, first = null, checking = null;
+  let ws = null, tries = 0, slow = 0, timer = null, first = null, checking = null;
   const drop = () => { if (ws) { ws.onclose = null; ws.close(); } };
   const net = {
     state: "idle",
@@ -33,10 +33,13 @@ export function connection(path, { message, lost }) {
       clearTimeout(checking);
       drop();
       const socket = (ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${path}`));
-      socket.onopen = () => { tries = 0; net.state = "open"; socket.send(JSON.stringify(first)); };
+      // Now and then a connection is lost on the way and never opens. Nothing has been sent yet, so try again.
+      timer = setTimeout(() => { slow++; net.connect(); }, Math.min(15000, 4000 * (slow + 1)));
+      socket.onopen = () => { clearTimeout(timer); tries = slow = 0; net.state = "open"; socket.send(JSON.stringify(first)); };
       socket.onmessage = (e) => { clearTimeout(checking); message(JSON.parse(e.data)); };
       socket.onclose = () => {
         if (net.state === "elsewhere" || !first) return;
+        clearTimeout(timer);
         net.state = "lost";
         lost();
         timer = setTimeout(net.connect, Math.min(10000, 700 * 2 ** tries++));

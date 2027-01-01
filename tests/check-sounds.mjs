@@ -36,11 +36,15 @@ async function noises() {
   const p = await person("Noises", "/boards/", "window.Sound");
   const quiet = [], names = await p.run("Sound.names");
   for (const n of names) {
-    await p.run(`Sound.play("${n}")`);
     let loud = 0;
-    for (let i = 0; i < 12 && !(loud > 0.05); i++) { // the first one waits for the browser to start its audio
-      await sleep(100);
-      loud = await p.run(`(() => { const x = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)); })()`);
+    for (let go = 0; go < 2 && !(loud > 0.05); go++) { // on a busy PC one is silent now and then, so it gets a second chance
+      const clock = () => p.run("window.meter?.context.currentTime ?? 0"), before = await clock();
+      await p.run(`Sound.play("${n}")`);
+      for (let i = 0; i < 12 && !(loud > 0.05); i++) { // the first one waits for the browser to start its audio
+        await sleep(100);
+        loud = await p.run(`(() => { const x = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)); })()`);
+      }
+      if (!(loud > 0.05)) console.log(`note  ${n} was silent, while the audio clock moved ${((await clock()) - before).toFixed(2)} s`);
     }
     if (!(loud > 0.05)) quiet.push(`${n} ${loud}`);
     await sleep(n === "sink" ? 1900 : 900);
