@@ -17,6 +17,7 @@ As of 1 January 2027. This is the overview; each part has its own page in this f
 | Poker games | Big 2, Dou Dizhu, Safecrackers, and Last Card (a fan version of UNO) | [poker-games.md](poker-games.md) |
 | The 2 A.M. Ghost | A fan version of Mysterium for 1 to 7: read a silent ghost's pictures. Three ways to play, a new case each day, and about 320 new pictures every night | [ghost.md](ghost.md) |
 | Arcade | Rowdy Blocks, a real-time fan game based on Tetris, with 26 powers and 11 events: alone, against computers or eight bosses, two on one keyboard, or 2 to 6 online | [arcade.md](arcade.md) |
+| Hold Till Dawn | A fan game in the spirit of BoxHead for 1 to 4: hold out until dawn, and build between the waves. One night, endless, a roguelite road, daily and weekly challenges, computers, two on one PC, or online, where people can join in the middle | [dawn.md](dawn.md) |
 | Daily puzzles | The server searches for new checkmate problems each night, in 1 to 4 moves, giving people a reason to come back | [nightly.md](nightly.md) |
 | Game review | After an online game, the server finds each player's biggest mistakes overnight | [nightly.md](nightly.md) |
 | Open lobby | Hosts can make a room public, so anyone can join without a code | [open-lobby.md](open-lobby.md) |
@@ -35,7 +36,7 @@ Oracle can reclaim a free server that sits idle. For ours, idle means under 20% 
 | During the nightly work | About 24% by our own programs. Another 28% was time the machine waited for Oracle |
 
 - **Oracle holds the machine at 25%.** One busy program and two gave the same 25%, and with two each did only 38% as much. So the night's jobs run one after the other, never together.
-- The rule needs about 72 busy minutes a day. The pictures for The 2 A.M. Ghost take about an hour and a half, and the puzzles at least 2 hours more.
+- The rule needs about 72 busy minutes a day. The pictures for The 2 A.M. Ghost take about an hour and a half, the puzzles at least 2 hours more, and the maps for Hold Till Dawn an hour after that.
 - 24% is not far above 20%, and it isn't known whether Oracle counts the waiting time. **Check it:** on the instance's page in the Oracle website, look at **CPU utilization** under **Metrics** after a week.
 - That measurement was 10 minutes into the work, on one night. There is no full week of figures yet.
 - If Oracle sends a warning email, raise the hours as [server.md](server.md) says, or move to another host.

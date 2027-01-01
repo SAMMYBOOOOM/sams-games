@@ -13,16 +13,17 @@ const TEXT = {
 export { TEXT as LOBBY_TEXT };
 const T = (key, ...args) => TEXT[I18N.lang][key].replace(/\{(\d)\}/g, (_, i) => args[i]);
 
-// show(room): whether to list it. describe(room): the game, in words. join(room): called by the button.
+// path: where to ask, or several, for a page with more than one game. show(room): whether to list it. describe(room): the game, in words. join(room): called by the button.
 export function openLobby(path, { show = () => true, describe, join }) {
   const element = h("div", { class: "panel openrooms", translate: "no" });
-  let rooms = null, running = false;
-  const net = connection(path, {
-    message(m) { if (m.t === "rooms") { rooms = m.rooms; draw(); } },
-    lost() { rooms = null; draw(); },
-  });
+  const got = new Map(); // the rooms of each path
+  let running = false;
+  const nets = [path].flat().map((p) => connection(p, {
+    message(m) { if (m.t === "rooms") { got.set(p, m.rooms); draw(); } },
+    lost() { got.delete(p); draw(); },
+  }));
   function draw() {
-    const listed = rooms?.filter(show);
+    const listed = got.size ? [...got.values()].flat().filter(show) : null;
     element.replaceChildren(h("h2", {}, T("title")), !listed ? h("p", { class: "muted" }, T("lost")) : !listed.length ? h("p", { class: "muted" }, T("none"))
       : h("ul", {}, listed.map((r) => h("li", { class: "row spread", "data-code": r.code }, h("div", {}, h("strong", {}, T("room", r.host)), h("small", { class: "muted" }, `${describe(r)} · ${T("count", r.players, r.max)}`)),
         h("button", { class: "main", "aria-label": `${T("join")}: ${T("room", r.host)}`, onclick: () => join(r) }, T("join"))))));
@@ -34,10 +35,10 @@ export function openLobby(path, { show = () => true, describe, join }) {
     start() {
       if (running) return;
       running = true;
-      const go = () => running && net.connect({ t: "browse" });
+      const go = () => running && nets.forEach((net) => net.connect({ t: "browse" }));
       document.prerendering ? document.addEventListener("prerenderingchange", go, { once: true }) : go(); // not for a page nobody may open
     },
-    stop() { if (running) { running = false; rooms = null; net.close(); draw(); } },
+    stop() { if (running) { running = false; got.clear(); nets.forEach((net) => net.close()); draw(); } },
   };
 }
 

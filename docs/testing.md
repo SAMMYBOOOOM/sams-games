@@ -54,6 +54,15 @@ Play Rowdy Blocks with the keyboard, with the keys on a phone's screen, two on o
     node tests/check-arcade.mjs
     node tests/check-arcade.mjs https://sams-games.duckdns.org
 
+Play Hold Till Dawn with keys and a mouse, with thumbs on three sizes of phone, two on one PC, along the road, and online with someone who finds the game in the arcade's list and joins in the middle. `ONLY=menus`, `keys`, `phone`, `same`, `road` or `online` runs a part, or several with commas:
+
+    node tests/check-dawn.mjs
+    node tests/check-dawn.mjs https://sams-games.duckdns.org
+
+After changing a weapon, an enemy or a wave, see how far crews of computers get. It takes a way to play, a level, the size of the crew and how many games:
+
+    node scripts/balance-dawn.mjs night normal 4 6
+
 After changing a power in Rowdy Blocks, see how often each one wins. It plays for as many seconds as you say:
 
     node scripts/balance-rowdy.mjs medium 60
@@ -72,7 +81,7 @@ Check that no English is left on any page, menu or settings box in the other lan
 
     node tests/check-languages.mjs
 
-`ONLY=site` checks only the pages outside the puzzles and the arcade, and `ONLY=arcade` only the arcade.
+`ONLY=site` checks only the pages outside the puzzles and the arcade, `ONLY=arcade` only the arcade page and Rowdy Blocks, and `ONLY=dawn` only Hold Till Dawn.
 
 ## Everything at once
 
@@ -81,9 +90,9 @@ Two lanes side by side, then the two that must run alone. In Git Bash, from this
     SITE=https://sams-games.duckdns.org; OUT=$(mktemp -d)
     run() { local n=$1; shift; "$@" > "$OUT/$n.txt" 2>&1; echo "$n: exit $?, $(grep -c ^PASS "$OUT/$n.txt") passed"; }
     part() { run "$1-$2" env ONLY=$2 node tests/check-$1.mjs $SITE; }
-    (for p in menus phone online; do part arcade $p; done; for p in menus,daily investigator,events; do part ghost $p; done; for p in computer online safe last; do part poker $p; done; run cards node tests/check-cards.mjs $SITE) &
-    (for p in keys modes; do part arcade $p; done; for p in ghost online; do part ghost $p; done; for p in endless new chess more extras; do part boards $p; done; run sea node tests/check-sea.mjs $SITE
-     for p in arcade site; do run languages-$p env ONLY=$p node tests/check-languages.mjs ${SITE:-site}; done) &
+    (for p in menus,road phone; do part dawn $p; done; for p in menus phone online; do part arcade $p; done; for p in menus,daily investigator,events; do part ghost $p; done; for p in computer online safe last; do part poker $p; done; run cards node tests/check-cards.mjs $SITE) &
+    (for p in keys,same online; do part dawn $p; done; for p in keys modes; do part arcade $p; done; for p in ghost online; do part ghost $p; done; for p in endless new chess more extras; do part boards $p; done; run sea node tests/check-sea.mjs $SITE
+     for p in arcade dawn site; do run languages-$p env ONLY=$p node tests/check-languages.mjs ${SITE:-site}; done) &
     wait; run sounds node tests/check-sounds.mjs $SITE; run tabs node tests/check-tabs.mjs $SITE; grep ^FAIL "$OUT"/*.txt
 
 For the live site, also run `check-live.mjs`, with and without `--touch`, and `check-languages.mjs` without `ONLY`.
@@ -118,6 +127,8 @@ Known causes:
 | `reading 'state'` in `check-boards.mjs` with `ONLY=more` | **Probably** a busy PC: making the puzzles has a time limit, and a game was left with none. It happened once beside another suite, and passed alone and live |
 | "the game can be played to the end" failed in `check-ghost.mjs`, live only | A game alone took 39 to 83 seconds in 17 live games, all finished, and the test allowed 70. It now allows 120 |
 | "shogi puzzles" failed in `npm test` after 25 seconds | **Probably** a busy PC, as above. It happened once beside two browser tests, and alone it passed 5 of 5 times in 3 to 8 seconds |
+| "its lobby connects once it is shown" failed in `check-tabs.mjs`, live only | **Not explained.** Once in 9 runs on 1 January. 60 of 60 connections made the same way opened in under 0.2 seconds. The test now prints what the lobby showed |
+| "a click builds" failed in `check-dawn.mjs` | **Not proven.** Once, and then never in 30 tries. A computer teammate may have taken the square first. The test looks again before each of up to three clicks, and prints why one built nothing |
 | A tab isn't loaded ahead | The browser may skip it when busy, and always does while a test tool is attached (`away()` in `browser.mjs` lets go) |
 
 ## Writing a test that doesn't fail by chance

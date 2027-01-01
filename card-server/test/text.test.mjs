@@ -3,6 +3,9 @@ import { test } from "node:test";
 import { BOSSES } from "../../site/arcade/rowdy/computer.js";
 import { EVENTS, POWERS } from "../../site/arcade/rowdy/rules.js";
 import * as rowdy from "../../site/arcade/rowdy/words.js";
+import * as D from "../../site/arcade/dawn/data.js";
+import { NAMES } from "../../site/arcade/dawn/maps.js";
+import * as dawn from "../../site/arcade/dawn/words.js";
 import { DEEP, TEXT, THEMES } from "../../site/cards/text.js";
 
 const languages = Object.keys(TEXT);
@@ -20,6 +23,22 @@ test("Rowdy Blocks: the same wording in every language, and every power, event a
       assert.equal(new Set(Object.values(rowdy[part][l]).map(([name]) => name)).size, ids.length, `${part} ${l}: names that are the same`);
       assert.ok(Object.values(rowdy[part][l]).every(([name, about]) => name && about));
     }
+  }
+});
+test("Hold Till Dawn: the same wording in every language, and everything in it is named and explained", () => {
+  const ids = { modes: D.MODES, levels: Object.keys(D.LEVELS), places: D.PLACES, goals: D.GOALS, jobs: [...D.JOBS, "rush"], stops: [...D.STOPS, "gift"], guns: D.GUNS, mods: Object.keys(D.MODS), builds: D.KINDS, foes: D.FOE_KINDS, traits: D.TRAIT_KINDS, roles: D.ROLE_KINDS, skills: D.ROLE_KINDS, perks: Object.keys(D.PERKS), relics: D.RELICS, twists: Object.keys(D.TWISTS), events: Object.keys(D.EVENTS), drops: [...D.DROP_KINDS, "ammo", "battery"], sayings: D.SAYINGS, plain: ["heal", "skip"] };
+  for (const l of languages) {
+    assert.deepEqual(shape(dawn.TEXT[l]), shape(dawn.TEXT.en), l);
+    for (const [part, list] of Object.entries(ids)) {
+      const words = dawn.WORDS[l][part], short = ["levels", "sayings"].includes(part);
+      assert.deepEqual(Object.keys(words).sort(), [...list].sort(), `${part} ${l}`);
+      assert.equal(new Set(Object.values(words).map(([name]) => name)).size, list.length, `${part} ${l}: names that are the same`);
+      assert.ok(Object.values(words).every(([name, about]) => name && (short || about)), `${part} ${l}`);
+    }
+    const [first, last] = dawn.WORDS[l].streets;
+    assert.equal(new Set(first).size, NAMES[0]);
+    for (const place of D.PLACES) assert.equal(new Set(last[place]).size, NAMES[1], `${place} ${l}`);
+    for (const theme of Object.keys(D.THEMES)) assert.ok(dawn.TEXT[l]["theme_" + theme] && dawn.TEXT[l]["about_" + theme]);
   }
 });
 test("every theme is named in every language, with ten different cards", () => {

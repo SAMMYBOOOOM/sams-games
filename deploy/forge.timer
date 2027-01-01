@@ -1,0 +1,12 @@
+[Unit]
+Description=Make new maps for Hold Till Dawn after 2 am, US Central time
+
+[Timer]
+# Just after nightly.timer, so that forge.service finds the other two at work and waits for them.
+OnCalendar=*-*-* 02:04:00 America/Chicago
+AccuracySec=1s
+# If the server was off then, start when it is back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

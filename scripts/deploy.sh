@@ -10,7 +10,7 @@ rsync -az --delete --chmod=D755,F644 -e "ssh -i $SSH_KEY" "$OUT/" "$SERVER:$REMO
 [ -d "$here/../card-server/node_modules/ws" ] || { echo "Run npm ci in card-server first." >&2; exit 1; }
 rsync -az --delete --chmod=D755,F644 --exclude=test -e "ssh -i $SSH_KEY" "$here/../card-server/" "$SERVER:/srv/card-server/"
 # The board game rules and computer players are shared with the page, so the server needs a copy in the same place next to it.
-(cd "$here/../site" && tar -c --mode=u=rw,go=r boards/*/rules.js boards/*/computer.js boards/search.js boards/clock.js poker/cards.js poker/think.js poker/*/rules.js poker/*/computer.js arcade/*/rules.js arcade/*/computer.js ghost/rules.js ghost/computer.js ghost/names.js ghost/starter/night.json) | ssh -i "$SSH_KEY" "$SERVER" 'sudo mkdir -p /srv/site && sudo tar -x --no-same-owner -C /srv/site'
+(cd "$here/../site" && tar -c --mode=u=rw,go=r boards/*/rules.js boards/*/computer.js boards/search.js boards/clock.js poker/cards.js poker/think.js poker/*/rules.js poker/*/computer.js arcade/*/rules.js arcade/*/computer.js arcade/dawn/data.js arcade/dawn/maps.js arcade/dawn/pack.js arcade/dawn/starter.json ghost/rules.js ghost/computer.js ghost/names.js ghost/starter/night.json) | ssh -i "$SSH_KEY" "$SERVER" 'sudo mkdir -p /srv/site && sudo tar -x --no-same-owner -C /srv/site'
 ssh -i "$SSH_KEY" "$SERVER" 'cat > /tmp/cards.service.new
   sudo install -m 644 /tmp/cards.service.new /etc/systemd/system/cards.service &&
   sudo systemctl daemon-reload && sudo systemctl enable --quiet cards && sudo systemctl restart cards' < "$here/../deploy/cards.service"
@@ -32,6 +32,11 @@ for unit in painter.service painter.timer; do
   ssh -i "$SSH_KEY" "$SERVER" "cat > /tmp/$unit && sudo install -m 644 /tmp/$unit /etc/systemd/system/$unit" < "$here/../deploy/$unit"
 done
 ssh -i "$SSH_KEY" "$SERVER" 'sudo systemctl daemon-reload && sudo systemctl enable --quiet --now painter.timer'
+# The maps of Hold Till Dawn, made by the same user.
+for unit in forge.service forge.timer; do
+  ssh -i "$SSH_KEY" "$SERVER" "cat > /tmp/$unit && sudo install -m 644 /tmp/$unit /etc/systemd/system/$unit" < "$here/../deploy/$unit"
+done
+ssh -i "$SSH_KEY" "$SERVER" 'sudo systemctl daemon-reload && sudo systemctl enable --quiet --now forge.timer'
 ssh -i "$SSH_KEY" "$SERVER" 'cat > /tmp/Caddyfile.new
   caddy validate --adapter caddyfile --config /tmp/Caddyfile.new &&
   sudo install -m 644 /tmp/Caddyfile.new /etc/caddy/Caddyfile &&

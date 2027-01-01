@@ -2,7 +2,7 @@
 //   node tests/check-languages.mjs [https://sams-games.duckdns.org | folder]
 // Opens every puzzle in Chinese and Japanese and reads the page, menus, settings, game types and
 // touch controls. Also checks that the choice is shared by every page. ONLY=net,mines limits the
-// games, ONLY=site checks just the other pages, and ONLY=arcade just the arcade.
+// games, ONLY=site checks just the other pages, and ONLY=arcade just the arcade, and ONLY=dawn just Hold Till Dawn.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { serve } from "../scripts/serve.mjs";
@@ -15,7 +15,7 @@ setTimeout(() => { console.log("FAIL  gave up after 80 seconds"); process.exit(1
 const list = readFileSync(join(import.meta.dirname, "../site/puzzles/index.html"), "utf8");
 const games = [...list.matchAll(/href="play\/(\w+)\.html"/g)].map((m) => m[1]).filter((g) => !process.env.ONLY || process.env.ONLY.split(",").includes(g));
 // Names, and letters that mean the same in every language.
-const FINE = /Sam's Games|The Tetris Company|Tetris|Alexey Pajitnov|\bCPU\b|UNO|Battleship|Hasbro|Merle Robbins|Mattel|The Gang|John Cooper|Kory Heath|Kosmos|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Mysterium|Libellud|Oleksandr Nevskiy|Oleg Sidorenko|Art Institute of Chicago|Pearson Scott Foresman|Wikimedia Commons|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
+const FINE = /BoxHead|Sean Cooper|Chaos Wastes|Vermintide|\bRogue\b|Sam's Games|The Tetris Company|Tetris|Alexey Pajitnov|\bCPU\b|UNO|Battleship|Hasbro|Merle Robbins|Mattel|The Gang|John Cooper|Kory Heath|Kosmos|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Mysterium|Libellud|Oleksandr Nevskiy|Oleg Sidorenko|Art Institute of Chicago|Pearson Scott Foresman|Wikimedia Commons|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
 const LEFT = `(() => { const out = new Set(), fine = ${FINE};
   const add = (t) => { if (/[A-Za-z]{2,}/.test(t.replace(fine, ""))) out.add(t.trim().replace(/\\s+/g, " ").slice(0, 90)); };
   const walk = document.createTreeWalker(document.body, 4);
@@ -115,8 +115,37 @@ async function arcade() {
   await v.close();
 }
 
+// Hold Till Dawn: the menus with everything opened, a game with every kind of message, the road and the results
+async function dawn() {
+  const errors = [], v = await open("/arcade/dawn/", errors, true);
+  for (const [l, name] of [["zh", "守到天亮"], ["ja", "夜明けまで"]]) {
+    const left = new Set(), look = async (where) => { await v.run(`document.querySelectorAll("kbd").forEach((k) => k.remove()); 0`); for (const t of await v.run(LEFT)) left.add(`${where}: ${t}`); }; // the names of keys stay as they are
+    await v.go("/arcade/"); // so that it isn't still the page before
+    await v.go("/arcade/dawn/");
+    await v.waitFor("!!window.Dawn && Dawn.tonight.maps.length > 0", 8000);
+    await v.run(choose(l));
+    for (const tab of ["alone", "same", "online", "challenge", "guide"]) { await v.run(`document.querySelector("[data-tab=${tab}]").click(); document.querySelectorAll("details").forEach((d) => { d.open = true; }); 0`); await look(tab); await shoot(v, `dawn-${tab}-${l}`); }
+    await v.run(`document.querySelector("[data-tab=alone]").click(); document.querySelector("[data-mode=night]").click(); document.getElementById("start").click(); 0`);
+    const played = await v.waitFor("Dawn.game?.W.t > .2", 8000);
+    await v.run(`(() => { const g = Dawn.game, W = g.W, D = Dawn.data, P = W.crew[0]; W.until = W.t + 99; P.scrap = 200; P.offers.push([["perk", "vigour"], ["mod", "fire", "pistol"], ["relic", "dice"]]); W.next = { theme: "siege", twist: ["volatile"], boss: "butcher", fresh: [] }; })()`);
+    await new Promise((r) => setTimeout(r, 300)); await look("the break"); await shoot(v, "dawn-break-" + l);
+    await v.run(`document.getElementById("padbuild").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); 0`); await new Promise((r) => setTimeout(r, 150)); await look("building"); await v.run(`document.getElementById("donebuilding").click(); 0`);
+    // Everything that can be announced, a few at a time
+    await v.run(`(() => { const W = Dawn.game.W, D = Dawn.data; W.phase = "wave"; W.hour = 3; W.left = 9; W.queue = [{ at: 1e9 }]; W.eventAt = W.jobAt = W.trainAt = 1e9; W.twist = Object.keys(D.TWISTS); window.todo = [...D.GUNS.map((k) => ["unlock", k]), ...D.ENEMIES.map((k) => ["new", k]), ...D.BOSSES.flatMap((k) => [["bossComes", k], ["boss", k]]), ...Object.keys(D.EVENTS).map((k) => ["event", k]), ...[...D.JOBS, "rush"].map((k) => ["job", k]), ...Object.keys(D.THEMES).map((k) => ["wave", 4, k]), ...D.DROP_KINDS.concat("ammo", "battery").map((k) => ["pick", 0, k, 9, 9, 1]), ["clear", 3], ["jobDone", "hold"], ["jobOver", "hold"], ["train", 9], ["up", 0, 1], ["up", 1, -1], ...["down", "dead", "joined", "left"].map((k) => ["say", k, 1]), ["say", "gone", "小明"], ["say", "spare", 1], ...["stolen", "robbed", "dark", "power", "overdrive", "guest", "rises", "wind", "grabbed"].map((k) => ["say", k, 0])]; })()`);
+    while (await v.run("todo.length")) { await v.run("Dawn.game.W.fx.push(...todo.splice(0, 4)); Dawn.go(1); 0"); await look("a message"); }
+    await shoot(v, "dawn-wave-" + l);
+    await v.run(`(() => { const W = Dawn.game.W; W.over = "won"; W.phase = "won"; })()`); const result = await v.waitFor(`!!document.querySelector(".results")`, 5000); await look("the result");
+    await v.run(`document.getElementById("menu").click(); document.querySelector("[data-mode=road]").click(); document.getElementById("start").click(); 0`);
+    const road = await v.waitFor("!!document.querySelector('[data-way]')", 8000); await look("the road"); await shoot(v, "dawn-road-" + l);
+    await v.run(`(() => { Dawn.game.W.road.rows[0][0].forEach((e) => { e.k = "market"; }); document.querySelector("[data-way]").click(); })()`); const market = await v.waitFor(`!!document.getElementById("leavestop")`, 5000); await look("the market");
+    report(played && result && road && market && (await v.run("document.title")).includes(name) && !left.size, `Hold Till Dawn in ${l}`, [...left].join(" | "));
+  }
+  report(!errors.length, "No script errors in Hold Till Dawn", errors.join(" | "));
+  await v.close();
+}
+
 const queue = [...games], began = Date.now(), part = (name) => !process.env.ONLY || process.env.ONLY.split(",").includes(name);
-const besides = part("arcade") ? arcade().catch((e) => report(false, "Arcade", e.message)) : null;
+const besides = Promise.all([part("arcade") && arcade().catch((e) => report(false, "Arcade", e.message)), part("dawn") && dawn().catch((e) => report(false, "Hold Till Dawn", e.message))]);
 await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 6) }, async () => {
   for (let g; (g = queue.shift()); ) { const bad = await checkGame(g).catch((e) => e.message); report(!bad, g, bad + (process.env.TIMES ? ` ${((Date.now() - began) / 1000).toFixed(0)}s` : "")); }
 }));

@@ -25,13 +25,13 @@ A board game goes in an existing folder: see [board-games.md](board-games.md). A
 | `card-server/server.mjs` | Its `/…/ws` address, its file for saved rooms, and saving on exit |
 | `deploy/Caddyfile` | Passing that address to the room server |
 | `deploy/cards.service` | Where the rooms are saved |
-| `scripts/deploy.sh` | Copying its `rules.js` and `computer.js` to the server. Without this it works on the PC but not live |
+| `scripts/deploy.sh` | Copying its `rules.js`, `computer.js` and every file they import to the server. Without this it works on the PC but not live |
 | `tests/check-languages.mjs`, `tests/check-sounds.mjs` | Its pages, and the new number of sounds |
 | `tests/check-tabs.mjs` | If it has tabs to related games |
 | `card-server/test/text.test.mjs` | That every name and text exists in all three languages |
 | `README.md` and `docs/` | The list of games, the test command, a credit if it is a fan version, and a page of its own |
 
-For a fast game online, copy how Rowdy Blocks does it: [arcade.md](arcade.md) explains it in five steps. Turn-based games don't need it.
+For a fast game online, copy how Rowdy Blocks does it: [arcade.md](arcade.md) explains it in five steps. That works when players act a few times a second. When everyone moves all the time, the server has to run the whole game, as in [dawn.md](dawn.md). Turn-based games need neither.
 
 ## Worth improving
 
@@ -41,5 +41,5 @@ Most useful first. None of these has been started.
 2. **Fixed cards for tests.** Last Card and other card games are shuffled differently each time, so a test sometimes waits minutes for a card or the end of a round. If a test could choose the shuffle, it would be quicker and always the same.
 3. **One command for all the tests.** [testing.md](testing.md) has lines to copy. A script could also run only what a change affects.
 4. **Unit tests on GitHub after each push.** They need no browser and no server.
-5. **Shared menus and waiting rooms.** The connection (`client.js`) and the open lobby (`lobby.js`) are shared, but `cards.js`, `shell.js`, `table.js`, `rowdy.js` and `ghost.js` each have their own menus and waiting room. Compare them before writing another.
+5. **Shared menus and waiting rooms.** The connection (`client.js`) and the open lobby (`lobby.js`) are shared, but `cards.js`, `shell.js`, `table.js`, `rowdy.js`, `dawn.js` and `ghost.js` each have their own menus and waiting room. Compare them before writing another.
 6. **Japanese checked by a native speaker.** Nobody has done this yet.

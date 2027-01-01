@@ -33,10 +33,11 @@ export function connection(path, { message, lost }) {
       clearTimeout(checking);
       drop();
       const socket = (ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${path}`));
+      socket.binaryType = "arraybuffer";
       // Now and then a connection is lost on the way and never opens. Nothing has been sent yet, so try again.
       timer = setTimeout(() => { slow++; net.connect(); }, Math.min(15000, 4000 * (slow + 1)));
       socket.onopen = () => { clearTimeout(timer); tries = slow = 0; net.state = "open"; socket.send(JSON.stringify(first)); };
-      socket.onmessage = (e) => { clearTimeout(checking); message(JSON.parse(e.data)); };
+      socket.onmessage = (e) => { clearTimeout(checking); message(typeof e.data === "string" ? JSON.parse(e.data) : e.data); }; // some games also send bytes
       socket.onclose = () => {
         if (net.state === "elsewhere" || !first) return;
         clearTimeout(timer);

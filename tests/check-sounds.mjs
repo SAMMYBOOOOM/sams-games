@@ -32,9 +32,14 @@ async function person(name, path, ready) {
   await p.click();
   return p;
 }
+// There are too many for one page in the time there is, so two pages do half each.
 async function noises() {
+  const halves = await Promise.all([0, 1].map(half)), quiet = halves.flatMap((x) => x.quiet), all = halves[0].all;
+  expect(all === 73 && halves[0].n + halves[1].n === all && !quiet.length, `all ${all} sounds make a noise ${quiet}`);
+}
+async function half(which) {
   const p = await person("Noises", "/boards/", "window.Sound");
-  const quiet = [], names = await p.run("Sound.names");
+  const quiet = [], all = await p.run("Sound.names"), names = all.filter((_, i) => i % 2 === which);
   for (const n of names) {
     let loud = 0;
     for (let go = 0; go < 2 && !(loud > 0.05); go++) { // on a busy PC one is silent now and then, so it gets a second chance
@@ -49,14 +54,14 @@ async function noises() {
     if (!(loud > 0.05)) quiet.push(`${n} ${loud}`);
     await sleep(n === "sink" ? 1900 : 900);
   }
-  expect(names.length === 46 && !quiet.length, `all ${names.length} sounds make a noise ${quiet}`);
+  return { quiet, all: all.length, n: names.length };
 }
 async function oneSwitch() {
   const p = await person("Switch", "/", `document.getElementById("sound")`);
   const label = () => p.run(`document.getElementById("sound").getAttribute("aria-label")`), wide = () => p.run("document.documentElement.scrollWidth - innerWidth");
   expect((await label()) === "Turn sound off", "sound is on at first");
   await p.press("sound");
-  for (const path of ["/cards/", "/boards/", "/boards/endless/", "/boards/daily/", "/poker/", "/poker/lastcard/", "/arcade/", "/arcade/rowdy/"]) {
+  for (const path of ["/cards/", "/boards/", "/boards/endless/", "/boards/daily/", "/poker/", "/poker/lastcard/", "/arcade/", "/arcade/rowdy/", "/arcade/dawn/"]) {
     await p.go(path, `document.getElementById("sound")`);
     const fits = (await wide()) <= 0 && (await p.run(`[...document.querySelectorAll(".bar-buttons > *")].every((b) => b.getBoundingClientRect().right <= innerWidth)`));
     if ((await label()) !== "Turn sound on" || !fits) expect(false, `${path}: the switch is off here too, and fits`);

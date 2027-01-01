@@ -1,0 +1,36 @@
+[Unit]
+Description=Sam's Games new maps for Hold Till Dawn
+# The pictures and the puzzles come first. Oracle holds the whole machine at 25%, so two jobs at once would
+# only slow each other down.
+After=painter.service nightly.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node --max-old-space-size=200 /srv/card-server/forge.mjs
+# How long to look for good maps. It waits while anyone plays Hold Till Dawn online.
+Environment=MINUTES=60
+Environment=STREETS_DIR=/var/lib/streets ZONE=America/Chicago BUSY_URL=http://127.0.0.1:8090/dawn/busy
+TimeoutStartSec=6h
+
+# Anything else the server has to do comes first.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+MemoryMax=300M
+
+# The painter's user, which here can write only to /var/lib/streets. Caddy reads the maps there.
+User=painter
+StateDirectory=streets
+StateDirectoryMode=0755
+UMask=0022
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+TasksMax=32
+# Only to ask the room server whether anyone is playing
+RestrictAddressFamilies=AF_INET
+IPAddressAllow=127.0.0.1
+IPAddressDeny=any

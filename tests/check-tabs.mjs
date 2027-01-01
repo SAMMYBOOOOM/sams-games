@@ -40,7 +40,8 @@ async function point(to, between = "", until = "true") {
 await visit("/boards/sea/");
 const first = await point("/boards/salvo/");
 expect(first.ahead > 0, `a tab that is pointed at is loaded before the click (${Math.round(first.ahead)} ms ahead)`);
-expect(!/Connecting/.test(first.lobby) && /No public rooms|no open rooms|open/i.test(first.lobby), "its lobby connects once it is shown");
+const connected = !/Connecting/.test(first.lobby) && /No public rooms|no open rooms|open/i.test(first.lobby);
+expect(connected, "its lobby connects once it is shown" + (connected ? "" : `: ${first.lobby.replace(/\s+/g, " ").slice(0, 600)}`));
 const second = await point("/boards/powers/", `I18N.set("zh")`, `document.documentElement.lang.startsWith("zh")`);
 expect(second.lang.startsWith("zh") && second.title.includes("海戰棋"), `a language chosen in between counts (${second.lang}, ${second.title})`);
 // A connection that never opens is given up, and the next one works.

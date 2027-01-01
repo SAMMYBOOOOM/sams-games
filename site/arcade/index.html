@@ -15,6 +15,15 @@
 <div class="bar"><nav><a href="/">Sam's Games</a> / <span>Arcade</span></nav><button type="button" data-theme-toggle>Theme</button></div>
 <main class="wrap">
 <h1>Arcade</h1>
+<h2>Hold Till Dawn</h2>
+<p class="muted">Build, shoot and survive the night as a crew. 24 weapons, 28 kinds of enemies, and new maps every night.</p>
+<ul class="tiles">
+<li><a href="/arcade/dawn/?play=night"><div class="shot" id="dawn-night"></div><strong>One night</strong><span>Alone or with computers, until the sun comes up.</span></a></li>
+<li><a href="/arcade/dawn/?play=online"><div class="shot" id="dawn-online"></div><strong>Online crew</strong><span>Up to 4 players. Come in at any time.</span></a></li>
+<li><a href="/arcade/dawn/?play=road"><div class="shot" id="dawn-road"></div><strong>Road to Dawn</strong><span>Cross the city, with new weapons, relics and curses every time.</span></a></li>
+<li><a href="/arcade/dawn/?play=endless"><div class="shot" id="dawn-endless"></div><strong>Endless</strong><span>The sun never comes up.</span></a></li>
+<li><a href="/arcade/dawn/?play=challenge"><div class="shot" id="dawn-daily"></div><strong>Daily and weekly challenges</strong><span>The same night for everyone.</span></a></li>
+</ul>
 <h2>Rowdy Blocks</h2>
 <p class="muted">Falling jelly monsters, with 26 powers to choose from. A fan game based on Tetris.</p>
 <ul class="tiles">
@@ -27,12 +36,15 @@
 <div id="open"></div>
 </main>
 <script type="module">
+import { PICTURES as DAWN } from "/arcade/dawn/art.js";
+import { describe as dawnRoom } from "/arcade/dawn/words.js";
 import { PICTURES } from "/arcade/rowdy/art.js";
 import { TITLES } from "/arcade/rowdy/words.js";
 import { openLobby } from "/assets/lobby.js";
 for (const [id, picture] of Object.entries(PICTURES)) document.getElementById(id).innerHTML = picture();
-const lobby = openLobby("/arcade/ws", {
-  describe: (r) => TITLES[r.kind][I18N.lang],
+for (const [id, picture] of Object.entries(DAWN)) document.getElementById("dawn-" + id).innerHTML = picture();
+const lobby = openLobby(["/dawn/ws", "/arcade/ws"], {
+  describe: (r) => (r.kind === "dawn" ? dawnRoom(r, I18N.lang) : TITLES[r.kind][I18N.lang]),
   join(r) { // the game's own page takes them in, or asks for a name first
     sessionStorage.setItem("arcade.enter", r.code);
     location.href = `/arcade/${r.kind}/#${r.code}`;

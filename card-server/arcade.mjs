@@ -25,6 +25,7 @@ export class ArcadeRooms extends Rooms {
     for (const room of this.rooms.values()) if (room.match) this.run(room); // after a restart
   }
   get maxSeats() { return rowdy.MAX; }
+  get pace() { return { burst: 80, perSecond: 15 }; } // people act several times a second
   settings(m) {
     if (m.kind !== "rowdy") fail("bad_message");
     return { kind: "rowdy", options: rowdy.clean(m.options), size: this.sizeOf(m.size, 2) };

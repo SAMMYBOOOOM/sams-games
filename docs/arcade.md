@@ -1,6 +1,6 @@
 # The arcade
 
-`/arcade/` has one game so far, Rowdy Blocks: falling jelly monsters, in real time. Sam approved the plan, the name and its own look on 1 January 2027, and asked for it to be made mainly for PCs, with keys on the screen for phones.
+`/arcade/` has two games. Hold Till Dawn has [a page of its own](dawn.md). This one is about Rowdy Blocks: falling jelly monsters, in real time. Sam approved the plan, the name and its own look on 1 January 2027, and asked for it to be made mainly for PCs, with keys on the screen for phones.
 
 ## Why it doesn't look like Tetris
 

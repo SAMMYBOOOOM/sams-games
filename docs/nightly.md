@@ -1,6 +1,6 @@
 # Daily puzzles and game reviews
 
-The pictures for The 2 A.M. Ghost are painted first, which takes about an hour and a half: see [ghost.md](ghost.md). The puzzles start when that is done.
+The pictures for The 2 A.M. Ghost are painted first, which takes about an hour and a half: see [ghost.md](ghost.md). The puzzles start when that is done, and last come the maps for Hold Till Dawn, which take an hour: see [dawn.md](dawn.md).
 
 Every night after 2 am US Central time the server makes checkmate puzzles for `/boards/daily/`, then reviews the chess, xiangqi and shogi games that were played online, for `/boards/review/`.
 

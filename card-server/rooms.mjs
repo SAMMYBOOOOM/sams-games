@@ -28,7 +28,8 @@ export class Rooms {
   removed(room, seat) { rulesOf(room).removePlayer(room.match, room.seats.indexOf(seat)); } // someone left during a match
   settings(m) { return { kind: "classic", theme: THEMES.includes(m.theme) ? m.theme : THEMES[0], order: "random" }; }
   taken(code) { return this.rooms.has(code); }
-  arrived() {}
+  arrived() {} // room, seat, connection
+  shut(room) { return room.match ? "already_started" : null; } // why nobody can join now, or null
   listed(room) { return { kind: room.kind ?? "classic" }; }
   shown(room, at) { return { kind: room.kind ?? "classic", theme: room.theme, order: room.order ?? "random", game: room.match ? rulesOf(room).viewFor(room.match, at) : null }; }
 
@@ -37,7 +38,7 @@ export class Rooms {
   // and whose host is there.
   list() {
     const hostOf = (r) => r.seats.find((s) => s.token === r.host);
-    return [...this.rooms.values()].filter((r) => r.open && !r.match && r.seats.length < this.seatsIn(r) && this.sockets.has(hostOf(r))).slice(-LIST_MAX).reverse()
+    return [...this.rooms.values()].filter((r) => r.open && !this.shut(r) && r.seats.length < this.seatsIn(r) && this.sockets.has(hostOf(r))).slice(-LIST_MAX).reverse()
       .map((r) => ({ code: r.code, host: hostOf(r).name, players: r.seats.length, max: this.seatsIn(r), ...this.listed(r) }));
   }
   // Several changes close together are sent as one, and only if the list is different.
@@ -83,7 +84,7 @@ export class Rooms {
   sit(room, name, conn) {
     const seat = { name, token: randomBytes(18).toString("base64url"), awaySince: null };
     room.seats.push(seat);
-    this.arrived(room);
+    this.arrived(room, seat, conn);
     this.connect(room, seat, conn);
     return seat;
   }
@@ -136,7 +137,7 @@ export class Rooms {
       if (m.t === "join") {
         const room = this.find(m.code), name = this.name(m.name);
         if (room.seats.length >= this.seatsIn(room)) fail("room_full");
-        if (room.match) fail("already_started");
+        if (this.shut(room)) fail(this.shut(room));
         if (room.seats.some((s) => s.name.toLowerCase() === name.toLowerCase())) fail("name_taken");
         return void this.sit(room, name, conn);
       }

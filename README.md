@@ -7,7 +7,7 @@ A free browser games site: https://sams-games.duckdns.org
 - **The 2 A.M. Ghost:** a silent ghost sends strange pictures, and everyone works out what they mean before dawn. 1 to 7 players, alone or online, a fan version of Mysterium. The server paints some 300 new pictures every night, and there is a new case each day.
 - **Poker games:** Big 2 and Dou Dizhu (Fight the Landlord), against the computer or online with friends, with computer players in any empty seats; and Safecrackers, poker as a team, a fan version of The Gang; and Last Card, a fan version of UNO with a choice of house rules.
 - **Board games:** Chess, xiangqi (Chinese chess) and shogi (Japanese chess), with the full rules; banqi (dark chess); Endless Tic-Tac-Toe, where your fourth mark makes your oldest disappear; Matryoshka, where big dolls cover small ones; Ultimate Tic-Tac-Toe, nine boards in one; and Sea Battle, a fan version of Battleship with two variations. Play the computer, someone beside you, or a friend online.
-- **Arcade:** Rowdy Blocks, falling jelly monsters in real time, a fan game based on Tetris. Choose from 26 powers, then play alone, the computer, eight bosses, someone at the same keyboard, or up to five others online.
+- **Arcade:** Rowdy Blocks, falling jelly monsters in real time, a fan game based on Tetris. Choose from 26 powers, then play alone, the computer, eight bosses, someone at the same keyboard, or up to five others online. Hold Till Dawn, a co-op fan game in the spirit of BoxHead: hold out against the night with up to three others or computers, and build between the waves. Endless, a roguelite road, daily and weekly challenges, and new maps every night.
 - **Daily puzzles and game reviews:** every night the server makes new checkmate puzzles, and finds the biggest mistakes in the chess, xiangqi and shogi games played online.
 - **Open lobby:** hosts can make a room public, so anyone can join it without a code.
 
@@ -45,11 +45,12 @@ Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `ca
     node tests/check-poker.mjs https://sams-games.duckdns.org
     node tests/check-sea.mjs https://sams-games.duckdns.org
     node tests/check-arcade.mjs https://sams-games.duckdns.org
+    node tests/check-dawn.mjs https://sams-games.duckdns.org
     node tests/check-ghost.mjs https://sams-games.duckdns.org
     node tests/check-tabs.mjs https://sams-games.duckdns.org
     node tests/check-sounds.mjs https://sams-games.duckdns.org
 
-More detail: [what has been done so far](docs/progress.md), [making the next change](docs/developing.md), [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [the poker games](docs/poker-games.md), [the arcade](docs/arcade.md), [The 2 A.M. Ghost](docs/ghost.md), [daily puzzles and game reviews](docs/nightly.md), [the open lobby](docs/open-lobby.md).
+More detail: [what has been done so far](docs/progress.md), [making the next change](docs/developing.md), [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [the poker games](docs/poker-games.md), [the arcade](docs/arcade.md), [Hold Till Dawn](docs/dawn.md), [The 2 A.M. Ghost](docs/ghost.md), [daily puzzles and game reviews](docs/nightly.md), [the open lobby](docs/open-lobby.md).
 
 ## Credits
 
@@ -64,6 +65,8 @@ Last Card is based on UNO, created by Merle Robbins and published by Mattel. It 
 Sea Battle and its two variations are based on Battleship, published by Hasbro, and the older pencil-and-paper game. It is an unofficial fan version, not made or endorsed by them, with its own name, pictures and wording.
 
 Rowdy Blocks is based on Tetris, created by Alexey Pajitnov. It is an unofficial fan version, not made or endorsed by The Tetris Company, with its own name, pictures, pieces, board and rules.
+
+Hold Till Dawn is inspired by the BoxHead games, created by Sean Cooper. It is an unofficial fan game, not made or endorsed by the makers of BoxHead, with its own name, pictures, maps, wording and code.
 
 Matryoshka is based on Gobblet Gobblers, designed by Thierry Denoual and published by Blue Orange Games. It is an unofficial fan version, not made or endorsed by them, with its own pictures and wording.
 

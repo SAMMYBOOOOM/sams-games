@@ -43,7 +43,7 @@
 <a class="folder" href="/arcade/">
 <div class="stack" id="arcadeart"></div>
 <h2>Arcade</h2>
-<p>Falling monsters and wild powers, against the computer or friends in real time</p>
+<p>Hold out against the night together, or battle with falling monsters. New maps every night.</p>
 </a>
 </div>
 </main>
@@ -60,8 +60,9 @@ import { chessPicture } from "/boards/chess/art.js";
 import { shogiPicture } from "/boards/shogi/art.js";
 import { xiangqiPicture } from "/boards/xiangqi/art.js";
 document.getElementById("boardart").innerHTML = [xiangqiPicture(), smallDolls(MENU_PICTURE), shogiPicture(), chessPicture()].join("");
-import { PICTURES as ARCADE } from "/arcade/rowdy/art.js";
-document.getElementById("arcadeart").innerHTML = [ARCADE.rowdy(), ARCADE.battle(), ARCADE.ladder(), ARCADE.solo()].join("");
+import { PICTURES as DAWN } from "/arcade/dawn/art.js";
+import { PICTURES as ROWDY } from "/arcade/rowdy/art.js";
+document.getElementById("arcadeart").innerHTML = [DAWN.night(), ROWDY.rowdy(), DAWN.endless(), ROWDY.battle()].join("");
 </script>
 </body>
 </html>
