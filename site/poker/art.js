@@ -36,3 +36,14 @@ export function fan(cards) {
   return `<svg viewBox="0 0 98 98" aria-hidden="true"><rect width="98" height="98" rx="8" fill="#1d6b48"/>${cards.map((c, i) => `<g transform="rotate(${(first + i) * turn} 49 118) translate(26 20) scale(.77)">${face(c).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</g>`).join("")}</svg>`;
 }
 export const PICTURES = { big2: () => fan([44, 46, 48, 51]), doudizhu: () => fan([12, 13, 52, 53]) };
+
+// Safecrackers: chips for the four rounds, and the helper's jack.
+const CHIPS = [["#f4f1e8", "#8a8475", "#2a2720"], ["#ffd23e", "#a37a00", "#3a2b00"], ["#ff9233", "#a84d00", "#3a1900"], ["#e0392f", "#7c0f0a", "#fff"]];
+const STAR = "M0 -10L2.9 -3.600L9.8 -3L4.6 1.600L6.2 8.500L0 4.800L-6.2 8.500L-4.6 1.600L-9.8 -3L-2.9 -3.600Z";
+export function chip(round, stars, dark) {
+  const [fill, edge, ink] = dark ? ["#3b3f4d", CHIPS[round][0], CHIPS[round][0]] : CHIPS[round];
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="${fill}" stroke="${edge}" stroke-width="3"/><circle cx="30" cy="30" r="24" fill="none" stroke="${edge}" stroke-width="5" stroke-dasharray="9.4 15.730" opacity=".75"/>`
+    + `<text x="21" y="40" font-size="27" text-anchor="middle" font-weight="800" font-family="system-ui,sans-serif" fill="${ink}">${stars}</text><path transform="translate(40 30.5) scale(.9)" d="${STAR}" fill="${ink}"/></svg>`;
+}
+export const extraJack = sheet(`<text x="11" y="20" font-size="20" text-anchor="middle" ${FONT}>J</text><g transform="translate(9 28) scale(.7)">${CROWNS.J}</g><path transform="translate(30 66) scale(1.1)" d="${STAR}"/>`, "#5a2d91");
+PICTURES.safecrackers = () => `<svg viewBox="0 0 98 98" aria-hidden="true"><rect width="98" height="98" rx="8" fill="#232a3d"/><rect x="13" y="11" width="72" height="68" rx="7" fill="#8792a8" stroke="#c9d1e0" stroke-width="3"/><rect x="21" y="19" width="56" height="52" rx="4" fill="#5d677d"/><circle cx="49" cy="45" r="17" fill="#c9d1e0"/><circle cx="49" cy="45" r="12" fill="#39425a"/><path d="M49 24V66M28 45H70" stroke="#c9d1e0" stroke-width="4" stroke-linecap="round"/><circle cx="49" cy="45" r="5" fill="#ffd166"/>${[0, 1, 2, 3].map((r) => `<g transform="translate(${8 + r * 20.5} 69) scale(.36)">${chip(r, r + 1, false).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</g>`).join("")}</svg>`;

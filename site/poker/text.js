@@ -1,5 +1,14 @@
-// The wording of Big 2 and Dou Dizhu, in English, Traditional Chinese and Japanese.
-export const TITLES = { big2: { en: "Big 2", zh: "大老二", ja: "ビッグ2（大老二）" }, doudizhu: { en: "Dou Dizhu (Fight the Landlord)", zh: "鬥地主", ja: "闘地主（ドウディーチュウ）" } };
+// The wording of the poker games, in English, Traditional Chinese and Japanese.
+import safecrackers from "./safecrackers/words.js";
+
+export const TITLES = { big2: { en: "Big 2", zh: "大老二", ja: "ビッグ2（大老二）" }, doudizhu: { en: "Dou Dizhu (Fight the Landlord)", zh: "鬥地主", ja: "闘地主（ドウディーチュウ）" }, safecrackers: { en: "Safecrackers", zh: "金庫神偷", ja: "金庫破り" } };
+// For the cards that lead from one game to another
+export const SHORT = { ...TITLES, big2: { en: "Big 2", zh: "大老二", ja: "ビッグ2" }, doudizhu: { en: "Dou Dizhu", zh: "鬥地主", ja: "闘地主" } };
+export const ABOUT = {
+  big2: { en: "Empty your hand first", zh: "最先出完牌就贏", ja: "先に手札をなくす" },
+  doudizhu: { en: "Two farmers against a landlord", zh: "兩個農民對抗地主", ja: "農民2人対地主" },
+  safecrackers: { en: "Poker as a team", zh: "團隊合作的撲克", ja: "協力するポーカー" },
+};
 const COMMON = {
   en: {
     computer: "Against the computer", easy: "Easy", medium: "Medium", hard: "Hard", levels: "The computer players can't see your cards.",
@@ -10,7 +19,7 @@ const COMMON = {
     yourTurn: "Your turn", turn: "{0} to play", lead: "Play anything you like.", beat: "Beat this, or pass.", cant: "You have nothing that beats this.",
     play: "Play", pass: "Pass", passed: "Pass", hint: "Hint", clear: "Clear", sortRank: "Sort by rank", sortSuit: "Sort by suit", cards: "{0} cards", oneCard: "1 card", last: "Last card!", yourCards: "Your cards", table: "On the table", nothing: "New round",
     what: "Those cards don't go together.", low: "That isn't high enough.", size: "That is a different kind of play from the one on the table.",
-    won: "You win!", lost: "{0} wins.", points: "This deal", total: "Total", leftCards: "Cards left",
+    lastPlay: "Last play", won: "You win!", lost: "{0} wins.", points: "This deal", total: "Total", leftCards: "Cards left",
     reconnecting: "Connection lost. Reconnecting…", elsewhere: "This seat is open in another tab or device.", useHere: "Use it here", rules: "How to play", plays: "What you can play, lowest first",
     diamonds: "{0} of diamonds", clubs: "{0} of clubs", hearts: "{0} of hearts", spades: "{0} of spades", joker0: "black joker", joker1: "red joker",
     errors: { bad_name: "Please enter a name of up to 16 characters.", no_room: "That room doesn't exist. Check the code.", room_full: "That room is full.", name_taken: "Someone there already has that name.", already_started: "That game has already started.",
@@ -25,7 +34,7 @@ const COMMON = {
     yourTurn: "輪到你了", turn: "輪到{0}", lead: "可以出任何牌。", beat: "出更大的牌，或按「不出」。", cant: "你沒有更大的牌。",
     play: "出牌", pass: "不出", passed: "不出", hint: "提示", clear: "取消選擇", sortRank: "按大小排列", sortSuit: "按花色排列", cards: "{0} 張", oneCard: "1 張", last: "剩一張！", yourCards: "你的牌", table: "桌上的牌", nothing: "新的一輪",
     what: "這些牌不能一起出。", low: "這手牌不夠大。", size: "牌型和桌上的不同。",
-    won: "你贏了！", lost: "{0}贏了。", points: "本局", total: "總分", leftCards: "剩下的牌",
+    lastPlay: "最後一手", won: "你贏了！", lost: "{0}贏了。", points: "本局", total: "總分", leftCards: "剩下的牌",
     reconnecting: "連線中斷，正在重新連線…", elsewhere: "這個座位已在其他分頁或裝置開啟。", useHere: "改在這裡使用", rules: "遊戲規則", plays: "可以出的牌型，由小到大",
     diamonds: "方塊 {0}", clubs: "梅花 {0}", hearts: "紅心 {0}", spades: "黑桃 {0}", joker0: "小王", joker1: "大王",
     errors: { bad_name: "請輸入 16 個字以內的名字。", no_room: "找不到這個房間，請檢查代碼。", room_full: "這個房間已經滿了。", name_taken: "房間裡已經有人用這個名字。", already_started: "這個房間的遊戲已經開始了。",
@@ -40,7 +49,7 @@ const COMMON = {
     yourTurn: "あなたの番です", turn: "{0}の番です", lead: "好きな札を出せます。", beat: "これより強い札を出すか、パスします。", cant: "これより強い札がありません。",
     play: "出す", pass: "パス", passed: "パス", hint: "ヒント", clear: "選択を解除", sortRank: "強さ順に並べる", sortSuit: "マーク順に並べる", cards: "{0}枚", oneCard: "1枚", last: "残り1枚！", yourCards: "あなたの手札", table: "場の札", nothing: "新しい場",
     what: "その組み合わせは出せません。", low: "場の札より弱いです。", size: "場の札と種類が違います。",
-    won: "あなたの勝ちです！", lost: "{0}の勝ちです。", points: "今回", total: "合計", leftCards: "残った札",
+    lastPlay: "最後の札", won: "あなたの勝ちです！", lost: "{0}の勝ちです。", points: "今回", total: "合計", leftCards: "残った札",
     reconnecting: "接続が切れました。再接続しています…", elsewhere: "この席は別のタブまたは端末で開かれています。", useHere: "ここで使う", rules: "遊び方", plays: "出せる組み合わせ（弱い順）",
     diamonds: "ダイヤの{0}", clubs: "クラブの{0}", hearts: "ハートの{0}", spades: "スペードの{0}", joker0: "黒のジョーカー", joker1: "赤のジョーカー",
     errors: { bad_name: "名前を16文字以内で入力してください。", no_room: "そのルームはありません。コードを確認してください。", room_full: "このルームは満員です。", name_taken: "同じ名前の人がすでにいます。", already_started: "このルームのゲームはもう始まっています。",
@@ -48,6 +57,7 @@ const COMMON = {
   },
 };
 const OWN = {
+  safecrackers,
   big2: {
     en: {
       intro: "Four players race to get rid of their cards. Twos are the highest.", first: "The first play must include the three of diamonds.", opening: "You have the three of diamonds. Start with it, alone or in a combination.",

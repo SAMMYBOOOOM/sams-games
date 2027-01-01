@@ -55,6 +55,18 @@ export const TITLES = {
   shogi: { en: "Shogi (Japanese Chess)", zh: "日本將棋", ja: "将棋" },
   ultimate: { en: "Ultimate Tic-Tac-Toe", zh: "終極井字棋", ja: "アルティメット三目並べ" },
 };
-// Games that share one place in the list. Each one's menu leads to the other.
+// For the cards that lead from one game to another in the same family
+export const SHORT = {
+  xiangqi: { en: "Xiangqi", zh: "象棋", ja: "シャンチー" }, banqi: { en: "Banqi", zh: "暗棋", ja: "バンチー" },
+  endless: { en: "Endless", zh: "無限井字棋", ja: "無限" }, ultimate: { en: "Ultimate", zh: "終極井字棋", ja: "アルティメット" }, matryoshka: { en: "Matryoshka", zh: "俄羅斯娃娃棋", ja: "マトリョーシカ" },
+};
+export const ABOUT = {
+  xiangqi: { en: "The full game: trap the other general", zh: "完整規則：將死對方的將帥", ja: "本格ルール：相手の将を詰ませる" },
+  banqi: { en: "Dark chess: flip pieces over and hunt", zh: "翻開蓋著的棋子，互相追捕", ja: "裏返しの駒をめくって追いかける" },
+  endless: { en: "Your fourth mark removes your oldest", zh: "放第四個，最舊的就消失", ja: "4つ目で一番古い印が消える" },
+  ultimate: { en: "Nine boards inside one big one", zh: "大棋盤裡有九個小棋盤", ja: "9つの盤で1つの大きな盤" },
+  matryoshka: { en: "Big dolls cover small ones", zh: "大娃娃蓋住小娃娃", ja: "大きい人形を小さい人形にかぶせる" },
+};
+// Games that share one place in the list. Each one's menu leads to the others.
 export const FAMILIES = [["xiangqi", "banqi"], ["endless", "ultimate", "matryoshka"]];
 export const withCommon = (id, own) => Object.fromEntries(Object.keys(COMMON).map((l) => [l, { title: TITLES[id][l], ...COMMON[l], ...own[l] }]));

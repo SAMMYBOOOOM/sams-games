@@ -76,6 +76,17 @@ test("Dou Dizhu: bombs and a spring double the score, and the partners win toget
   assert.deepEqual([t.winner, t.spring, t.points], [2, true, [-4, 2, 2]]);
 });
 // Compares the list of plays with trying every set of cards.
+test("Big 2: a straight flush doesn't hide the plain straight or flush", () => {
+  const found = (hand) => new Set(big2.plays(c(hand)).map((p) => big2.kindOf(p).type));
+  assert.ok(found("3d 4d 5d 6d 7d 5s").has("straight") && found("3d 4d 5d 6d 7d 9d").has("flush") && found("3d 4d 5d 6d 8d 7d Kd").has("flush"));
+  for (let i = 0; i < 4000; i++) { // suits close together, so straight flushes are common
+    const hand = [...new Set(Array.from({ length: 11 }, () => Math.floor(Math.random() * 9) * 4 + (Math.random() < 0.8 ? 0 : 1)))].sort((a, b) => a - b), all = new Set();
+    if (hand.length > 9) continue;
+    for (let m = 1; m < 1 << hand.length; m++) { const k = big2.kindOf(hand.filter((_, n) => m >> n & 1)); if (k) all.add(JSON.stringify(k)); }
+    const got = new Set(big2.plays(hand).map((p) => JSON.stringify(big2.kindOf(p))));
+    for (const k of all) assert.ok(got.has(k), `${hand}: ${k}`);
+  }
+});
 test("the list of plays never misses a kind of play", () => {
   for (let i = 0; i < 60; i++) {
     const hand = ddz.newRound().hands[0].filter((_, n) => (n + i) % 3 !== 0).slice(0, 11), found = new Set(ddz.plays(hand).flatMap((p) => ddz.kindsOf(p)).map((k) => JSON.stringify(k))), all = new Set();

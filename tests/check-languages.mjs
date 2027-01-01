@@ -15,7 +15,7 @@ setTimeout(() => { console.log("FAIL  gave up after 80 seconds"); process.exit(1
 const list = readFileSync(join(import.meta.dirname, "../site/puzzles/index.html"), "utf8");
 const games = [...list.matchAll(/href="play\/(\w+)\.html"/g)].map((m) => m[1]).filter((g) => !process.env.ONLY || process.env.ONLY.split(",").includes(g));
 // Names, and letters that mean the same in every language.
-const FINE = /Sam's Games|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
+const FINE = /Sam's Games|The Gang|John Cooper|Kory Heath|Kosmos|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
 const LEFT = `(() => { const out = new Set(), fine = ${FINE};
   const add = (t) => { if (/[A-Za-z]{2,}/.test(t.replace(fine, ""))) out.add(t.trim().replace(/\\s+/g, " ").slice(0, 90)); };
   const walk = document.createTreeWalker(document.body, 4);
@@ -125,11 +125,11 @@ for (const [l, home, room, puzzle, tag] of [["zh", "紙牌室", "紙牌室", "�
   }
   await v.go("/poker/");
   report((await v.run(text)).includes(l === "zh" ? "大老二" : "ビッグ2") && !(await v.run(LEFT)).length, `Poker games in ${l}`, (await v.run(LEFT)).join(" | "));
-  for (const [id, name] of [["big2", l === "zh" ? "大老二" : "ビッグ2"], ["doudizhu", l === "zh" ? "鬥地主" : "闘地主"]]) {
+  for (const [id, name] of [["big2", l === "zh" ? "大老二" : "ビッグ2"], ["doudizhu", l === "zh" ? "鬥地主" : "闘地主"], ["safecrackers", l === "zh" ? "金庫神偷" : "金庫破り"]]) {
     await v.go(`/poker/${id}/`);
     await v.run(`document.getElementById("guide").open = true`);
     const menu = await v.run(LEFT);
-    await v.run(`document.getElementById("easy").click()`);
+    await v.run(`(document.getElementById("easy") ?? document.getElementById("begin")).click()`);
     report((await v.run("document.title")).includes(name) && !menu.length && !(await v.run(LEFT)).length, `${id} in ${l}`, [...menu, ...(await v.run(LEFT))].join(" | "));
     await shoot(v, id + "-" + l);
   }

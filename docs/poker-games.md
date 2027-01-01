@@ -1,6 +1,6 @@
 # The poker games
 
-`/poker/` has Big 2 and Dou Dizhu. Both can be played against the computer or online. There is no "two players, one device", since hands are hidden.
+`/poker/` has Big 2, Dou Dizhu and Safecrackers. All can be played against the computer or online. There is no "two players, one device", since hands are hidden.
 
 | File | What it does |
 | --- | --- |
@@ -8,8 +8,9 @@
 | `site/poker/GAME/rules.js` | Combinations, what beats what, bidding, scoring, and every play a hand has. Used by the page and the server |
 | `site/poker/GAME/computer.js` | How good a hand and a play look to the computer |
 | `site/poker/think.js`, `thinker.js` | The levels and looking ahead, and running that in the background |
-| `site/poker/table.js` | The page for both games: menu, rooms, table, hand, results, "How to play" |
+| `site/poker/table.js` | The pages: menu, rooms, table, hand, results, "How to play" |
 | `site/poker/art.js`, `text.js`, `poker.css` | The card pictures, the wording and the look |
+| `site/poker/safecrackers/safecrackers.js`, `words.js` | Safecrackers' own menu, table, results and wording, since it has no turns |
 | `card-server/poker.mjs` | Online rooms, built on `rooms.mjs` |
 
 ## Rules
@@ -20,9 +21,21 @@ They follow pagat.com: [Big Two](https://www.pagat.com/climbing/bigtwo.html) and
 - **Dou Dizhu:** bids of 1, 2 or 3. If nobody bids, the cards are dealt again. Each bomb, the rocket and a spring double the score. Four with two takes two different single cards or two different pairs.
 - In both, a player who passed may play again later in the same round.
 
+## Safecrackers
+
+An unofficial fan version of The Gang, by John Cooper and Kory Heath (Kosmos), with our own name, pictures and wording. It follows the [printed rules](https://thamesandkosmos.com/products/the-gang), with all four modes, 10 challenge cards ("obstacles") and 10 specialist cards ("helpers"). They have the same numbers as in the printed game. Differences:
+
+- A round ends when everyone has a chip **and** has pressed Ready. Any change of chips means everyone presses it again.
+- A helper that needs a choice is suggested by one player, and used when all agree. Computers always agree.
+- The special cards are shuffled for every game. The printed rules suggest going through them in order the first time.
+- Laser Tripwires is unclear in the printed game: the card and the rulebook say opposite things. This uses the rulebook: it applies when there is **no** J, Q or K.
+- Teams are 3 to 6. The host sets the size and mode in the waiting room, and computers fill the empty seats.
+
+The computer teammates guess what each player may hold from the chips they took, and compare that with their own cards. Playing only with each other they win about half of the basic games as a team of four, three quarters as three, and far fewer as six or in Master mode.
+
 ## The computer
 
-It is given only its own view, never another hand. **Easy** often plays whatever comes to hand. **Medium** judges each play by how many more turns the rest of the hand would take. **Hard** also deals the unseen cards out at random, many times in about a second, and plays its better ideas to the end to see which does best.
+In Big 2 and Dou Dizhu it is given only its own view, never another hand. **Easy** often plays whatever comes to hand. **Medium** judges each play by how many more turns the rest of the hand would take. **Hard** also deals the unseen cards out at random, many times in about a second, and plays its better ideas to the end to see which does best.
 
 ## Online
 

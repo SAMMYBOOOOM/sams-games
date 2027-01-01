@@ -1,14 +1,17 @@
-// Rooms for Big 2 and Dou Dizhu. The host starts when everyone is there, and computer players take the
+// Rooms for the poker games: Big 2, Dou Dizhu and Safecrackers. The host starts when everyone is there, and computer players take the
 // seats that are left. They also play for anyone who leaves or is away for a while.
 import * as bigBrain from "../site/poker/big2/computer.js";
 import * as big2 from "../site/poker/big2/rules.js";
 import * as ddzBrain from "../site/poker/doudizhu/computer.js";
 import * as doudizhu from "../site/poker/doudizhu/rules.js";
+import * as safeBrain from "../site/poker/safecrackers/computer.js";
+import * as safecrackers from "../site/poker/safecrackers/rules.js";
 import { RuleError, shuffled } from "./game.mjs";
 import { Rooms } from "./rooms.mjs";
 
-export const GAMES = { big2: { rules: big2, brain: bigBrain }, doudizhu: { rules: doudizhu, brain: ddzBrain } };
-const TIMES = { turn: 30000, away: 15000, computer: 1100, grace: 700 }; // milliseconds
+export const GAMES = { big2: { rules: big2, brain: bigBrain }, doudizhu: { rules: doudizhu, brain: ddzBrain },
+  safecrackers: { rules: safecrackers, brain: safeBrain, live: true } }; // live: no turns, everyone may act at any time
+const TIMES = { turn: 30000, away: 15000, computer: 1100, grace: 700, live: 650 }; // milliseconds
 const fail = (code) => { throw new RuleError(code); };
 const kindOf = (m) => (typeof m.kind === "string" && Object.hasOwn(GAMES, m.kind) ? m.kind : fail("bad_message"));
 
@@ -18,8 +21,8 @@ export class PokerRooms extends Rooms {
     this.times = { ...TIMES, ...times };
     this.waits = new Map(); // room code -> timer
   }
-  seatsIn(room) { return GAMES[room.kind].rules.SEATS; }
-  settings(m) { return { kind: kindOf(m), timer: m.timer === true }; }
+  seatsIn(room) { return GAMES[room.kind].rules.SEATS ?? GAMES[room.kind].rules.MAX; }
+  settings(m) { const kind = kindOf(m); return GAMES[kind].live ? { kind, timer: false, mode: "basic", team: 4 } : { kind, timer: m.timer === true }; }
   listed(room) { return { kind: room.kind, timer: room.timer }; }
   handle(conn, m) {
     if (!conn.room && m.t === "join") { // the code may belong to the other game
@@ -30,15 +33,17 @@ export class PokerRooms extends Rooms {
   }
   // A match has places round the table: each is a seat number, or -1 for a computer player.
   shown(room, at) {
-    const g = room.match, base = { kind: room.kind, timer: room.timer, size: this.seatsIn(room), now: this.now(), game: null };
+    const g = room.match, base = { kind: room.kind, timer: room.timer, size: this.seatsIn(room), mode: room.mode, team: room.team, now: this.now(), game: null };
     if (!g) return base;
     const people = g.places.map((i) => (i < 0 ? { bot: true } : { name: room.seats[i].name, online: this.sockets.has(room.seats[i]), gone: !!room.seats[i].gone }));
+    if (GAMES[room.kind].live) return { ...base, game: { ...GAMES[room.kind].rules.view(g.state, g.places.indexOf(at)), people } };
     return { ...base, game: { ...GAMES[room.kind].rules.view(g.state, g.places.indexOf(at)), round: g.round, score: g.score, deadline: g.deadline, limit: this.times.turn, people } };
   }
   command(conn, m) {
     const { room, seat } = conn, at = room.seats.indexOf(seat), g = room.match, { rules } = GAMES[room.kind];
     const hostOnly = () => { if (room.host !== seat.token) fail("host_only"); };
     if (m.t === "leave") return this.unseat(room, seat, "left");
+    if (GAMES[room.kind].live) return this.liveCommand(room, at, g, m, hostOnly);
     if (m.t === "start") {
       hostOnly();
       if (g) fail("already_started");
@@ -64,6 +69,29 @@ export class PokerRooms extends Rooms {
     } else fail("bad_message");
     this.update(room);
   }
+  // Safecrackers. The host picks the mode and how big the team is; computers make up the numbers.
+  liveCommand(room, at, g, m, hostOnly) {
+    const { rules } = GAMES[room.kind];
+    if (m.t === "setup" || m.t === "start" || m.t === "lobby") hostOnly();
+    if (m.t === "setup") {
+      if (g) fail("wrong_phase");
+      if (rules.MODES.includes(m.mode)) room.mode = m.mode;
+      if (Number.isInteger(m.team) && m.team >= rules.MIN && m.team <= rules.MAX) room.team = m.team;
+    } else if (m.t === "start") {
+      if (g) fail("already_started");
+      if (room.seats.length < 2) fail("player_count");
+      const size = Math.max(room.team, room.seats.length);
+      room.match = { places: shuffled([...room.seats.keys(), ...Array(size - room.seats.length).fill(-1)]), state: rules.newGame(size, room.mode) };
+    } else if (!g) fail("wrong_phase");
+    else if (m.t === "place") {
+      if (!rules.act(g.state, g.places.indexOf(at), m)) fail("bad_target"); // usually someone else was quicker
+    } else if (m.t === "lobby") {
+      if (g.state.phase !== "done") fail("wrong_phase");
+      room.seats = room.seats.filter((s) => !s.gone);
+      room.match = null;
+    } else fail("bad_message");
+    this.update(room);
+  }
   deal(room) {
     const g = room.match;
     g.round++;
@@ -83,6 +111,7 @@ export class PokerRooms extends Rooms {
   }
   // Plays for a computer's seat, or for someone who is away or out of time, when it is time to.
   wait(room) {
+    if (GAMES[room.kind].live) return this.waitLive(room);
     clearTimeout(this.waits.get(room.code));
     this.waits.delete(room.code);
     const g = room.match;
@@ -100,6 +129,34 @@ export class PokerRooms extends Rooms {
       if (this.rooms.get(room.code) !== room || room.match !== g || g.state.winner !== null) return;
       try { this.stand(room); } catch (e) { console.error("A computer player failed:", e); }
     }, Math.max(0, at - now)).unref());
+  }
+  // With no turns, the computers' places are looked at now and then, in a random order, and the first
+  // with something to do does it. People who left count as computers, and so do people who are away a while.
+  waitLive(room, looked = []) { // looked: places that had nothing to do just now
+    const g = room.match, here = () => this.rooms.get(room.code) === room && room.match === g && room.seats.some((s) => this.sockets.has(s));
+    if (!g || g.state.phase === "done" || !here()) { clearTimeout(this.waits.get(room.code)?.timer); return void this.waits.delete(room.code); }
+    const { live, away } = this.times, busy = g.places.filter((i) => i < 0 || room.seats[i].gone).length, due = (i) => {
+      const seat = room.seats[i], soon = this.now() + Math.min(live, live * 3 / (busy || 1)); // a big team shouldn't be slow
+      return !seat || seat.gone ? soon : this.sockets.has(seat) ? Infinity : Math.max(soon, (seat.awaySince ?? this.now()) + away);
+    };
+    const at = Math.min(...g.places.filter((_, p) => !looked.includes(p)).map(due)), old = this.waits.get(room.code);
+    if (at === Infinity || (old && old.g === g && old.at <= at)) return; // other people's messages must not put it off
+    clearTimeout(old?.timer);
+    this.waits.set(room.code, { g, at, timer: setTimeout(() => {
+      this.waits.delete(room.code);
+      if (!here()) return;
+      const now = this.now(), { rules, brain } = GAMES[room.kind];
+      const seen = [], ready = (i) => { const s = room.seats[i]; return !s || s.gone || (!this.sockets.has(s) && now >= (s.awaySince ?? now) + away); };
+      try {
+        for (const p of shuffled([...g.places.keys()])) {
+          if (!ready(g.places[p])) continue;
+          seen.push(p);
+          const m = brain.choose(rules.view(g.state, p));
+          if (m && rules.act(g.state, p, m)) return this.update(room);
+        }
+      } catch (e) { return console.error("A computer player failed:", e); }
+      this.waitLive(room, seen); // until someone's time away is up
+    }, Math.max(0, at - this.now())).unref() });
   }
   stand(room) {
     const g = room.match, { rules, brain } = GAMES[room.kind], { turn } = g.state, view = rules.view(g.state, turn);

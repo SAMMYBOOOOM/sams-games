@@ -1,6 +1,6 @@
-// Plays Big 2 and Dou Dizhu in real browser pages: against the computer and online.
+// Plays Big 2, Dou Dizhu and Safecrackers in real browser pages: against the computer and online.
 //   node tests/check-poker.mjs [https://sams-games.duckdns.org] [--shots=FOLDER]
-// ONLY=computer or ONLY=online runs one half. Without an address it starts its own copy of the site and the room server.
+// ONLY=computer, ONLY=online or ONLY=safe (Safecrackers) runs a part. Without an address it starts its own copy of the site and the room server.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PokerRooms } from "../card-server/poker.mjs";
@@ -69,6 +69,7 @@ const computer = (game, lang, level, hand) => async () => {
   expect(await playOn([p], 110), `${game}: a deal against the ${level} computer finished`);
   const sum = await p.run(`[...document.querySelectorAll(".results tbody tr:not(.left) td:nth-child(2)")].reduce((a, t) => a + +t.textContent, 0)`);
   expect(sum === 0 && (await p.wide()) <= 0, `${game}: the points add up, and the results fit`);
+  expect((await p.run(`document.querySelectorAll(".laid.final .face").length`)) > 0, `${game}: the results show the last cards played`);
   await p.shoot(`${game}-results`);
   await p.press("next");
   expect((await p.cards()).length === hand, `${game}: the next deal starts`);
@@ -105,11 +106,53 @@ const online = (game, other, people, size) => async () => {
   expect(await a.waitFor(`!!document.querySelector(".mine")`, 4000), `${game}: anyone can start the next deal`);
   for (const p of all) { await p.press("leave"); await p.waitFor(`!!${at("name")}`, 4000); }
 };
+// Safecrackers: takes a chip, answers what is asked, and is ready.
+const helpOut = `(() => { const q = (s) => document.querySelector(s), pick = q(".own button.one, #agree, #use") ?? (q('.guess [aria-pressed=true]') ? null : q(".guess button"));
+  if (q("#suggest")) { const to = q('[data-choice^="to:"]:not([aria-checked=true])'), v = q('[data-choice^="value:"]'); if (!q("#suggest").disabled) return q("#suggest").click(); return (q('[data-choice^="to:"][aria-checked=true]') ? v : to ?? v).click(); }
+  if (pick) return pick.click(); const own = q(".own .trail > :last-child"); if (own?.classList.contains("none")) return q(".pool button:not(:disabled)")?.click();
+  const b = q("#ready"); if (b && !b.disabled && b.classList.contains("main")) b.click(); })()`;
+async function heist(people, seconds) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end && !(await people[0].run(over)); await sleep(100)) for (const p of people) await p.run(helpOut);
+  return people[0].run(over);
+}
+const safeAlone = (mode, lang) => async () => {
+  const p = await person("Safe " + mode, lang, "/poker/safecrackers/"), name = `safecrackers, ${mode}`;
+  expect((await p.wide()) <= 0 && (await p.run(`document.querySelectorAll(".family .picture svg").length`)) === 3, `${name}: the menu fits, with a picture of each game`);
+  await p.run(`document.querySelector('[data-choice="mode:${mode}"]').click(); document.querySelector('[data-choice="size:${mode === "master" ? 6 : 4}"]').click()`);
+  await p.press("begin");
+  // Taking a chip with a real finger, while the computers are busy
+  const spot = await p.run(`(() => { const r = document.querySelector(".pool button").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  await p.s("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [spot] }); await p.s("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  expect(await p.waitFor(`!document.querySelector(".own .chip.none")`, 3000), `${name}: a tap takes a chip`);
+  for (let i = 1; i < 3; i++) {
+    expect(await heist([p], 60), `${name}: heist ${i} finished`);
+    expect((await p.run(`document.querySelectorAll(".reveal .who").length`)) === (mode === "master" ? 6 : 4) && (await p.wide()) <= 0, `${name}: every hand is shown, and fits`);
+    await sleep(500);
+    if (i === 2) await p.shoot("safe-" + mode);
+    await p.press("next");
+    expect((await p.run(`document.querySelectorAll(".job").length`)) === { basic: 0, pro: 2, advanced: 1, master: 2 }[mode], `${name}: the right special cards are out`);
+  }
+};
+async function safeOnline() {
+  const all = await Promise.all([0, 1].map((i) => person("Thief" + i, "en", "/poker/safecrackers/"))), [a, b] = all;
+  await a.type("name", "Ann"); await a.press("create"); await a.waitFor(`!!${at("roomcode")}`, 5000);
+  await b.type("name", "Bob"); await b.type("code", await a.run(`${at("roomcode")}.textContent`)); await b.run(`${at("joinform")}.requestSubmit()`);
+  await b.waitFor(`!!${at("roomcode")}`, 5000);
+  await a.run(`document.querySelector('[data-choice="mode:advanced"]').click()`);
+  expect(await b.waitFor(`document.querySelector('[data-choice="mode:advanced"]')?.getAttribute("aria-checked") === "true" && document.querySelector('[data-choice="mode:advanced"]').disabled`, 4000), "safecrackers online: everyone sees the host's choice");
+  await a.waitFor(`!${at("start")}.disabled`, 3000); await a.press("start");
+  for (const p of all) await p.waitFor(`!!document.querySelector(".own .one")`, 5000);
+  expect((await a.run(`document.querySelectorAll(".mates .seat").length`)) === 3 && (await a.run(`document.querySelectorAll(".mates .one").length`)) === 0, "safecrackers online: a team of four, with the others' cards hidden");
+  await b.run("location.reload()"); await sleep(300);
+  expect(await b.waitFor(`!!document.querySelector(".own .one")`, 8000), "safecrackers online: reloading comes back to the same seat");
+  for (let i = 1; i < 3; i++) { expect(await heist(all, 60), `safecrackers online: heist ${i} finished`); await b.press("next"); await a.waitFor(`!${over}`, 3000); }
+  for (const p of all) { await p.press("leave"); await p.waitFor(`!!${at("name")}`, 4000); }
+}
 async function folder() {
   const p = await person("Folder", "en", "/", "document.querySelector('#pokerart svg')");
   expect(await p.run(`!!document.querySelector('a.folder[href="/poker/"]')`), "the home page has the poker folder");
   await p.go("/poker/", "document.querySelector('#doudizhu svg')");
-  expect((await p.run(`document.querySelectorAll(".tiles a").length`)) === 2 && (await p.wide()) <= 0, "the folder has both games");
+  expect((await p.run(`document.querySelectorAll(".tiles a").length`)) === 3 && (await p.wide()) <= 0, "the folder has all three games");
   const host = await person("Host", "en", "/poker/big2/");
   await host.type("name", "Opener"); await host.press("create");
   await host.waitFor(`!!${at("roomcode")}`, 5000);
@@ -117,7 +160,7 @@ async function folder() {
   expect(await p.waitFor(`document.body.innerText.includes("Opener")`, 6000), "an open room is listed in the folder");
   await host.press("leave");
 }
-const parts = { computer: [computer("big2", "zh", "hard", 13), computer("doudizhu", "ja", "hard", 17)], online: [folder, online("big2", "doudizhu", 2, 4), online("doudizhu", "big2", 3, 3)] };
+const parts = { computer: [computer("big2", "zh", "hard", 13), computer("doudizhu", "ja", "hard", 17)], safe: [safeAlone("basic", "zh"), safeAlone("advanced", "en"), safeAlone("master", "ja"), safeOnline], online: [folder, online("big2", "doudizhu", 2, 4), online("doudizhu", "big2", 3, 3)] };
 await Promise.all((parts[process.env.ONLY] ?? Object.values(parts).flat()).map((f) => f().catch((e) => { console.log("FAIL  " + e.message); problems.push(e.message); })));
 console.log(problems.length ? "\n" + problems.join("\n") : "\nNo problems");
 await browser.close();

@@ -20,10 +20,11 @@
 // ui has T (words), game() (the state), mine() (whether this device may move), seat() (which player
 // this device is, or null with two on one device), act(move), hint(text) to explain why something can't be
 // done, marks() (arrows to draw over the board), and restyle() for when the pieces look different.
-import { codeFromLink, connection, h, storage } from "/assets/client.js";
+import { familyTabs, codeFromLink, connection, h, storage } from "/assets/client.js";
 import { openLobby, openSwitch } from "/assets/lobby.js";
 import { LEAST, MOST, MOST_ADDED, PRESETS, fullClocks, readTime, stop, winnerOnTime } from "./clock.js";
-import { FAMILIES, TITLES } from "./text.js";
+import { PICTURES } from "./pictures.js";
+import { ABOUT, FAMILIES, SHORT, TITLES } from "./text.js";
 
 export function runGame(def) {
 const { TEXT, rules } = def;
@@ -295,7 +296,7 @@ function menu() {
   ];
   return [
     h("h1", {}, T("title")),
-    ...(family.length > 1 ? [h("nav", { class: "family" }, family.map((id) => h("a", { href: `/boards/${id}/`, "aria-current": id === def.id && "page" }, TITLES[id][lang])))] : []),
+    ...(family.length > 1 ? [familyTabs(family.map((id) => ({ href: `/boards/${id}/`, here: id === def.id, picture: PICTURES[id](), title: SHORT[id][lang], about: ABOUT[id][lang] })))] : []),
     h("p", { class: "muted" }, T("intro")), ...(def.clocks ? [timePanel()] : []),
     ...(last && store.get("seat." + last) ? [h("p", {}, h("button", { id: "back", class: "main", onclick: () => { code = last; go({ t: "rejoin", code: last, token: store.get("seat." + last) }); } }, T("back", last)))] : []),
     ...(code ? [online, lobby.element, ...here] : [...here, online, lobby.element]), // someone with an invitation wants to join

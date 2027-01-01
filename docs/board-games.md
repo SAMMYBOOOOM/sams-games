@@ -1,6 +1,6 @@
 # The board games
 
-`/boards/` has seven games: chess, xiangqi, banqi, shogi, Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Some share one tile and have tabs (`FAMILIES` in `text.js`): banqi is with xiangqi, and the three Tic-Tac-Toe games are together. Each can be played against the computer, by two people on one device, or online.
+`/boards/` has seven games: chess, xiangqi, banqi, shogi, Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Some share one tile and have tabs (`FAMILIES` in `text.js`): banqi is with xiangqi, and the three Tic-Tac-Toe games are together. Each menu then shows a card for every game in the family, with its picture from `pictures.js` and a line from `ABOUT`. Each can be played against the computer, by two people on one device, or online.
 
 | File | What it does |
 | --- | --- |

@@ -57,3 +57,6 @@ export function connection(path, { message, lost }) {
   });
   return net;
 }
+
+// Games that share one place: a card for each, with its picture and what it is.
+export const familyTabs = (games) => h("nav", { class: "family" }, games.map((g) => h("a", { href: g.href, "aria-current": g.here && "page" }, h("span", { class: "picture", svg: g.picture }), h("strong", {}, g.title), h("small", {}, g.about))));

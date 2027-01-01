@@ -69,12 +69,24 @@ export function fives(hand) {
   const ranks = byRank(hand), out = [], four = ranks.filter((l) => l.length === 4), pairs = ranks.filter((l) => l.length > 1);
   for (const w of WINDOWS) {
     if (w.some((r) => !ranks[r].length)) continue;
-    for (const top of ranks[w[4]]) out.push([...w.slice(0, 4).map((r) => ranks[r][0]), top]);
+    for (const top of ranks[w[4]]) {
+      const low = w.slice(0, 4).map((r) => ranks[r][0]);
+      // All one suit is a straight flush, and worth more: make the plain straight with another card if there is one.
+      if (low.every((c) => suitOf(c) === suitOf(top))) { const i = w.slice(0, 4).findIndex((r) => ranks[r].length > 1); if (i >= 0) low[i] = ranks[w[i]][1]; }
+      out.push([...low, top]);
+    }
     for (let suit = 0; suit < 4; suit++) { const run = w.map((r) => ranks[r].find((c) => suitOf(c) === suit)); if (!run.includes(undefined)) out.push(run); }
   }
   for (let suit = 0; suit < 4; suit++) {
     const own = hand.filter((c) => suitOf(c) === suit);
-    for (let t = 4; t < own.length; t++) out.push([...own.slice(0, 4), own[t]]);
+    for (let t = 4; t < own.length; t++) {
+      const five = [...own.slice(0, 4), own[t]];
+      out.push(five);
+      if (kindOf(five).type === "flush" || t === 4) continue;
+      // That was a straight flush: leave out one of the low cards instead, for a plain flush.
+      const other = [0, 1, 2, 3].map((x) => [...own.slice(0, 5).filter((_, i) => i !== x), own[t]]).find((f) => kindOf(f).type === "flush");
+      if (other) out.push(other);
+    }
   }
   for (const three of ranks) if (three.length > 2) for (const two of pairs) if (two !== three) out.push([...three.slice(0, 3), ...two.slice(0, 2)]);
   for (const l of four) { const odd = hand.find((c) => !l.includes(c)); if (odd !== undefined) out.push([...l, odd]); }

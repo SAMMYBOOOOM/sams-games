@@ -1,24 +1,28 @@
-// The Big 2 and Dou Dizhu pages: the menu, games against the computer, online rooms, and the table. Both
+// The poker pages: the menu, games against the computer, online rooms, and the table. Both
 // ways of playing are drawn from the same thing, one player's view: see viewOf() in cards.js.
-import { codeFromLink, connection, h, storage } from "/assets/client.js";
+// Safecrackers has no turns, so it brings its own table and menu: "live", made in safecrackers/safecrackers.js.
+import { codeFromLink, connection, familyTabs, h, storage } from "/assets/client.js";
 import { openLobby, openSwitch } from "/assets/lobby.js";
-import { RANKS, back, face } from "./art.js";
-import { rankOf, suitOf } from "./cards.js";
-import { TEXT, TITLES } from "./text.js";
+import { PICTURES, RANKS, back, face } from "./art.js";
+import { rankOf, shuffled, suitOf } from "./cards.js";
+import { ABOUT, SHORT, TEXT, TITLES } from "./text.js";
 
 const SAMPLES = { // for "How to play"
   big2: [["single", [16]], ["pair", [20, 22]], ["triple", [24, 25, 26]], ["straight", [8, 13, 18, 23, 24]], ["flush", [2, 14, 22, 30, 42]], ["full", [28, 29, 31, 4, 5]], ["four", [32, 33, 34, 35, 1]], ["straightflush", [27, 31, 35, 39, 43]]],
   doudizhu: [["single", [16]], ["pair", [20, 22]], ["three", [24, 25, 26]], ["threeone", [24, 25, 26, 4]], ["threetwo", [24, 25, 26, 4, 5]], ["run", [8, 13, 18, 23, 24]], ["pairs", [8, 9, 12, 14, 17, 19]], ["plane", [8, 9, 10, 12, 13, 14]], ["planeones", [8, 9, 10, 12, 13, 14, 0, 29]],
     ["planetwos", [8, 9, 10, 12, 13, 14, 0, 1, 29, 30]], ["fourtwo", [24, 25, 26, 27, 1, 38]], ["fourpairs", [24, 25, 26, 27, 1, 2, 36, 38]], ["bomb", [20, 21, 22, 23]], ["rocket", [52, 53]]],
+  safecrackers: [["h0", [47, 41, 24, 14, 1]], ["h1", [28, 30, 45, 21, 4]], ["h2", [40, 43, 16, 17, 33]], ["h3", [24, 25, 26, 44, 5]], ["h4", [16, 21, 26, 31, 32]], ["h5", [46, 38, 26, 14, 2]], ["h6", [36, 37, 39, 8, 10]], ["h7", [20, 21, 22, 23, 47]], ["h8", [19, 23, 27, 31, 35]], ["h9", [29, 33, 37, 41, 45]]],
 };
 
-export function runPoker(id, rules, brain) {
+export function runPoker(id, rules, brain, makeLive = null) {
 const app = document.getElementById("app"), store = storage(id + "."), shared = storage("poker."), still = matchMedia("(prefers-reduced-motion: reduce)");
 let lang = I18N.lang, mode = null; // null (the menu), computer or online
 let solo = null, room = null, code = codeFromLink(), notice = "", copied = false;
-let picked = new Set(), message = "", shownHints = -1, bySuit = false, before = null, thinking = null, asked = 0, ticking = null, ahead = Infinity, swipe = null, waiting = false, tapped = 0;
+let picked = new Set(), message = "", shownHints = -1, bySuit = false, before = null, thinking = null, asked = 0, ticking = null, ahead = Infinity, swipe = null, waiting = false, tapped = 0, showing = null, finger = false;
 
 const T = (key, ...args) => TEXT[id][lang][key].replace(/\{(\d)\}/g, (_, i) => args[i]);
+T.list = (key) => TEXT[id][lang][key];
+const live = makeLive?.({ T, lang: () => lang, act: doNow, render: () => render(), nameOf: (g, p) => nameOf(g, p), cardName: (c) => cardName(c), online: () => mode === "online" }) ?? null;
 const savedName = () => shared.get("name") ?? storage("boards.").get("name") ?? storage("cards.").get("name") ?? "";
 const enter = (at, name) => { code = at; net.connect({ t: "join", code: at, name, kind: id }); };
 const lobby = openLobby("/poker/ws", {
@@ -34,8 +38,8 @@ const lobby = openLobby("/poker/ws", {
 const net = connection("/poker/ws", { message: receive, lost: render });
 // What this player sees, or null.
 const game = () => (mode === "online" ? room?.game : solo && view(0));
-const view = (at) => ({ ...rules.view(solo.state, at), round: solo.round, score: solo.score, people: solo.people });
-const mine = (g) => !!g && g.winner === null && g.turn === g.you;
+const view = (at) => (makeLive ? { ...rules.view(solo.state, at), people: solo.people } : { ...rules.view(solo.state, at), round: solo.round, score: solo.score, people: solo.people });
+const mine = (g) => !!g && !live && g.winner === null && g.turn === g.you;
 
 // --- Online -------------------------------------------------------------------------------------------
 function receive(m) {
@@ -107,9 +111,9 @@ function think(seen, level) { // the computer player is given only its own view
     } catch { here(); }
   });
 }
-function begin(level) {
-  const empty = Array(rules.SEATS).fill(0);
-  solo = { level, round: 1, score: empty, people: empty.map((_, i) => (i ? { bot: true } : { online: true })), state: rules.newRound() };
+function begin(level, size) {
+  const empty = Array(live ? size : rules.SEATS).fill(0);
+  solo = live ? { people: empty.map((_, i) => (i ? { bot: true } : { online: true })), state: rules.newGame(size, level) } : { level, round: 1, score: empty, people: empty.map((_, i) => (i ? { bot: true } : { online: true })), state: rules.newRound() };
   mode = "computer";
   notice = "";
   before = null;
@@ -126,6 +130,16 @@ function played() {
 function others() {
   clearTimeout(thinking);
   const now = solo, { state } = solo;
+  if (live) {
+    thinking = setTimeout(() => {
+      if (solo !== now || mode !== "computer") return;
+      for (const p of shuffled(solo.people.length)) {
+        const m = p && brain.choose(rules.view(state, p));
+        if (m && rules.act(state, p, m)) { render(); return others(); }
+      }
+    }, Math.min(650, 1950 / (solo.people.length - 1)));
+    return;
+  }
   if (state.winner !== null || state.turn === 0) return;
   const from = Date.now();
   thinking = setTimeout(async () => {
@@ -138,6 +152,14 @@ function next() {
   if (solo.state.winner === null) return;
   solo.round++;
   solo.state = rules.newRound();
+  render();
+  others();
+}
+
+// For a game without turns.
+function doNow(m) {
+  if (mode === "online") return net.send({ ...m, t: "place" });
+  if (!rules.act(solo.state, 0, m)) return;
   render();
   others();
 }
@@ -200,7 +222,7 @@ const signed = (n) => (n > 0 ? "+" : "") + n;
 
 // --- Screens ------------------------------------------------------------------------------------------------
 function render() {
-  if (swipe) { waiting = true; return; } // drawing now would lose the card under the finger
+  if (swipe || finger) { waiting = true; return; } // drawing now would lose the card under the finger
   document.title = `${T("title")} - Sam's Games`;
   const typed = [...app.querySelectorAll("input[type=text]")].map((i) => [i.id, i.value]), timed = document.getElementById("timed")?.checked, opened = document.getElementById("guide")?.open;
   mode === null && net.state !== "elsewhere" ? lobby.start() : lobby.stop();
@@ -208,6 +230,7 @@ function render() {
   if (mode === "online" && net.state === "lost") top.push(h("p", { class: "notice", role: "status" }, T("reconnecting")));
   if (notice) top.push(h("p", { class: "notice", role: "alert" }, TEXT[id][lang].errors[notice] ?? TEXT[id][lang].errors.other));
   const g = game();
+  if (!live) pauseAtEnd(g);
   const body = net.state === "elsewhere" ? [h("div", { class: "panel" }, h("p", {}, T("elsewhere")), h("button", { class: "main", onclick: () => { net.state = "idle"; net.connect(); } }, T("useHere")))]
     : mode === null ? menu() : !g ? waitingRoom() : board(g);
   app.replaceChildren(...top, ...body, guide());
@@ -215,7 +238,16 @@ function render() {
   if (timed && document.getElementById("timed")) document.getElementById("timed").checked = true;
   if (opened) document.getElementById("guide").open = true;
   cancelAnimationFrame(ticking);
-  if (g && net.state !== "elsewhere") { refresh(); move(g); tick(); }
+  if (g && net.state !== "elsewhere") { if (live) live.drawn(g); else { refresh(); move(g); tick(); } }
+}
+// The last cards stay on the table for a moment before the results.
+function pauseAtEnd(g) {
+  if (!g || g.winner === null) showing = null;
+  else if (before && !before.over && before.round === g.round && !showing) {
+    showing = {};
+    const now = showing;
+    setTimeout(() => { if (showing === now) { showing = { done: true }; render(); } }, 2200);
+  } else showing ??= { done: true };
 }
 function typedName() {
   const value = document.getElementById("name").value.trim();
@@ -229,11 +261,11 @@ function menu() {
     h("div", { class: "two" },
       h("form", { id: "joinform", onsubmit: (e) => { e.preventDefault(); notice = ""; enter(document.getElementById("code").value.trim().toUpperCase(), typedName()); } },
         h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })), h("button", { class: code ? "main" : "" }, T("join"))),
-      h("div", {}, h("label", { class: "check" }, h("input", { type: "checkbox", id: "timed" }), h("span", {}, T("clock"))), h("p", { class: "muted" }, T("clockAbout")),
-        h("button", { id: "create", class: code ? "" : "main", onclick: () => go({ t: "create", kind: id, name: typedName(), timer: document.getElementById("timed").checked }) }, T("create")))));
-  const here = h("div", { class: "panel" }, h("h2", {}, T("computer")), h("div", { class: "levels" }, ["easy", "medium", "hard"].map((l) => h("button", { id: l, class: "main", onclick: () => begin(l) }, T(l)))), h("p", { class: "muted" }, T("levels")));
+      h("div", {}, !live && [h("label", { class: "check" }, h("input", { type: "checkbox", id: "timed" }), h("span", {}, T("clock"))), h("p", { class: "muted" }, T("clockAbout"))],
+        h("button", { id: "create", class: code ? "" : "main", onclick: () => go({ t: "create", kind: id, name: typedName(), timer: !!document.getElementById("timed")?.checked }) }, T("create")))));
+  const here = live ? live.menu(begin) : h("div", { class: "panel" }, h("h2", {}, T("computer")), h("div", { class: "levels" }, ["easy", "medium", "hard"].map((l) => h("button", { id: l, class: "main", onclick: () => begin(l) }, T(l)))), h("p", { class: "muted" }, T("levels")));
   return [h("h1", {}, T("title")),
-    h("nav", { class: "family" }, Object.keys(TITLES).map((k) => h("a", { href: `/poker/${k}/`, "aria-current": k === id && "page" }, TITLES[k][lang]))),
+    familyTabs(Object.keys(TITLES).map((k) => ({ href: `/poker/${k}/`, here: k === id, picture: PICTURES[k](), title: SHORT[k][lang], about: ABOUT[k][lang] }))),
     h("p", { class: "muted" }, T("intro")),
     last && store.get("seat." + last) && h("p", {}, h("button", { id: "back", class: "main", onclick: () => { code = last; go({ t: "rejoin", code: last, token: store.get("seat." + last) }); } }, T("back", last))),
     ...(code ? [online, lobby.element, here] : [here, online, lobby.element])].filter(Boolean);
@@ -246,7 +278,7 @@ function waitingRoom() {
   const host = room.host === room.you, enough = room.seats.length > 1;
   return [h("div", { class: "panel" }, h("span", { class: "muted" }, T("code")), h("div", { class: "bigcode", id: "roomcode" }, room.code), room.timer && h("p", { class: "muted" }, T("clock")),
     h("h2", {}, `${T("players")} ${room.seats.length}/${room.size}`), h("ul", { class: "sitting" }, room.seats.map((s, i) => h("li", {}, h("strong", {}, s.name), i === room.host && ` · ${T("host")}`, i === room.you && ` · ${T("you")}`, !s.online && ` · ${T("offline")}`))),
-    h("p", { class: "muted" }, T("fill")), openSwitch(room, net.send),
+    live ? live.waiting(room, host, net.send) : h("p", { class: "muted" }, T("fill")), openSwitch(room, net.send),
     h("div", { class: "row" }, host && h("button", { class: "main", id: "start", disabled: !enough, onclick: () => net.send({ t: "start" }) }, T("start")), h("button", { class: enough ? "" : "main", onclick: copyLink }, T(copied ? "copied" : "share")), h("button", { id: "leave", onclick: leave }, T("leave"))),
     h("p", { class: "muted" }, host ? !enough && T("needTwo") : T("waitHost", room.seats[room.host].name)))];
 }
@@ -259,7 +291,8 @@ function seat(g, p) {
     p !== g.you && h("span", { class: "count" }, h("span", { svg: back }), h("strong", { class: n === 1 ? "last" : "" }, n === 1 && !over ? T("last") : T("cards", n))), h("span", { class: "said" }, said));
 }
 function board(g) {
-  const over = g.winner !== null, n = g.counts.length, rest = Array.from({ length: n - 1 }, (_, i) => (g.you + 1 + i) % n), T0 = g.table, online = mode === "online", ddz = id === "doudizhu";
+  if (live) return [h("div", { class: "table" }, h("div", { class: "row spread oneline" }, live.top(g), h("button", { id: "leave", onclick: leave }, T(mode === "online" ? "leave" : "menu"))), live.board(g), mode === "online" && g.phase === "done" && room.host === room.you && h("div", { class: "row centre" }, h("button", { id: "lobby", onclick: () => net.send({ t: "lobby" }) }, T("lobby"))))];
+  const over = g.winner !== null && !!showing?.done, n = g.counts.length, rest = Array.from({ length: n - 1 }, (_, i) => (g.you + 1 + i) % n), T0 = g.table, online = mode === "online", ddz = id === "doudizhu";
   const middle = over ? results(g) : h("div", { class: "middle", "data-round": g.round }, ddz && h("div", { class: "extra" }, h("small", {}, T("bottom")), g.bottom ? small(g.bottom) : h("span", { class: "few", svg: back.repeat(3) }), g.bid > 0 && h("small", { id: "worth" }, T("worth", rules.worth(g)))),
     h("div", { class: "laid", "aria-live": "polite" }, T0 ? [h("small", {}, `${nameOf(g, T0.by)} · ${T(T0.kind.type).split(/[:：]/)[0]}`), small(ddz ? grouped(T0.cards) : T0.cards)] : g.phase !== "bid" && g.gone.length ? h("small", {}, T("nothing")) : ""));
   return [h("div", { class: "table" }, h("div", { class: "row spread oneline" }, h("span", { class: "muted" }, T("round", g.round)), h("div", { class: "row" }, h("button", { id: "leave", onclick: leave }, T(online ? "leave" : "menu")))),
@@ -282,7 +315,7 @@ function hand(g) {
 }
 function results(g) {
   const ddz = id === "doudizhu";
-  return h("div", { class: "results" }, g.spring && h("p", { class: "status" }, T("spring")), h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, T("players")), h("th", {}, T("points")), h("th", {}, T("total")))),
+  return h("div", { class: "results" }, g.spring && h("p", { class: "status" }, T("spring")), h("div", { class: "laid final" }, h("small", {}, `${T("lastPlay")}: ${nameOf(g, g.winner)} · ${T(g.table.kind.type).split(/[:：]/)[0]}`), small(ddz ? grouped(g.table.cards) : g.table.cards)), h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, T("players")), h("th", {}, T("points")), h("th", {}, T("total")))),
     h("tbody", {}, g.people.map((_, p) => [h("tr", { class: p === g.winner ? "won" : "" }, h("th", {}, nameOf(g, p), ddz && h("small", {}, " " + T(p === g.landlord ? "landlord" : "farmer"))), h("td", {}, signed(g.points[p])), h("td", {}, signed(g.score[p]))),
       g.hands[p].length > 0 && h("tr", { class: "left" }, h("td", { colspan: 3 }, small([...g.hands[p]].reverse())))]))));
 }
@@ -308,13 +341,13 @@ function refresh() {
 // Cards just played come from whoever played them, and a new hand is dealt out.
 function move(g) {
   const old = before;
-  before = { round: g.round, gone: g.gone.length, again: g.again, phase: g.phase };
+  before = { round: g.round, gone: g.gone.length, again: g.again, phase: g.phase, over: g.winner !== null };
   if (!old || g.turn === g.you !== old.mine) shownHints = -1;
   before.mine = g.turn === g.you;
   if (still.matches) return;
   const slideIn = { duration: 300, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" };
   if (!old || old.round !== g.round || old.again !== g.again) return app.querySelectorAll(".mine .card").forEach((c, i) => c.animate([{ transform: "translateY(-9rem) rotate(-8deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { ...slideIn, delay: i * 28 }));
-  if (g.winner !== null || g.gone.length <= old.gone || !g.table) return;
+  if ((g.winner !== null && showing?.done) || g.gone.length <= old.gone || !g.table) return;
   const from = app.querySelector(`[data-place="${g.table.by}"]`)?.getBoundingClientRect(), laid = app.querySelector(".laid .few"), to = laid?.getBoundingClientRect();
   if (from && to) laid.animate([{ transform: `translate(${from.x + from.width / 2 - to.x - to.width / 2}px, ${from.y + from.height / 2 - to.y - to.height / 2}px) scale(.6)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], slideIn);
 }
@@ -330,9 +363,17 @@ function tick() {
 }
 function guide() {
   return h("details", { class: "panel", id: "guide" }, h("summary", {}, T("rules")), h("ul", {}, TEXT[id][lang].how.map((line) => h("li", {}, line))), h("h3", {}, T("plays")),
-    h("ol", { class: "samples" }, SAMPLES[id].map(([type, cards]) => h("li", {}, h("span", {}, T(type)), small(cards)))));
+    h("ol", { class: "samples" }, SAMPLES[id].map(([type, cards]) => h("li", {}, h("span", {}, T(type)), small(cards)))), live?.guide());
 }
 
+// Where others act at any time, the table isn't redrawn between a finger going down and its tap.
+if (makeLive) {
+  const free = () => { finger = false; lifted(); };
+  window.addEventListener("pointerdown", () => { finger = !!game(); });
+  window.addEventListener("click", free);
+  window.addEventListener("pointercancel", free);
+  window.addEventListener("pointerup", () => setTimeout(free, 400));
+}
 window.addEventListener("langchange", () => { lang = I18N.lang; render(); });
 window.addEventListener("hashchange", () => { const c = codeFromLink(); if (c && c !== room?.code) location.reload(); });
 const sent = sessionStorage.getItem("poker.enter");
