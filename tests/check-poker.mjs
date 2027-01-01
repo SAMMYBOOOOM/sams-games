@@ -184,7 +184,7 @@ const lastAlone = (set, lang, size, rounds) => async () => {
 };
 // Real fingers: a wild asks for a colour, and cancelling keeps the card.
 async function lastTouch() {
-  const p = await person("Last touch", "en", "/poker/lastcard/"), tap = async (sel) => { const r = await p.run(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x + Math.min(10, r.width / 2), y: r.y + r.height / 2 }; })()`); await p.s("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [r] }); await p.s("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(150); };
+  const p = await person("Last touch", "en", "/poker/lastcard/"), tap = async (sel) => { const r = await p.run(`(() => { const r = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return r && { x: r.x + Math.min(10, r.width / 2), y: r.y + r.height / 2 }; })()`); if (!r) return; /* redrawn meanwhile: the loop tries again */ await p.s("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [r] }); await p.s("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(150); };
   await p.press("begin");
   let asked = false, played = false;
   for (const end = Date.now() + 100000; Date.now() < end && !(asked && played); await sleep(100)) {

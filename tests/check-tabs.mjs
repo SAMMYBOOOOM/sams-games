@@ -24,20 +24,24 @@ for (const family of [["/boards/sea/", "/boards/salvo/", "/boards/powers/"], ["/
   }
 }
 // Pointing at a tab with the mouse loads it in the background, and a click then shows it at once.
-async function point(to, between = "") {
+async function point(to, between = "", until = "true") {
   const r = await p.run(`(() => { const r = document.querySelector('.family a[href="${to}"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
-  await p.s("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 }); await p.s("Input.dispatchMouseEvent", { type: "mouseMoved", ...r });
   // Browsers don't load pages ahead while a test tool is attached, so it lets go while the page clicks by itself.
   await p.run(`{ setTimeout(() => { ${between} }, 2200); setTimeout(() => document.querySelector('.family a[href="${to}"]').click(), 2500); }`);
+  await p.s("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+  // Loading starts 0.2 seconds after the mouse arrives, and the tool must be gone by then.
+  p.s("Input.dispatchMouseEvent", { type: "mouseMoved", ...r }).catch(() => {});
   await p.away(4500);
-  await p.waitFor(`location.pathname === "${to}" && !!document.querySelector(".family")`, 10000); await sleep(1200);
+  await p.waitFor(`location.pathname === "${to}" && !!document.querySelector(".family")`, 10000);
+  await p.waitFor(`!/Connecting|連線中/.test(document.getElementById("app").innerText)`, 9000); // one retry fits in this
+  await p.waitFor(until, 5000);
   return p.run(`({ ahead: performance.getEntriesByType("navigation")[0].activationStart, lang: document.documentElement.lang, title: document.querySelector("#app h1").textContent, lobby: document.querySelector("#app").innerText })`);
 }
 await visit("/boards/sea/");
 const first = await point("/boards/salvo/");
 expect(first.ahead > 0, `a tab that is pointed at is loaded before the click (${Math.round(first.ahead)} ms ahead)`);
 expect(!/Connecting/.test(first.lobby) && /No public rooms|no open rooms|open/i.test(first.lobby), "its lobby connects once it is shown");
-const second = await point("/boards/powers/", `I18N.set("zh")`);
+const second = await point("/boards/powers/", `I18N.set("zh")`, `document.documentElement.lang.startsWith("zh")`);
 expect(second.lang.startsWith("zh") && second.title.includes("海戰棋"), `a language chosen in between counts (${second.lang}, ${second.title})`);
 // A connection that never opens is given up, and the next one works.
 if (!process.argv[2]) {
