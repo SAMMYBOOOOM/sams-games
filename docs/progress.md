@@ -1,0 +1,44 @@
+# What has been done so far
+
+As of 1 January 2027. This is the overview; each part has its own page in this folder.
+
+## Where things stand
+
+- **Live:** https://sams-games.duckdns.org has everything below.
+- **Waiting:** moving to Cloudflare has been planned, but nothing has been built.
+
+## What the site has
+
+| Part | What is in it | More |
+| --- | --- | --- |
+| Puzzles | 40 games by Simon Tatham, with previews, touch controls and a night mode | [look.md](look.md) |
+| Card room | Online bluffing games for 2 to 6: a classic one with four themes, and Letters from the Deep | [card-game.md](card-game.md) |
+| Board games | Chess, xiangqi, shogi, banqi, and three kinds of Tic-Tac-Toe (Endless, Ultimate, Matryoshka), with clocks, undo and hints | [board-games.md](board-games.md) |
+| Poker games | Big 2, Dou Dizhu, Safecrackers, and Last Card (a fan version of UNO) | [poker-games.md](poker-games.md) |
+| Daily puzzles | The server searches for new checkmate problems each night, in 1 to 4 moves, giving people a reason to come back | [nightly.md](nightly.md) |
+| Game review | After an online game, the server finds each player's biggest mistakes overnight | [nightly.md](nightly.md) |
+| Open lobby | Hosts can make a room public, so anyone can join without a code | [open-lobby.md](open-lobby.md) |
+| Languages | English, Traditional Chinese and Japanese everywhere | [look.md](look.md) |
+
+Fan versions of published games have their own names, pictures and wording, and a credit in the README.
+
+## Why the server works at 2 am
+
+Oracle can reclaim a free server that sits idle. For ours, idle means under 20% processor use at the 95th percentile over 7 days, together with low network use. People playing hardly use the processor at all, so the daily puzzles and game reviews do two jobs: they are worth having, and they keep the server busy. They start every day at 2 am US Central time, when few people play, at the lowest priority.
+
+| Measured on 1 January 2027 | Processor in use |
+| --- | --- |
+| Daytime | 1 to 2% |
+| During the nightly work | About 24% by our own programs. Another 28% was time the machine waited for Oracle |
+
+- The rule needs about 72 busy minutes a day, and the work runs for at least 2 hours.
+- 24% is not far above 20%, and it isn't known whether Oracle counts the waiting time. **Check it:** on the instance's page in the Oracle website, look at **CPU utilization** under **Metrics** after a week.
+- That measurement was 10 minutes into the work, on one night. There is no full week of figures yet.
+- If Oracle sends a warning email, raise the hours as [server.md](server.md) says, or move to another host.
+
+## Lessons
+
+- **Names that clash:** the room server once sent a turn `limit` that replaced Safecrackers' own alarm `limit`, and online games drew 30,000 alarms. A test now checks every poker game for this.
+- **A test that fails now and then** may be a real bug. Compare it with the previous commit before blaming a busy PC.
+- **Browser tests** are heavy. Run at most two at once, and the unit tests on their own.
+- `check-languages.mjs` fails two manual checks when run on `site/`, because the compiled puzzles aren't in the repo. They pass on the live site.
