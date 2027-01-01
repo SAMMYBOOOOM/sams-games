@@ -38,6 +38,7 @@
     f.connect(fade(t, d, loud, rise));
     s.start(now + t);
   }
+  function pops(notes) { notes.forEach(function (f, i) { tone(i * 0.055, f, 0.13, 0.32, "triangle", f * 1.06); }); }
   function times(n, f) { for (var i = 0; i < n; i++) f(i); }
 
   var MADE = {
@@ -63,6 +64,29 @@
     boom: function () { noise(0, 0.8, 1500, 1, 0.5, 70, "lowpass"); tone(0, 120, 0.6, 0.9, "sine", 32); },
     sink: function () { MADE.boom(); noise(0.5, 1.1, 900, 0.4, 0.6, 180, "bandpass", 0.15); times(7, function (i) { tone(0.8 + i * 0.13, 180 + Math.random() * 160, 0.1, 0.25, "sine", 420 + Math.random() * 250); }); },
     sonar: function () { tone(0, 1150, 1, 0.35); tone(0.45, 1150, 0.8, 0.1); },
+    // Rowdy Blocks
+    nudge: function () { tone(0, 520, 0.035, 0.12, "triangle", 440); },
+    spin: function () { tone(0, 480, 0.06, 0.16, "triangle", 760); },
+    pocket: function () { tone(0, 700, 0.07, 0.2, "triangle", 420); tone(0.06, 420, 0.07, 0.2, "triangle", 700); },
+    no: function () { tone(0, 170, 0.1, 0.25, "square", 130); },
+    thud: function () { tone(0, 190, 0.1, 0.7, "sine", 70); noise(0, 0.05, 700, 0.4, 0.8, 250); },
+    land: function () { tone(0, 260, 0.09, 0.4, "sine", 130); tone(0.03, 380, 0.05, 0.12, "sine", 300); },
+    rows1: function () { pops([523, 659]); },
+    rows2: function () { pops([523, 659, 784]); },
+    rows3: function () { pops([523, 659, 784, 988]); },
+    rows4: function () { pops([523, 659, 784, 1047, 1319]); noise(0.1, 0.45, 2500, 0.3, 0.7, 6500, "bandpass", 0.1); },
+    rubble: function () { times(6, function (i) { noise(i * 0.045, 0.09, 260 + Math.random() * 400, 0.7, 1, 120); }); tone(0, 85, 0.3, 0.7, "sine", 48); },
+    bore: function () { times(9, function (i) { tone(i * 0.035, 300 + (i % 2) * 130, 0.04, 0.22, "sawtooth", 190); }); noise(0, 0.35, 1600, 0.4, 1.5, 500); },
+    fall: function () { tone(0, 620, 0.75, 0.35, "triangle", 75); noise(0.6, 0.3, 500, 0.6, 0.6, 90, "lowpass"); },
+    whoosh: function () { noise(0, 0.5, 500, 0.55, 0.9, 2600, "bandpass", 0.12); },
+    zap: function () { tone(0, 950, 0.2, 0.3, "sawtooth", 170); noise(0, 0.14, 3200, 0.35, 1, 900); },
+    trick: function () { [440, 587, 494, 698].forEach(function (f, i) { tone(i * 0.06, f, 0.08, 0.28, "triangle", f * 1.15); }); },
+    guard: function () { tone(0, 392, 0.3, 0.35, "triangle"); tone(0.02, 588, 0.3, 0.25, "triangle"); noise(0, 0.05, 2600, 0.35); },
+    helped: function () { [660, 880, 1100].forEach(function (f, i) { tone(i * 0.05, f, 0.13, 0.25, "sine"); }); },
+    warn: function () { tone(0, 880, 0.09, 0.3, "square"); tone(0.13, 880, 0.09, 0.3, "square"); },
+    count: function () { tone(0, 440, 0.13, 0.35, "triangle"); },
+    go: function () { tone(0, 880, 0.35, 0.4, "triangle"); tone(0, 1320, 0.35, 0.15, "triangle"); },
+    event: function () { [392, 523, 659].forEach(function (f) { tone(0, f, 0.4, 0.2, "triangle"); }); noise(0, 0.3, 1200, 0.25, 0.7, 4200, "bandpass", 0.1); },
     // Every game
     turn: function () { tone(0, 660, 0.12, 0.3); tone(0.1, 880, 0.22, 0.3); },
     win: function () { [523, 659, 784].forEach(function (f, i) { tone(i * 0.11, f, 0.16, 0.3, "triangle"); }); [1047, 784, 1319].forEach(function (f) { tone(0.35, f, 0.65, 0.18, "triangle"); }); },

@@ -6,6 +6,7 @@ A free browser games site: https://sams-games.duckdns.org
 - **Card room:** two online bluffing games for 2 to 6 players around a virtual table: a classic one with four themes, and Letters from the Deep, a fan version of Lovecraft Letter.
 - **Poker games:** Big 2 and Dou Dizhu (Fight the Landlord), against the computer or online with friends, with computer players in any empty seats; and Safecrackers, poker as a team, a fan version of The Gang; and Last Card, a fan version of UNO with a choice of house rules.
 - **Board games:** Chess, xiangqi (Chinese chess) and shogi (Japanese chess), with the full rules; banqi (dark chess); Endless Tic-Tac-Toe, where your fourth mark makes your oldest disappear; Matryoshka, where big dolls cover small ones; Ultimate Tic-Tac-Toe, nine boards in one; and Sea Battle, a fan version of Battleship with two variations. Play the computer, someone beside you, or a friend online.
+- **Arcade:** Rowdy Blocks, falling jelly monsters in real time, a fan game based on Tetris. Choose from 26 powers, then play alone, the computer, eight bosses, someone at the same keyboard, or up to five others online.
 - **Daily puzzles and game reviews:** every night the server makes new checkmate puzzles, and finds the biggest mistakes in the chess, xiangqi and shogi games played online.
 - **Open lobby:** hosts can make a room public, so anyone can join it without a code.
 
@@ -15,7 +16,7 @@ The whole site is in English, Traditional Chinese and Japanese. There are no acc
 
 | Folder | Contents |
 | --- | --- |
-| `site/` | Homepage, puzzle list, card room, poker games, board games, styles and night mode |
+| `site/` | Homepage, puzzle list, card room, poker games, board games, arcade, styles and night mode |
 | `card-server/` | The card game's rules and the room server for every online game (Node.js), with tests |
 | `scripts/` | Build the puzzles, take previews, set up a server, deploy |
 | `patches/` | Our two small changes to the puzzle source |
@@ -41,10 +42,11 @@ Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `ca
     node tests/check-boards.mjs https://sams-games.duckdns.org
     node tests/check-poker.mjs https://sams-games.duckdns.org
     node tests/check-sea.mjs https://sams-games.duckdns.org
+    node tests/check-arcade.mjs https://sams-games.duckdns.org
     node tests/check-tabs.mjs https://sams-games.duckdns.org
     node tests/check-sounds.mjs https://sams-games.duckdns.org
 
-More detail: [what has been done so far](docs/progress.md), [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [the poker games](docs/poker-games.md), [daily puzzles and game reviews](docs/nightly.md), [the open lobby](docs/open-lobby.md).
+More detail: [what has been done so far](docs/progress.md), [making the next change](docs/developing.md), [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [the poker games](docs/poker-games.md), [the arcade](docs/arcade.md), [daily puzzles and game reviews](docs/nightly.md), [the open lobby](docs/open-lobby.md).
 
 ## Credits
 
@@ -55,6 +57,8 @@ Safecrackers is based on The Gang, designed by John Cooper and Kory Heath and pu
 Last Card is based on UNO, created by Merle Robbins and published by Mattel. It is an unofficial fan version, not made or endorsed by them, with its own name, pictures and wording.
 
 Sea Battle and its two variations are based on Battleship, published by Hasbro, and the older pencil-and-paper game. It is an unofficial fan version, not made or endorsed by them, with its own name, pictures and wording.
+
+Rowdy Blocks is based on Tetris, created by Alexey Pajitnov. It is an unofficial fan version, not made or endorsed by The Tetris Company, with its own name, pictures, pieces, board and rules.
 
 Matryoshka is based on Gobblet Gobblers, designed by Thierry Denoual and published by Blue Orange Games. It is an unofficial fan version, not made or endorsed by them, with its own pictures and wording.
 

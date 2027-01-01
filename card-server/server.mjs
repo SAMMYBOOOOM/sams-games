@@ -1,12 +1,13 @@
-// WebSocket front door for the card rooms and board games. Caddy passes /cards/ws, /boards/ws and /poker/ws to this.
+// WebSocket front door for the card rooms and board games. Caddy passes /cards/ws, /boards/ws, /poker/ws and /arcade/ws to this.
 //   PORT           default 8090, on this machine only
 //   STATE_FILE     where rooms are saved, so a restart does not end a game
-//   BOARDS_FILE    the same for the board games, and POKER_FILE for Big 2 and Dou Dizhu
+//   BOARDS_FILE    the same for the board games, POKER_FILE for the poker games and ARCADE_FILE for the arcade
 //   DATA_DIR       where finished games and the daily puzzles are kept (archive.mjs)
 //   ALLOW_ORIGIN   the sites allowed to connect, with commas between, for example https://sams-games.duckdns.org
 import http from "node:http";
 import { pathToFileURL } from "node:url";
 import { WebSocketServer } from "ws";
+import { ArcadeRooms } from "./arcade.mjs";
 import { Archive, api } from "./archive.mjs";
 import { BoardRooms } from "./boards.mjs";
 import { RuleError } from "./game.mjs";
@@ -14,6 +15,7 @@ import { PokerRooms } from "./poker.mjs";
 import { Rooms } from "./rooms.mjs";
 
 const LIMITS = { connections: 500, perAddress: 20, burst: 30, perSecond: 5, joinsPerMinute: 30 };
+const QUICK = { burst: 80, perSecond: 15 }; // for the arcade, where people act several times a second
 
 // "places" is the rooms for each path. The limits are shared between them.
 export function attach(server, places, { origin = null, limits = {} } = {}) {
@@ -25,7 +27,7 @@ export function attach(server, places, { origin = null, limits = {} } = {}) {
 
   server.on("upgrade", (req, socket, head) => {
     const refuse = (status) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
-    const path = new URL(req.url, "http://x").pathname, rooms = Object.hasOwn(places, path) && places[path];
+    const path = new URL(req.url, "http://x").pathname, rooms = Object.hasOwn(places, path) && places[path], pace = rooms instanceof ArcadeRooms ? { ...max, ...QUICK, ...limits } : max;
     if (!rooms) return refuse("404 Not Found");
     if (origin && !origin.split(",").includes(req.headers.origin)) return refuse("403 Forbidden");
     // Caddy is the only thing that can reach this port, and it sets this header itself.
@@ -36,7 +38,7 @@ export function attach(server, places, { origin = null, limits = {} } = {}) {
     wss.handleUpgrade(req, socket, head, (ws) => {
       usage.open++;
       const conn = {
-        ws, alive: true, room: null, seat: null, budget: max.burst, at: Date.now(),
+        ws, alive: true, room: null, seat: null, budget: pace.burst, at: Date.now(),
         send: (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); },
         replaced: () => { conn.room = conn.seat = null; conn.send({ t: "bye", why: "elsewhere" }); ws.close(); },
       };
@@ -46,7 +48,7 @@ export function attach(server, places, { origin = null, limits = {} } = {}) {
       ws.on("close", () => { conns.delete(conn); usage.open--; rooms.disconnect(conn); });
       ws.on("message", (data) => {
         const now = Date.now();
-        conn.budget = Math.min(max.burst, conn.budget + ((now - conn.at) / 1000) * max.perSecond) - 1;
+        conn.budget = Math.min(pace.burst, conn.budget + ((now - conn.at) / 1000) * pace.perSecond) - 1;
         conn.at = now;
         if (conn.budget < 0) return ws.close(1008, "too many messages");
         try {
@@ -80,15 +82,16 @@ export function attach(server, places, { origin = null, limits = {} } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cards = new Rooms({ file: process.env.STATE_FILE ?? null }), archive = process.env.DATA_DIR ? new Archive(process.env.DATA_DIR) : null, boards = new BoardRooms({ file: process.env.BOARDS_FILE ?? null, archive });
-  const poker = new PokerRooms({ file: process.env.POKER_FILE ?? null });
+  const poker = new PokerRooms({ file: process.env.POKER_FILE ?? null }), arcade = new ArcadeRooms({ file: process.env.ARCADE_FILE ?? null });
   const answer = archive ? api(archive) : () => false;
   const server = http.createServer((req, res) => answer(req, res) || res.writeHead(req.url === "/cards/health" ? 200 : 404).end(req.url === "/cards/health" ? "ok" : ""));
-  const front = attach(server, { "/cards/ws": cards, "/boards/ws": boards, "/poker/ws": poker }, { origin: process.env.ALLOW_ORIGIN ?? null });
+  const front = attach(server, { "/cards/ws": cards, "/boards/ws": boards, "/poker/ws": poker, "/arcade/ws": arcade }, { origin: process.env.ALLOW_ORIGIN ?? null });
   server.listen(Number(process.env.PORT ?? 8090), "127.0.0.1", () => console.log("Card rooms ready"));
   for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => {
     cards.save();
     boards.save();
     poker.save();
+    arcade.save();
     front.close();
     server.close();
     process.exit(0);

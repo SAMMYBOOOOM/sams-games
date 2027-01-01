@@ -1,0 +1,45 @@
+# Making the next change
+
+What would have saved time so far. Testing has its own page: [testing.md](testing.md).
+
+## Order of work
+
+1. **Agree on the plan first** for anything big: the name, the look, PC or phone first, and which ways to play. For Rowdy Blocks these answers changed a lot of the work.
+2. **Rules before pictures.** Write `rules.js` with no page code in it, so the page, the computer players and the server all use the same file. Test it with `npm test`, which is quick.
+3. **Let computers play each other** before drawing anything, if the game has powers or different sides. It shows unfair parts early, when they are cheap to change.
+4. **Then the page**, with all three languages from the start.
+5. **Look at screenshots** at these sizes: PC 1366×768, and phones 393×760, 360×640 and sideways 800×360. Tests passed while the sideways board was far too small to play on.
+6. **Finish every change, then run all the tests once.** Each late fix means another full run.
+7. Put it live, test the live site, check the files for secrets, and push.
+
+## Adding a game
+
+A board game goes in an existing folder: see [board-games.md](board-games.md). A new folder, like the arcade, also needs these:
+
+| Where | What |
+| --- | --- |
+| `site/<folder>/index.html` | Its page, with the open lobby |
+| `site/index.html` | A folder on the homepage, with pictures |
+| `site/assets/words.js` | Chinese and Japanese for both of those |
+| `card-server/<folder>.mjs` | Online rooms, built on `rooms.mjs` |
+| `card-server/server.mjs` | Its `/…/ws` address, its file for saved rooms, and saving on exit |
+| `deploy/Caddyfile` | Passing that address to the room server |
+| `deploy/cards.service` | Where the rooms are saved |
+| `scripts/deploy.sh` | Copying its `rules.js` and `computer.js` to the server. Without this it works on the PC but not live |
+| `tests/check-languages.mjs`, `tests/check-sounds.mjs` | Its pages, and the new number of sounds |
+| `tests/check-tabs.mjs` | If it has tabs to related games |
+| `card-server/test/text.test.mjs` | That every name and text exists in all three languages |
+| `README.md` and `docs/` | The list of games, the test command, a credit if it is a fan version, and a page of its own |
+
+For a fast game online, copy how Rowdy Blocks does it: [arcade.md](arcade.md) explains it in five steps. Turn-based games don't need it.
+
+## Worth improving
+
+Most useful first. None of these has been started.
+
+1. **Copies of the private files.** Git ignores the server key, `notes.txt` and `HANDOFF.md`, so losing the PC could lose them. Keep a copy somewhere private.
+2. **Fixed cards for tests.** Last Card and other card games are shuffled differently each time, so a test sometimes waits minutes for a card or the end of a round. If a test could choose the shuffle, it would be quicker and always the same.
+3. **One command for all the tests.** [testing.md](testing.md) has lines to copy. A script could also run only what a change affects.
+4. **Unit tests on GitHub after each push.** They need no browser and no server.
+5. **Shared menus and waiting rooms.** The connection (`client.js`) and the open lobby (`lobby.js`) are shared, but `cards.js`, `shell.js`, `table.js` and `rowdy.js` each have their own menus and waiting room. Compare them before writing a fifth.
+6. **Japanese checked by a native speaker.** Nobody has done this yet.

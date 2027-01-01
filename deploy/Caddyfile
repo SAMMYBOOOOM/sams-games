@@ -6,10 +6,11 @@ sams-games.duckdns.org {
 	@old path /play/* /doc/* /LICENCE.txt
 	redir @old /puzzles{uri} permanent
 
-	# The room server for the card game and the board games.
+	# The room server for every online game.
 	reverse_proxy /cards/ws 127.0.0.1:8090
 	reverse_proxy /boards/ws 127.0.0.1:8090
 	reverse_proxy /poker/ws 127.0.0.1:8090
+	reverse_proxy /arcade/ws 127.0.0.1:8090
 	reverse_proxy /boards/api/* 127.0.0.1:8090
 
 	# Browsers check for a newer copy each time, so updates show up at once.

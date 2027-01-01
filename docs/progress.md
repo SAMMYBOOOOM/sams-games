@@ -15,6 +15,7 @@ As of 1 January 2027. This is the overview; each part has its own page in this f
 | Card room | Online bluffing games for 2 to 6: a classic one with four themes, and Letters from the Deep | [card-game.md](card-game.md) |
 | Board games | Chess, xiangqi, shogi, banqi, and three kinds of Tic-Tac-Toe (Endless, Ultimate, Matryoshka), and Sea Battle (a fan version of Battleship) with Salvo and Ship Powers, with clocks, undo and hints | [board-games.md](board-games.md) |
 | Poker games | Big 2, Dou Dizhu, Safecrackers, and Last Card (a fan version of UNO) | [poker-games.md](poker-games.md) |
+| Arcade | Rowdy Blocks, a real-time fan game based on Tetris, with 26 powers and 11 events: alone, against computers or eight bosses, two on one keyboard, or 2 to 6 online | [arcade.md](arcade.md) |
 | Daily puzzles | The server searches for new checkmate problems each night, in 1 to 4 moves, giving people a reason to come back | [nightly.md](nightly.md) |
 | Game review | After an online game, the server finds each player's biggest mistakes overnight | [nightly.md](nightly.md) |
 | Open lobby | Hosts can make a room public, so anyone can join without a code | [open-lobby.md](open-lobby.md) |
@@ -39,8 +40,13 @@ Oracle can reclaim a free server that sits idle. For ours, idle means under 20% 
 
 ## Lessons
 
+How to go about the next change, and what is worth improving, is in [developing.md](developing.md).
+
 - **Look behind a failing test.** One that seemed to be about tabs showed that a lost connection left players on "Connecting…" with no time limit. Steps and known causes are in [testing.md](testing.md).
 - **Grids:** rows of `1fr` grow with what is in them. For equal squares use `minmax(0, 1fr)`.
 - **Hidden information:** the server must leave out what a player may not know, not only the page. Test what is sent, as the Sea Battle tests do.
 - **Names that clash:** the room server once sent a turn `limit` that replaced Safecrackers' own alarm `limit`, and online games drew 30,000 alarms. A test now checks every poker game for this.
+- **Held keys:** count the time from the press itself. A stall just before a key press was once counted as holding it, and the piece flew to the wall.
+- **Fairness can be measured.** Thousands of rounds between computers showed one power winning 88% of the time, which nobody would have guessed from its description.
+- **Look at the screen, not only the test results.** Every phone test passed while the sideways board was too small to play on.
 - **Browser tests** are heavy. Run at most two at once, and the unit tests on their own.

@@ -2,7 +2,7 @@
 //   node tests/check-languages.mjs [https://sams-games.duckdns.org | folder]
 // Opens every puzzle in Chinese and Japanese and reads the page, menus, settings, game types and
 // touch controls. Also checks that the choice is shared by every page. ONLY=net,mines limits the
-// games, and ONLY=site checks just the other pages.
+// games, ONLY=site checks just the other pages, and ONLY=arcade just the arcade.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { serve } from "../scripts/serve.mjs";
@@ -15,7 +15,7 @@ setTimeout(() => { console.log("FAIL  gave up after 80 seconds"); process.exit(1
 const list = readFileSync(join(import.meta.dirname, "../site/puzzles/index.html"), "utf8");
 const games = [...list.matchAll(/href="play\/(\w+)\.html"/g)].map((m) => m[1]).filter((g) => !process.env.ONLY || process.env.ONLY.split(",").includes(g));
 // Names, and letters that mean the same in every language.
-const FINE = /Sam's Games|UNO|Battleship|Hasbro|Merle Robbins|Mattel|The Gang|John Cooper|Kory Heath|Kosmos|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
+const FINE = /Sam's Games|The Tetris Company|Tetris|Alexey Pajitnov|\bCPU\b|UNO|Battleship|Hasbro|Merle Robbins|Mattel|The Gang|John Cooper|Kory Heath|Kosmos|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
 const LEFT = `(() => { const out = new Set(), fine = ${FINE};
   const add = (t) => { if (/[A-Za-z]{2,}/.test(t.replace(fine, ""))) out.add(t.trim().replace(/\\s+/g, " ").slice(0, 90)); };
   const walk = document.createTreeWalker(document.body, 4);
@@ -86,13 +86,45 @@ async function checkGame(game) {
   return [...errors, ...found].join(" | ");
 }
 
-const queue = [...games], began = Date.now();
+// The arcade: every menu with everything opened, a game, and its result. A visitor of its own, so it can go beside the puzzles.
+async function arcade() {
+  const errors = [], v = await open("/arcade/", errors, true);
+  for (const [l, name] of [["zh", "亂鬥方塊"], ["ja", "ブロック乱闘"]]) {
+    const left = new Set(), look = async (where) => { for (const t of await v.run(LEFT)) left.add(`${where}: ${t}`); };
+    await v.go("/arcade/");
+    await v.run(choose(l));
+    report((await v.run("document.body.innerText")).includes(name) && !(await v.run(LEFT)).length, `Arcade in ${l}`, (await v.run(LEFT)).join(" | "));
+    await shoot(v, "arcade-" + l);
+    await v.go("/arcade/rowdy/");
+    for (const tab of ["computer", "solo", "ladder", "same", "online"]) {
+      await v.run(`document.querySelector("[data-tab=${tab}]").click(); document.querySelector(".changekit")?.click(); document.querySelectorAll("details").forEach((d) => { d.open = true; }); document.querySelectorAll("kbd").forEach((k) => k.remove()); 0`); // the names of keys stay as they are
+      await look(tab);
+      await shoot(v, `rowdy-${tab}-${l}`);
+    }
+    await v.run(`document.querySelector("[data-tab=computer]").click(); document.getElementById("start").click(); Rowdy.game.M.starts = 0; 0`);
+    const played = await v.waitFor(`Rowdy.game.M.phase === "play"`, 8000);
+    await v.run(`Rowdy.game.M.event = { k: "gold", at: performance.now() + 9000, to: performance.now() + 19000, on: false }; 0`);
+    const event = await v.waitFor(`!!document.querySelector(".event strong")`, 5000);
+    await look("a game");
+    await v.run(`{ const P = Rowdy.game.M.players[1]; P.alive = false; P.outAt = 1; } 0`);
+    const result = await v.waitFor(`!!document.querySelector(".veil h2")`, 5000);
+    await look("the result");
+    report(played && event && result && (await v.run("document.title")).includes(name) && !left.size, `rowdy in ${l}`, [...left].join(" | "));
+  }
+  report(!errors.length, "No script errors in the arcade", errors.join(" | "));
+  await v.close();
+}
+
+const queue = [...games], began = Date.now(), part = (name) => !process.env.ONLY || process.env.ONLY.split(",").includes(name);
+const besides = part("arcade") ? arcade().catch((e) => report(false, "Arcade", e.message)) : null;
 await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 6) }, async () => {
   for (let g; (g = queue.shift()); ) { const bad = await checkGame(g).catch((e) => e.message); report(!bad, g, bad + (process.env.TIMES ? ` ${((Date.now() - began) / 1000).toFixed(0)}s` : "")); }
 }));
 
+await besides;
+
 // One visitor, all pages: choose once and every page follows, including after a reload.
-if (!process.env.ONLY || process.env.ONLY.split(",").includes("site")) {
+if (part("site")) {
 const errors = [], v = await open("/", errors, true);
 for (const [l, home, room, puzzle, tag] of [["zh", "紙牌室", "紙牌室", "踩地雷", "zh-Hant"], ["ja", "カードルーム", "カードルーム", "マインスイーパ", "ja"]]) {
   await v.go("/");

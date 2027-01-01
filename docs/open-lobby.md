@@ -2,7 +2,7 @@
 
 Rooms are private until the host ticks "Show this room in the open lobby". Then anyone can join from a list, without a code.
 
-- **Where:** the card room lists card games, each board game's page lists rooms for that game, and `/boards/` lists rooms for all the board games. `/poker/` and each game in it list the rooms for all the poker games.
+- **Where:** the card room lists card games, each board game's page lists rooms for that game, and `/boards/` lists rooms for all the board games. `/poker/` and each game in it list the rooms for all the poker games. `/arcade/` and Rowdy Blocks list its rooms.
 - **What is shown:** the host's name, the game, and how many players there are. Never a private room.
 - **When:** only while the room can be joined. It leaves the list when it is full, has started, or the host's phone is asleep or offline, and comes back when that changes.
 - The switch stays as the host left it, so after a card match the room is listed again once it is back in the lobby.

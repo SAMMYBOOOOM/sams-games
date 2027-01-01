@@ -44,6 +44,15 @@ Play Sea Battle and its variations on one phone, against the computer and online
     node tests/check-sea.mjs
     node tests/check-sea.mjs https://sams-games.duckdns.org
 
+Play Rowdy Blocks with the keyboard, with the keys on a phone's screen, two on one keyboard, and online. `ONLY=menus`, `keys`, `phone`, `modes` or `online` runs a part. They don't need each other, so they can run side by side:
+
+    node tests/check-arcade.mjs
+    node tests/check-arcade.mjs https://sams-games.duckdns.org
+
+After changing a power in Rowdy Blocks, see how often each one wins. It plays for as many seconds as you say:
+
+    node scripts/balance-rowdy.mjs medium 60
+
 Check that switching between tabs never shows an empty page. Run it on its own, as a busy browser may skip loading pages ahead:
 
     node tests/check-tabs.mjs
@@ -57,6 +66,22 @@ Check the sounds: that each one makes a noise, that the games play the right one
 Check that no English is left on any page, menu or settings box in the other languages:
 
     node tests/check-languages.mjs
+
+`ONLY=site` checks only the pages outside the puzzles and the arcade, and `ONLY=arcade` only the arcade.
+
+## Everything at once
+
+Two lanes side by side, then the two that must run alone. In Git Bash, from this folder. Leave `SITE` empty to test this folder instead of the live site. It shows each suite's exit code, so one that was cut off doesn't look like a pass:
+
+    SITE=https://sams-games.duckdns.org; OUT=$(mktemp -d)
+    run() { local n=$1; shift; "$@" > "$OUT/$n.txt" 2>&1; echo "$n: exit $?, $(grep -c ^PASS "$OUT/$n.txt") passed"; }
+    part() { run "$1-$2" env ONLY=$2 node tests/check-$1.mjs $SITE; }
+    (for p in menus phone online; do part arcade $p; done; for p in computer online safe last; do part poker $p; done; run cards node tests/check-cards.mjs $SITE) &
+    (for p in keys modes; do part arcade $p; done; for p in endless new chess more extras; do part boards $p; done; run sea node tests/check-sea.mjs $SITE
+     for p in arcade site; do run languages-$p env ONLY=$p node tests/check-languages.mjs ${SITE:-site}; done) &
+    wait; run sounds node tests/check-sounds.mjs $SITE; run tabs node tests/check-tabs.mjs $SITE; grep ^FAIL "$OUT"/*.txt
+
+For the live site, also run `check-live.mjs`, with and without `--touch`, and `check-languages.mjs` without `ONLY`.
 
 ## Options
 
@@ -82,6 +107,10 @@ Known causes:
 | "The page did not load" or "could not join", live only | A lost connection. On 1 January 2027, 1 of 150 and 4 of 75 game connections from our PC never opened, while all 300 made on the server did. `client.js` now tries again after 4 seconds |
 | Two "Manual" lines fail in `check-languages.mjs site` | Expected: the manual is only in the built site |
 | A sound measures as silent, noted in the output | **Not explained.** It happened a few times, mostly on a busy PC, and couldn't be repeated on purpose. The test tries once more |
+| No frames for up to 2 seconds at the start of Rowdy Blocks | The browser's graphics are starting. Players have the countdown then. `soon()` in `check-arcade.mjs` waits for it |
+| "With a finger, a wild asks for a colour" failed in `check-poker.mjs` | No wild came up in 100 seconds, in 2 of 3 games measured on the live site. It now deals again until the first hand has one: 35 of 35 games finished |
+| `check-poker.mjs` gives up after 150 seconds with `ONLY=last` | **Probably** a long online round. Three took 10, 36 and 68 seconds, and a few go over 100 |
+| `reading 'state'` in `check-boards.mjs` with `ONLY=more` | **Probably** a busy PC: making the puzzles has a time limit, and a game was left with none. It happened once beside another suite, and passed alone and live |
 | A tab isn't loaded ahead | The browser may skip it when busy, and always does while a test tool is attached (`away()` in `browser.mjs` lets go) |
 
 ## Writing a test that doesn't fail by chance
@@ -90,6 +119,7 @@ Most of the false failures on 1 January came from these:
 
 - **Wait for the result, not for a time.** Use `waitFor`, with longer than the slowest normal case, such as one connection retry.
 - **Measure before choosing a limit.** A simulation showed that a quarter of quick Last Card rounds take over 100 seconds with effects on. Use short rules for a test that must finish a round.
-- **Things move between looking and tapping.** A computer player can take the chip you aimed at. Look again and retry a few times.
+- **Things move between looking and tapping.** A computer player can take the chip you aimed at, and new cards drop in from above. Wait until it is still, look again, and retry a few times.
+- **Don't wait for luck.** If a test needs a certain card, deal again until it is there.
 - **Work with a time limit finds less on a busy PC,** such as making puzzles. Give it plenty: it stops as soon as it has enough.
 - **Look at screenshots too.** Every Sea Battle test passed while rows with marks were taller than empty ones.

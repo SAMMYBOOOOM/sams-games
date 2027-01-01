@@ -49,14 +49,14 @@ async function noises() {
     if (!(loud > 0.05)) quiet.push(`${n} ${loud}`);
     await sleep(n === "sink" ? 1900 : 900);
   }
-  expect(names.length === 21 && !quiet.length, `all ${names.length} sounds make a noise ${quiet}`);
+  expect(names.length === 43 && !quiet.length, `all ${names.length} sounds make a noise ${quiet}`);
 }
 async function oneSwitch() {
   const p = await person("Switch", "/", `document.getElementById("sound")`);
   const label = () => p.run(`document.getElementById("sound").getAttribute("aria-label")`), wide = () => p.run("document.documentElement.scrollWidth - innerWidth");
   expect((await label()) === "Turn sound off", "sound is on at first");
   await p.press("sound");
-  for (const path of ["/cards/", "/boards/", "/boards/endless/", "/boards/daily/", "/poker/", "/poker/lastcard/"]) {
+  for (const path of ["/cards/", "/boards/", "/boards/endless/", "/boards/daily/", "/poker/", "/poker/lastcard/", "/arcade/", "/arcade/rowdy/"]) {
     await p.go(path, `document.getElementById("sound")`);
     const fits = (await wide()) <= 0 && (await p.run(`[...document.querySelectorAll(".bar-buttons > *")].every((b) => b.getBoundingClientRect().right <= innerWidth)`));
     if ((await label()) !== "Turn sound on" || !fits) expect(false, `${path}: the switch is off here too, and fits`);

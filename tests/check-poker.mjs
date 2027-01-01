@@ -186,10 +186,16 @@ const lastAlone = (set, lang, size, rounds) => async () => {
 async function lastTouch() {
   const p = await person("Last touch", "en", "/poker/lastcard/"), tap = async (sel) => { const r = await p.run(`(() => { const r = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return r && { x: r.x + Math.min(10, r.width / 2), y: r.y + r.height / 2 }; })()`); if (!r) return; /* redrawn meanwhile: the loop tries again */ await p.s("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [r] }); await p.s("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(150); };
   await p.press("begin");
+  // About half of all first hands have no wild, and then one may not come for minutes: deal again until there is one.
+  for (let i = 0; i < 30; i++) {
+    await p.waitFor(`document.querySelectorAll(".mine .card").length >= 5`, 5000);
+    if ((await p.cards()).some((c) => c % 100 >= 80)) break;
+    await p.press("leave"); await p.waitFor(`!!${at("begin")}`, 5000); await p.press("begin");
+  }
   let asked = false, played = false;
   for (const end = Date.now() + 100000; Date.now() < end && !(asked && played); await sleep(100)) {
     if (await p.run(over)) { await p.press("next"); continue; }
-    const wild = await p.run(`[...document.querySelectorAll(".mine .can")].find((c) => +c.dataset.card % 100 >= 80)?.dataset.card`);
+    const wild = await p.run(`[...document.querySelectorAll(".mine .can")].find((c) => +c.dataset.card % 100 >= 80 && !c.getAnimations().length)?.dataset.card`); // not while it still drops in
     if (!wild || !(await p.run(`!!document.querySelector("#draw:not(:disabled), #keep")`))) { await p.run(lastTurn.replace('.mine .can"', '.mine .can:not([aria-label^=wild])"')); continue; }
     const before = (await p.cards()).length;
     await tap(`[data-card="${wild}"]`);
