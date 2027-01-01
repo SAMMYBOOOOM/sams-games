@@ -2,22 +2,32 @@
 // Tap a face-down piece to turn it over, or tap your own and then where it should go.
 import { h } from "/assets/client.js";
 import { pieceButton, lettersOn, think, warm } from "../chess.js";
+import { movesGuide } from "../moves.js";
 import { runGame } from "../shell.js";
 import { back, lines, piece } from "./art.js";
 import * as rules from "./rules.js";
 import { TEXT } from "./text.js";
 
-const { HIDDEN, K, SPOTS, movesFrom, sideOf, sideOfPlayer, sideToMove, typeOf } = rules;
+const { A, C, E, H, HIDDEN, K, P, R, SPOTS, beats, movesFrom, sideOf, sideOfPlayer, sideToMove, typeOf } = rules;
 const quiet = matchMedia("(prefers-reduced-motion: reduce)");
 let board, cells, taken, shown, count, resign, style, picked = null; // picked: { from, at, moves }
 const draw = (p) => (p === HIDDEN ? back : piece(typeOf(p), sideOf(p), { letters: lettersOn() }));
 const name = (ui, p) => (p === HIDDEN ? ui.T("hidden") : `${ui.T("side" + sideOf(p))}, ${ui.T("name" + typeOf(p))}`);
 
+// Pictures for "How to play". The cannon is the only one that takes by jumping.
+function guide({ T }) {
+  const letters = lettersOn(), ranks = [K, A, E, R, H, C, P], show = (t, side) => piece(t, side, { letters });
+  return movesGuide(T("pieces"), T("moveOne"), [{ icon: back, name: T("hidden"), text: T("howFlip"), picture: " " }, ...ranks.map((t) => ({
+    icon: show(t, 0), name: T("name" + t), text: T("how" + t), picture: t === C ? undefined : " ",
+    ways: { style: "wood", rows: [".....", "..o..", ".o.#x", "..o..", "....."] }, takes: t === C ? undefined : ranks.filter((u) => beats(t, u)).map((u) => show(u, 1)),
+  }))]);
+}
 runGame({
   id: "banqi", TEXT, levels: ["easy", "medium", "hard"], kind: "chess", pause: 500,
   // The computer player isn't given what is face down.
   rules: { ...rules, choose: (s, level) => think("banqi", { ...s, secret: null }, level) },
   warm: () => warm("banqi"),
+  guide,
   badge: (p, g) => { const side = g ? sideOfPlayer(g, p) : null; return side === null ? back : draw(K + side * rules.SIDE); },
   build(ui) {
     shown = Array(SPOTS).fill("");
@@ -60,7 +70,7 @@ runGame({
     const gone = [...g.taken].sort((a, b) => a - b);
     taken.innerHTML = [0, 1].map((side) => `<div>${gone.filter((p) => sideOf(p) === side).map(draw).join("")}</div>`).join("");
     taken.setAttribute("aria-label", `${T("taken")}: ${gone.map((p) => name(ui, p)).join("; ") || T("none")}`);
-    style.replaceChildren(pieceButton(() => ui.hint("")));
+    style.replaceChildren(pieceButton(() => { ui.hint(""); ui.restyle(); }));
     resign.disabled = !mine;
     board.classList.toggle("over", g.winner !== null);
     if (!moved) return;

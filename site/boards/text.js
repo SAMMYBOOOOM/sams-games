@@ -55,4 +55,6 @@ export const TITLES = {
   shogi: { en: "Shogi (Japanese Chess)", zh: "日本將棋", ja: "将棋" },
   ultimate: { en: "Ultimate Tic-Tac-Toe", zh: "終極井字棋", ja: "アルティメット三目並べ" },
 };
+// Games that share one place in the list. Each one's menu leads to the other.
+export const FAMILIES = [["xiangqi", "banqi"]];
 export const withCommon = (id, own) => Object.fromEntries(Object.keys(COMMON).map((l) => [l, { title: TITLES[id][l], ...COMMON[l], ...own[l] }]));

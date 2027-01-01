@@ -2,6 +2,7 @@
 //   node tests/check-boards.mjs [https://sams-games.duckdns.org] [--shots=FOLDER]
 // ONLY=endless, ONLY=new or ONLY=chess runs part of it: Endless Tic-Tac-Toe, the next two games and the
 // open lobby, or xiangqi and shogi. ONLY=more is chess, banqi, the daily puzzles and the game reviews.
+// ONLY=extras is clocks, undo, hints, draw offers and the pictures in "How to play".
 // Without an address it starts its own copy of the site and the room server.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -360,9 +361,11 @@ async function chessComputers() {
     await p.shoot(`${id}-${level}-ja`);
   }));
 }
+const pickTime = (p, key) => p.run(`(() => { const t = ${at("time")}; t.value = "${key}"; t.dispatchEvent(new Event("change")); })()`);
 async function chessOnline() {
   const a = await chessPerson("Kim", "en", "shogi");
-  await a.run(`${at("name")}.value = "Kim"; ${at("timed")}.checked = true`);
+  await a.run(`${at("name")}.value = "Kim"`);
+  await pickTime(a, "move");
   await a.press("create");
   await a.waitFor(`!!${at("roomcode")}`, 8000);
   const b = await person("Lee", "zh", "/boards/shogi/#" + (await a.run(`${at("roomcode")}.textContent`)));
@@ -404,11 +407,94 @@ async function western() {
   expect((await labelOf(p, square("f1"))).includes("Queen") && (await p.run(small)) === "Check!", "Chess: it becomes a queen, with check");
   const q = await person("Easy", "zh", "/boards/chess/");
   await q.press("hard");
-  for (let i = 0; i < 4; i++) { await q.waitFor(chessTurn, 9000); await q.run(FREE_CHESS); }
-  expect(await q.waitFor(chessTurn, 9000), "Chess: the hard computer plays");
+  for (let i = 0; i < 4; i++) { await q.waitFor(`${chessTurn} || ${done}`, 9000); await q.run(FREE_CHESS); } // it may win within these few moves
+  expect(await q.waitFor(`${chessTurn} || ${done}`, 9000), "Chess: the hard computer plays");
   await q.shoot("c3-computer-zh");
 }
 const FREE_BANQI = `(() => { const pick = (l) => l[Math.floor(Math.random() * l.length)]; for (let i = 0; i < 40; i++) { pick([...document.querySelectorAll("${CHESS} > button[aria-disabled=false]")])?.click(); const can = pick([...document.querySelectorAll(".can")]); if (can) return can.click(); if (!${chessTurn} || document.querySelector(".status").textContent !== window.was) return; } })()`;
+// Chess clocks, taking back, hints, draw offers, and the rook's own movement in castling.
+const times = (p) => p.run(`[...document.querySelectorAll(".time")].map((e) => e.textContent).join(" ")`);
+async function clocks() {
+  const p = await person("Blitz", "en", "/boards/chess/");
+  await pickTime(p, "180+2");
+  await p.press("local");
+  expect((await times(p)) === "3:00 3:00", "Chess clock: both start with 3 minutes");
+  for (const m of ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5"]) await moveTo(p, m);
+  await sleep(1300);
+  const [white, black] = (await times(p)).split(" ");
+  expect(/^3:0[1-4]$/.test(white) && /^3:0[4-6]$/.test(black), `Chess clock: it runs for the player to move, and adds 2 seconds a move (${white}, ${black})`);
+  const movers = await p.run(`[${square("e1")}, ${square("g1")}].forEach((n) => document.querySelectorAll("${CHESS} > button")[n].click()); [${square("f1")}, ${square("g1")}].map((n) => document.querySelectorAll("${CHESS} > button")[n].firstChild.getAnimations().length).join()`);
+  expect(movers === "1,1", "Chess: king and rook both slide when castling");
+  expect(await p.run(`${at("undo")}.getBoundingClientRect().bottom <= innerHeight`), "Chess: undo and hint are on the screen without scrolling, with clocks");
+  await p.press("undo");
+  expect((await labelOf(p, square("e1"))).includes("King") && (await labelOf(p, square("h1"))).includes("Rook") && (await labelOf(p, square("f1"))).includes("empty"), "Chess: undo takes back castling, rook and all");
+  await p.press("hint");
+  expect((await p.waitFor(`document.querySelectorAll(".marks path").length === 1`, 6000)) && (await p.run(small)).includes("good move"), "Chess: a hint draws an arrow");
+  await p.shoot("k1-clock-hint");
+  // A time of your own, run out on purpose.
+  const q = await person("Own", "zh", "/boards/chess/");
+  await q.run(`localStorage.setItem("chess.time", "custom"); localStorage.setItem("chess.minutes", "0.5"); localStorage.setItem("chess.added", "0"); location.reload()`);
+  await sleep(500);
+  await q.waitFor(at("custom"), 5000);
+  expect(await q.run(`!${at("custom")}.hidden && ${at("minutes")}.value === "0.5"`), "Chess clock: a custom time is remembered");
+  await q.press("local");
+  await moveTo(q, "e2e4");
+  await q.run(`{ const now = Date.now; Date.now = () => now() + 31000; }`);
+  expect((await q.waitFor(done, 3000)) && (await q.run(small)).includes("時間到") && (await q.score()) === "1-0", "Chess clock: running out loses the game");
+  // Against the computer, undo goes back to your own turn.
+  const r = await person("Back", "en", "/boards/xiangqi/");
+  await r.press("easy");
+  await r.run(`${spotAt(7, 7)}.click(); ${spotAt(7, 4)}.click()`);
+  await r.waitFor(`document.querySelector(".status").textContent === "Your turn"`, 8000);
+  await r.press("undo");
+  expect((await r.run(`${spotAt(7, 7)}.getAttribute("aria-label")`)).includes("Cannon") && (await r.run(chessTurn)) && (await r.run(`${at("undo")}.hidden`)), "Xiangqi: undo against the computer takes back both moves");
+}
+async function agreements() {
+  const a = await person("Ada", "en", "/boards/chess/");
+  await pickTime(a, "300+3");
+  await a.run(`${at("name")}.value = "Ada"`);
+  await a.press("create");
+  await a.waitFor(`!!${at("roomcode")}`, 8000);
+  const b = await person("Bo", "ja", "/boards/chess/#" + (await a.run(`${at("roomcode")}.textContent`)));
+  await b.run(`${at("name")}.value = "Bo"; document.querySelector("#joinform button").click()`);
+  for (const p of [a, b]) await p.waitFor(`!!document.querySelector("${CHESS}")`, 8000);
+  const [white, black] = (await a.run(chessTurn)) ? [a, b] : [b, a], shown = (id) => `${at(id)} && !${at(id)}.hidden`;
+  expect((await times(a)) === "5:00 5:00", "Online: the room has the clock that was chosen");
+  await moveTo(white, "e2e4");
+  await black.waitFor(chessTurn, 4000);
+  await sleep(1300);
+  expect(/4:5[789]/.test(await times(white)) && /4:5[789]/.test(await times(black)), "Online: both see the clock run " + (await times(white)));
+  await white.press("askundo");
+  expect(await black.waitFor(shown("yes"), 4000), "Online: the other player is asked before a move is taken back");
+  await black.shoot("k2-asked");
+  await black.press("yes");
+  expect(await white.waitFor(`${chessTurn} && ${cellAt(square("e2"))}.querySelector(".piece")`, 4000), "Online: the move is taken back");
+  await moveTo(white, "d2d4");
+  await black.waitFor(chessTurn, 4000);
+  await black.press("askdraw");
+  await white.waitFor(shown("no"), 4000);
+  await white.press("no");
+  expect(await black.waitFor(`document.querySelector(".say small").textContent && ${at("askdraw")}.hidden && ${at("yes")}.hidden`, 4000), "Online: a draw can be refused");
+  await moveTo(black, "d7d5", true);
+  await white.waitFor(chessTurn, 4000);
+  await white.press("askdraw");
+  await black.waitFor(shown("yes"), 4000);
+  await black.press("yes");
+  for (const p of [a, b]) await p.waitFor(done, 4000);
+  expect((await a.score()) === "0-0" && (await a.run(small)).includes("agreed"), "Online: a draw can be agreed");
+  for (const p of [a, b]) await p.press("leave");
+}
+// "How to play" has a picture for every piece, and banqi is reached from xiangqi.
+async function guides() {
+  const p = await person("Learner", "en", "/boards/", "document.querySelector('.tiles')");
+  expect(!(await p.run(`document.querySelector("a[href='/boards/banqi/']")`)) && (await p.run(`document.querySelector("a[href='/boards/xiangqi/']").textContent`)).includes("Banqi"), "Banqi is found inside xiangqi");
+  for (const [id, count] of [["chess", 9], ["shogi", 14], ["xiangqi", 8], ["banqi", 8]]) {
+    if (id === "banqi") await p.run(`document.querySelector(".family a[href='/boards/banqi/']").click()`); else await p.s("Page.navigate", { url: `${base}/boards/${id}/` });
+    await p.waitFor(`location.pathname === "/boards/${id}/" && !!${at("guide")}`, 8000);
+    await p.run(`${at("guide")}.open = true`);
+    expect((await p.run(`document.querySelectorAll(".way").length`)) === count && (await p.wide()) <= 0, `How to play: ${id} shows ${count} pictures, and fits a phone`);
+  }
+}
 async function banqi() {
   const p = await person("Flip", "zh", "/boards/banqi/");
   await p.press("local");
@@ -503,7 +589,7 @@ async function reviewed() {
   expect((await d.run(`document.querySelector(".notice").textContent`)).includes("找不到"), "Review: an unknown code says so");
 }
 
-const parts = { more: [western, banqi, daily, reviewed], chess: [xiangqi, shogi, chessComputers, chessOnline], endless: [oneDevice, computer, online, lateMessages], new: [matryoshka, ultimate, newComputers, openRooms, wrongPage] };
+const parts = { more: [western, banqi, daily, reviewed], extras: [clocks, agreements, guides], chess: [xiangqi, shogi, chessComputers, chessOnline], endless: [oneDevice, computer, online, lateMessages], new: [matryoshka, ultimate, newComputers, openRooms, wrongPage] };
 await Promise.all((parts[process.env.ONLY] ?? Object.values(parts).flat()).map((f) => f().catch((e) => { console.log("FAIL  " + e.message); problems.push(e.message); })));
 for (const p of problems) if (p.includes("rror")) console.log("FAIL  " + p);
 console.log(problems.length ? `\n${problems.length} problem(s)` : "\nPASS  board games");

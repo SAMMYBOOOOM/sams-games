@@ -1,6 +1,6 @@
 # The board games
 
-`/boards/` lists seven games: chess, banqi, xiangqi, shogi, Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Each can be played against the computer, by two people on one device, or online.
+`/boards/` has seven games: chess, xiangqi, banqi, shogi, Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Banqi has no tile of its own: it is a tab on the xiangqi page (`FAMILIES` in `text.js`). Each can be played against the computer, by two people on one device, or online.
 
 | File | What it does |
 | --- | --- |
@@ -11,6 +11,9 @@
 | `site/boards/GAME/GAME.js` | Draws that game's board and handles taps |
 | `site/boards/GAME/text.js`, `art.js` | That game's own wording and pictures |
 | `site/boards/chess.js`, `play-chess.js`, `chess-text.js` | What the chess, xiangqi and shogi pages share: moving pieces, captured pieces, wording. Each game's `board.js` describes it to them |
+| `site/boards/clock.js` | Chess clocks, for the page and the server |
+| `site/boards/moves.js` | The pictures of each piece in "How to play". Each game's `board.js` lists its pieces |
+| `site/boards/brush.js`, `fonts/` | The lettering on the pieces, with its licences |
 | `site/boards/GAME/computer.js` | For chess, xiangqi, shogi and banqi: how the computer judges a position |
 | `site/boards/daily/`, `review/`, `studies.js` | The daily puzzles and game reviews: see [nightly.md](nightly.md) |
 | `site/boards/search.js`, `thinker.js` | How they look ahead, and running that in the background |
@@ -54,7 +57,16 @@ Both have the full rules. `card-server/test/chess.test.mjs` counts the ways to p
 - **Pieces:** characters, or letters for people who can't read them. English starts with letters. The choice is remembered.
 - **Xiangqi, simplified:** the same position three times is a draw, and giving check for ever loses. Chasing a piece for ever, which tournaments forbid, is a draw here because its rules are long and differ between organisations. 60 moves each with no capture is a draw.
 - **Shogi:** the same position four times is a draw here. In official games it is replayed. 500 moves is a draw, and a king in the far rows can win by the 27-point rule.
-- **Clock:** 60 seconds a move, set by `moveTime` in each `rules.js`.
+- **Pictures:** `scripts/make-textures.py` draws the wood, metal and stone as WebP files. Run it again after changing it.
+
+## Time, undo, hints and draws
+
+These are for chess, xiangqi and shogi.
+
+- **Time:** none, 60 seconds a move, or a chess clock: bullet, blitz, rapid, classical, or your own minutes and added seconds. The choices are `PRESETS` in `clock.js`. It applies to the computer, one device and online, and starts after the first move. Running out loses, but in chess it is a draw if the other side has only a king. The computer thinks faster when its own clock is short.
+- **Undo:** against the computer it goes back to your last turn, and with two players one move. Online the other player has to agree, and the time used stays used. After a no, you can ask again once someone has moved.
+- **Hint:** the hard computer thinks for 1.2 seconds and draws an arrow. There are no hints online.
+- **Draw:** online, either player can offer one.
 
 **The computer** searches ahead: two moves on easy, three on medium, and on hard for 2 seconds (xiangqi) or 2.5 (shogi), which is often nine or ten in the opening on a PC and fewer on a phone. Easy and medium sometimes choose a slightly worse move. Change `LEVELS` in each `computer.js`. It is good enough for casual players, not for strong ones. It thinks in a web worker, so the page stays smooth. The server uses `computer.js` only for the nightly work.
 
@@ -74,9 +86,9 @@ The rules usually played in Taiwan, which differ from place to place. 50 moves i
 
 Two seats and a five-letter code. The game starts when the second player joins. If one leaves, the other keeps the room and someone new can join. A code typed on the wrong game's page opens the right one.
 
-The optional clock gives 15 seconds a move, 60 in chess, xiangqi and shogi, or 30 in banqi, starting after the first move of a round. Running out loses the round. The server sends its own time with each message, so a phone that has been asleep still shows the time really left.
+The optional clock gives 15 seconds a move, 30 in banqi, or the time chosen for chess, xiangqi and shogi, starting after the first move of a round. Running out loses the round. The server sends its own time with each message, so a phone that has been asleep still shows the time really left.
 
-`deploy.sh` copies every `rules.js` and `computer.js` to `/srv/site/` as well, because the room server imports them from there.
+`deploy.sh` copies every `rules.js` and `computer.js`, `search.js` and `clock.js` to `/srv/site/` as well, because the room server imports them from there.
 
 ## Adding another board game
 

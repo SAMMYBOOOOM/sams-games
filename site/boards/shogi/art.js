@@ -1,24 +1,27 @@
-// The shogi pieces and board. Pieces show one character, or a letter with marks for how they move:
-// a dot for one step, and a bar for any distance.
+// The shogi pieces and board. Pieces show their characters, or a letter with marks for how they move:
+// a dot for one step, and a bar for any distance. scripts/make-textures.py draws the stone and the metal.
+import { brush } from "../brush.js";
 import { K, N, SLIDES, STEPS, UP } from "./rules.js";
 
-const CHARACTERS = { 1: "歩", 2: "香", 3: "桂", 4: "銀", 5: "角", 6: "飛", 7: "金", 8: "玉", 9: "と", 10: "杏", 11: "圭", 12: "全", 13: "馬", 14: "龍" }, LETTERS = " PLNSBRGK";
-const FONT = `font-family="'Yu Mincho','Hiragino Mincho ProN','Noto Serif CJK JP','Noto Serif JP',serif" text-anchor="middle" font-weight="700"`;
-const AT = [[50, 17], [73, 27], [80, 57], [81, 86], [50, 88], [19, 86], [20, 57], [27, 27]];
-const marks = (type) => (type === N ? [[36, 20], [64, 20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join("")
-  : AT.map(([x, y], d) => (SLIDES[type] >> d & 1 ? `<rect x="${x - 3}" y="${y - 9}" width="6" height="18" rx="3" transform="rotate(${d * 45} ${x} ${y})"/>` : STEPS[type] >> d & 1 ? `<circle cx="${x}" cy="${y}" r="4.6"/>` : "")).join(""));
+const CHARACTERS = { 1: "歩兵", 2: "香車", 3: "桂馬", 4: "銀将", 5: "角行", 6: "飛車", 7: "金将", 8: "玉将", 9: "と", 10: "成香", 11: "成桂", 12: "成銀", 13: "龍馬", 14: "龍王" }, LETTERS = " PLNSBRGK";
+const FONT = `font-family="${brush("shogi")},'Yu Mincho','Hiragino Mincho ProN','Noto Serif CJK JP',serif" text-anchor="middle"`;
+const AT = [[50, 19], [68, 28], [74, 55], [76, 82], [50, 84], [24, 82], [26, 55], [32, 28]];
+const marks = (type) => (type === N ? [[39, 23], [61, 23]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5"/>`).join("")
+  : AT.map(([x, y], d) => (SLIDES[type] >> d & 1 ? `<rect x="${x - 2.6}" y="${y - 7}" width="5.2" height="14" rx="2.6" transform="rotate(${d * 45} ${x} ${y})"/>` : STEPS[type] >> d & 1 ? `<circle cx="${x}" cy="${y}" r="4"/>` : "")).join(""));
+// The pale copy underneath makes the characters look cut into the stone.
+const cut = (words, ink) => `<g fill="#fff" opacity=".75" transform="translate(1 1.3)">${words}</g><g fill="${ink}">${words}</g>`;
 function inside(type, side, { down = false, letters = false } = {}) {
-  const up = type > UP, ink = up ? "#b3211a" : "#22201c", character = type === K && !side ? "王" : CHARACTERS[type];
-  const shape = `<path d="M50 4L81 17L92 97H8L19 17Z" fill="#7d5a30"/><path d="M50 3L80 16L90 93H10L20 16Z" fill="${side ? "#ecc98d" : "#f8e2b4"}" stroke="#8a6436" stroke-width="2" stroke-linejoin="round"/>`;
-  const words = letters ? `<text x="50" y="${down ? 64 : 71}" ${down ? `transform="rotate(180 50 56)"` : ""} font-family="system-ui,sans-serif" font-weight="800" font-size="${up ? 34 : 42}" text-anchor="middle" fill="${ink}">${up ? "+" + LETTERS[type - UP] : LETTERS[type]}</text><g fill="${ink}" opacity=".75">${marks(type)}</g>`
-    : `<text x="50" y="78" font-size="58" ${FONT} fill="${ink}">${character}</text>`;
-  return `<g${down ? ` transform="rotate(180 50 50)"` : ""}>${shape}${words}</g>`;
+  const up = type > UP, ink = up ? "#b0170f" : "#16140f", characters = type === K && !side ? "王将" : CHARACTERS[type];
+  const words = letters ? `<text x="50" y="${down ? 61 : 67}" ${down ? `transform="rotate(180 50 54)"` : ""} font-family="system-ui,sans-serif" font-weight="800" font-size="${up ? 29 : 37}" text-anchor="middle">${up ? "+" + LETTERS[type - UP] : LETTERS[type]}</text>${marks(type)}`
+    : characters.length > 1 ? `<g ${FONT} font-size="37"><text x="50" y="48">${characters[0]}</text><text x="50" y="82">${characters[1]}</text></g>` : `<text x="50" y="74" font-size="56" ${FONT}>${characters}</text>`;
+  return `<image href="/boards/shogi/piece${down ? "-down" : ""}.webp" width="100" height="100"/><g${down ? ` transform="rotate(180 50 47.5)"` : ""}>${cut(words, ink)}</g>`;
 }
 export const piece = (type, side, options) => `<svg viewBox="0 0 100 100" class="piece" aria-hidden="true">${inside(type, side, options)}</svg>`;
 
 const GRID = Array.from({ length: 10 }, (_, n) => `M0 ${n * 10}H90M${n * 10} 0V90`).join("");
-export const lines = `<svg viewBox="0 0 90 90" preserveAspectRatio="none" aria-hidden="true"><path d="${GRID}" fill="none" stroke="var(--ink)" stroke-width=".4"/><g fill="var(--ink)">${[30, 60].flatMap((x) => [30, 60].map((y) => `<circle cx="${x}" cy="${y}" r=".9"/>`)).join("")}</g></svg>`;
+export const lines = `<svg viewBox="-.4 -.4 90.8 90.8" preserveAspectRatio="none" aria-hidden="true"><path d="${GRID}" transform="translate(.35 .35)" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".35"/><path d="${GRID}" fill="none" stroke="var(--ink)" stroke-width=".42"/><g fill="var(--ink)">${[30, 60].flatMap((x) => [30, 60].map((y) => `<circle cx="${x}" cy="${y}" r=".9"/>`)).join("")}</g></svg>`;
+export const labels = { files: [..."987654321"], ranks: [..."一二三四五六七八九"] }; // as in Japanese books
 
 // A small picture for the menus.
-export const shogiPicture = () => `<svg viewBox="0 0 98 98" aria-hidden="true"><rect x="5" y="5" width="88" height="88" rx="6" fill="#d3ab6c"/><path d="M5 34.3H93M5 63.6H93M34.3 5V93M63.6 5V93" stroke="#5d4020" stroke-width="1"/>
-${[[8, 1, 0, 0, true], [7, 1, 2, 0, true], [14, 0, 1, 1, false], [1, 0, 0, 2, false], [8, 0, 2, 2, false]].map(([t, s, c, r, down]) => `<g transform="translate(${6.5 + c * 29.3} ${6.5 + r * 29.3}) scale(.265)">${inside(t, s, { down })}</g>`).join("")}</svg>`;
+export const shogiPicture = () => `<svg viewBox="0 0 98 98" aria-hidden="true"><image href="/boards/shogi/board.webp" x="5" y="5" width="88" height="88" preserveAspectRatio="xMidYMid slice"/><path d="M5 34.3H93M5 63.6H93M34.3 5V93M63.6 5V93" stroke="#2c2c24" stroke-width="1"/>
+${[[8, 1, 0, 0, true], [7, 1, 2, 0, true], [14, 0, 1, 1, false], [1, 0, 0, 2, false], [8, 0, 2, 2, false]].map(([t, s, c, r, down]) => `<g transform="translate(${5 + c * 29.3} ${5.5 + r * 29.3}) scale(.29)">${inside(t, s, { down })}</g>`).join("")}</svg>`;

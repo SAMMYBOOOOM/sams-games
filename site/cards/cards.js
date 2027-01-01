@@ -19,7 +19,7 @@ const T = (key, ...args) => TEXT[lang][key].replace(/\{(\d)\}/g, (_, i) => args[
 // Letters from the Deep ("deep") has its own cards and one fixed look. Its cards from 10 up are the
 // insanity cards, and the last digit is the number.
 const isDeep = () => room?.kind === "deep";
-const theme = () => (isDeep() ? "deep" : room?.theme ?? "fox");
+const theme = () => (isDeep() ? "deep" : room?.theme ?? "court");
 const nameIn = (game, c) => (game === "deep" ? DEEP : THEMES[game]).names[lang][c];
 const cardName = (c) => nameIn(theme(), c);
 const numberOf = (c) => (isDeep() ? c % 10 : c);
@@ -415,7 +415,7 @@ function home() {
           h("h2", {}, T("joinTitle")), h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })),
           h("button", { class: code ? "main" : "" }, T("join"))),
         h("div", {}, h("h2", {}, T("create")), h("p", { class: "muted" }, T("hostPicks")),
-          h("button", { class: code ? "" : "main", onclick: () => go({ t: "create", name: typedName(), theme: "fox" }) }, T("create"))))),
+          h("button", { class: code ? "" : "main", onclick: () => go({ t: "create", name: typedName(), theme: "court" }) }, T("create"))))),
     lobbyList.element,
     guide(),
   ].filter(Boolean);

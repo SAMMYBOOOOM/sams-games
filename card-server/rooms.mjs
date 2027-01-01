@@ -8,7 +8,7 @@ import { MAX_PLAYERS, MIN_PLAYERS, RuleError, shuffled } from "./game.mjs";
 
 const GAMES = { classic, deep };
 const rulesOf = (room) => GAMES[room.kind ?? "classic"];
-export const THEMES = ["fox", "space", "tea", "court"];
+export const THEMES = ["court", "fox", "space", "tea"];
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O, which look like 1 and 0
 const EMPTY_FOR = 60 * 60 * 1000;  // delete a room after this long with nobody connected
 const LIST_MAX = 50;               // public rooms shown at once

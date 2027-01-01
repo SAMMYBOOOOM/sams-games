@@ -1,6 +1,11 @@
-// The wording xiangqi and shogi share. It goes over the wording in text.js, which speaks of rounds.
+// The wording chess, xiangqi, shogi and banqi share. It goes over the wording in text.js, which speaks of rounds.
 export const CHESS = {
   en: {
+    time: "Time", t_none: "No clock", t_move: "60 seconds a move", t_bullet: "Bullet", t_blitz: "Blitz", t_rapid: "Rapid", t_classical: "Classical",
+    t_custom: "Custom", minutes: "{0} min", minutesMore: "{0} min + {1} s a move", customMinutes: "Minutes for each player", customMore: "Seconds added after each move", timeAbout: "For every way to play below. The clock starts after the first move, and running out of time loses the game.", lateDraw: "Time ran out, but a king on its own can't win.",
+    undo: "Undo", hint: "Hint", askUndo: "Ask to undo", askDraw: "Offer a draw", asksUndo: "{0} asks to take back a move.", asksDraw: "{0} offers a draw.", yes: "Accept",
+    no: "Decline", asked: "Waiting for an answer.", declined: "The other player said no.", hinting: "Looking for a good move…", hinted: "The arrow shows a good move.", hintedPromote: "The arrow shows a good move. Promote the piece.", hintedDrop: "Try dropping this piece at the ring: {0}.",
+    hintedClaim: "You can claim the win now.", end_agreed: "Both players agreed to a draw.", pieces: "The pieces", keyGo: "can move there", keyFar: "any distance", keyTake: "only to capture",
     clock: "60 seconds a move", clockAbout: "The clock starts after the first move. Running out loses the game.",
     round: "Game {0}", next: "Next game", youWin: "You win!", youLose: "You lost.", wins: "{0} wins!", draw: "A draw.",
     x: "Player 1", o: "Player 2", resign: "Resign", resignSure: "Resign this game?", useLetters: "Show letters on the pieces", useCharacters: "Show Chinese characters on the pieces",
@@ -8,6 +13,11 @@ export const CHESS = {
     end_mate: "Checkmate.", end_stuck: "There was no allowed move left.", end_resign: "The game ended by resignation.", end_repeat: "The same position kept coming back.", end_chase: "Giving check again and again loses.",
   },
   zh: {
+    time: "時間", t_none: "不計時", t_move: "每步 60 秒", t_bullet: "超快棋", t_blitz: "快棋", t_rapid: "中速棋", t_classical: "慢棋",
+    t_custom: "自訂", minutes: "{0} 分鐘", minutesMore: "{0} 分鐘，每步加 {1} 秒", customMinutes: "每人的分鐘數", customMore: "每步之後增加的秒數", timeAbout: "下面每種玩法都適用。第一步之後開始計時，時間用完就輸掉這一局。", lateDraw: "時間到，但對方只剩國王，無法獲勝。",
+    undo: "悔棋", hint: "提示", askUndo: "請求悔棋", askDraw: "提議和棋", asksUndo: "{0}想悔棋。", asksDraw: "{0}提議和棋。", yes: "同意",
+    no: "拒絕", asked: "正在等對方回覆。", declined: "對方拒絕了。", hinting: "正在找好棋…", hinted: "箭頭是一步好棋。", hintedPromote: "箭頭是一步好棋，記得升變。", hintedDrop: "試試把這個棋子打入圓圈的位置：{0}。",
+    hintedClaim: "現在可以宣告勝利。", end_agreed: "雙方同意和棋。", pieces: "棋子走法", keyGo: "可以走到", keyFar: "多遠都可以", keyTake: "只有吃子時可以",
     clock: "每步限時 60 秒", clockAbout: "第一步之後開始計時，超時就輸掉這一局。",
     round: "第 {0} 局", next: "下一局", youWin: "你贏了！", youLose: "你輸了。", wins: "{0}贏了！", draw: "和棋。",
     x: "玩家一", o: "玩家二", resign: "認輸", resignSure: "這一局要認輸嗎？", useLetters: "棋子顯示字母", useCharacters: "棋子顯示漢字",
@@ -15,6 +25,11 @@ export const CHESS = {
     end_mate: "將死。", end_stuck: "已經沒有合法的走法。", end_resign: "其中一方認輸。", end_repeat: "同樣的局面一再出現。", end_chase: "一直重複將軍的一方判負。",
   },
   ja: {
+    time: "持ち時間", t_none: "時計なし", t_move: "1手60秒", t_bullet: "超早指し", t_blitz: "早指し", t_rapid: "ラピッド", t_classical: "長時間",
+    t_custom: "カスタム", minutes: "{0}分", minutesMore: "{0}分＋1手ごとに{1}秒", customMinutes: "それぞれの持ち時間（分）", customMore: "1手ごとに増える秒数", timeAbout: "下のどの遊び方にも使われます。最初の1手のあとから計り、時間が切れると負けです。", lateDraw: "時間切れですが、相手はキングだけなので勝てません。",
+    undo: "待った", hint: "ヒント", askUndo: "待ったを頼む", askDraw: "引き分けを提案", asksUndo: "{0}が待ったを求めています。", asksDraw: "{0}が引き分けを提案しています。", yes: "受ける",
+    no: "断る", asked: "返事を待っています。", declined: "断られました。", hinting: "よい手を探しています…", hinted: "矢印がよい手です。", hintedPromote: "矢印がよい手です。駒を成りましょう。", hintedDrop: "この駒を丸の所に打ってみましょう：{0}。",
+    hintedClaim: "今なら宣言して勝てます。", end_agreed: "両者の合意で引き分けです。", pieces: "駒の動き", keyGo: "動ける所", keyFar: "好きなだけ", keyTake: "取るときだけ",
     clock: "1手60秒", clockAbout: "最初の1手のあとから計ります。時間切れになると、そのゲームは負けです。",
     round: "第 {0} 局", next: "次の対局へ", youWin: "あなたの勝ちです！", youLose: "あなたの負けです。", wins: "{0}の勝ちです！", draw: "引き分けです。",
     x: "プレイヤー1", o: "プレイヤー2", resign: "投了", resignSure: "この対局を投了しますか？", useLetters: "駒をアルファベットで表示", useCharacters: "駒を漢字で表示",

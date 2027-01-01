@@ -9,6 +9,9 @@
 //   hands                                 optional: the types of piece that can be held and dropped
 //   become(type, move)                    optional: where a move can end in more than one piece, the type
 //                                         it makes and the name of its wording
+//   labels                                optional: { files, ranks }, written along the top and right
+//   also(last, board)                     optional: a second piece that moved, { from, to }, as in castling
+//   guide(T, letters)                     optional: pictures of the pieces for "How to play"
 //   plain                                 optional: no choice between characters and letters
 // boardFor() makes just the board, for the puzzle and review pages. There, ui can also have marks():
 // a list of { from, to, kind } to draw as arrows, or as rings without "from".
@@ -22,20 +25,20 @@ export const lettersOn = () => (saved.get("pieces") ?? (I18N.lang === "en" ? "le
 let worker = null, asked = 0;
 const wake = () => (worker ??= new Worker("/boards/thinker.js", { type: "module" }));
 export const warm = (game) => { try { wake().postMessage({ game }); } catch {} };
-export function think(game, state, level) {
+export function think(game, state, level, ms) { // ms: at most this long
   return new Promise((resolve) => {
-    const id = ++asked, here = () => import(`/boards/${game}/computer.js`).then((c) => resolve(c.choose(state, level)));
+    const id = ++asked, here = () => import(`/boards/${game}/computer.js`).then((c) => resolve(c.choose(state, level, undefined, ms)));
     try {
       wake().onmessage = ({ data }) => { if (data.id === id) resolve(data.move); };
       worker.onerror = () => { worker = null; here(); }; // an old browser: think on the page instead
-      worker.postMessage({ id, game, state, level });
+      worker.postMessage({ id, game, state, level, ms });
     } catch { here(); }
   });
 }
 
-export function boardFor({ id, rules, piece, lines, king, hands = [], plain = false, become = (type, m) => (m.promote ? [type + rules.UP, "promote"] : [type, "keep"]) }) {
+export function boardFor({ id, rules, piece, lines, king, hands = [], labels = null, also = () => null, guide = null, plain = false, become = (type, m) => (m.promote ? [type + rules.UP, "promote"] : [type, "keep"]) }) {
   const { SPOTS, COLUMNS = 9, ROWS, sideOf, typeOf, sideToMove } = rules;
-  let board, cells, trays, tools, shown, count, flipped = false;
+  let board, cells, trays, tools, shown, count, edges, flipped = false;
   let picked = null, asking = null; // picked: { from } or { drop }, and its moves
   const letters = lettersOn;
   const sideOfPlayer = (g, p) => (p === g.first ? 0 : 1);
@@ -76,6 +79,12 @@ export function boardFor({ id, rules, piece, lines, king, hands = [], plain = fa
     board.querySelector(".ask button").focus();
   }
 
+  // Slides the piece in a square there from where it was.
+  function glide(cell, start, delay) {
+    const to = cell.getBoundingClientRect(), x = start.x + start.width / 2 - to.x - to.width / 2, y = start.y + start.height / 2 - to.y - to.height / 2;
+    cell.style.zIndex = 3;
+    cell.firstChild.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration: 320, delay, fill: "backwards", easing: "ease-in-out" }).finished.catch(() => {}).then(() => { cell.style.zIndex = ""; });
+  }
   // Arrows and rings over the board.
   function showMarks(list) {
     board.querySelector(".marks")?.remove();
@@ -90,6 +99,7 @@ export function boardFor({ id, rules, piece, lines, king, hands = [], plain = fa
   }
 
   return {
+    guide: guide && ((ui) => guide(ui.T, letters())),
     badge: (p, g) => piece(king, g ? sideOfPlayer(g, p) : p, { letters: letters(), down: false }),
     build(ui) {
       shown = Array(SPOTS).fill("");
@@ -100,13 +110,15 @@ export function boardFor({ id, rules, piece, lines, king, hands = [], plain = fa
         hands.map((type) => h("button", { type: "button", "data-type": type, onclick: () => pressHand(ui, p, type) }, h("span"), h("small")))));
       cells = Array.from({ length: SPOTS }, (_, n) => h("button", { type: "button", onclick: () => press(ui, n) }));
       board = h("div", { class: `chess ${id}`, style: `--columns: ${COLUMNS}`, role: "group", "aria-label": ui.T("board") }, h("div", { class: "lines", svg: lines }), cells);
+      edges = labels && ["files", "ranks"].map((k) => h("div", { class: k, "aria-hidden": "true", translate: "no" }, labels[k].map((t) => h("span", {}, t))));
+      if (edges) board.firstChild.append(...edges);
       board.addEventListener("keydown", (e) => { if (e.key === "Escape" && picked) pick(ui, null); });
       return hands.length ? [trays[1 - me], board, trays[me]] : [board];
     },
     tools(ui) {
       tools = {
         declare: rules.canDeclare && h("button", { type: "button", id: "declare", onclick: () => ui.act({ declare: true }) }, ui.T("declare")),
-        pieces: !plain && h("button", { type: "button", id: "pieces", onclick: () => { saved.set("pieces", letters() ? "characters" : "letters"); shown.fill(""); ui.hint(""); } }),
+        pieces: !plain && h("button", { type: "button", id: "pieces", onclick: () => { saved.set("pieces", letters() ? "characters" : "letters"); shown.fill(""); ui.hint(""); ui.restyle(); } }),
         resign: h("button", { type: "button", id: "resign", onclick: () => { if (ui.mine() && confirm(ui.T("resignSure"))) ui.act({ resign: true }); } }, ui.T("resign")),
       };
       return Object.values(tools).filter(Boolean);
@@ -125,10 +137,12 @@ export function boardFor({ id, rules, piece, lines, king, hands = [], plain = fa
       const flew = !still && !quiet.matches && g.last && g.count === count + 1 ? g.last : null;
       const mover = trays[1 - g.turn];
       const start = flew && (flew.drop ? mover.querySelector(`[data-type="${flew.drop}"]`) : cells[spot(flew.from)]).getBoundingClientRect();
+      const second = flew && !flew.drop && also(flew, g.board), begin = second && cells[spot(second.from)].getBoundingClientRect();
       count = g.count;
       const turned = sideOfPlayer(g, below(ui)) === 1;
       if (turned !== flipped) shown.fill("");
       flipped = turned;
+      edges?.forEach((e) => e.classList.toggle("turned", flipped));
 
       const checked = g.check ? g.board.indexOf(king + sideToMove(g) * rules.SIDE) : -1;
       cells.forEach((b, n) => {
@@ -165,12 +179,8 @@ export function boardFor({ id, rules, piece, lines, king, hands = [], plain = fa
       }
       if (tools) tools.resign.disabled = !mine;
       if (tools?.declare) tools.declare.style.display = mine && rules.canDeclare(g) ? "" : "none";
-      if (flew) {
-        const cell = cells[spot(flew.to)], to = cell.getBoundingClientRect();
-        const x = start.x + start.width / 2 - to.x - to.width / 2, y = start.y + start.height / 2 - to.y - to.height / 2;
-        cell.style.zIndex = 3;
-        cell.firstChild.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration: 260, easing: "ease-in-out" }).finished.catch(() => {}).then(() => { cell.style.zIndex = ""; });
-      }
+      if (flew) glide(cells[spot(flew.to)], start, 0);
+      if (second) glide(cells[spot(second.to)], begin, 280); // the rook sets off as the king arrives
     },
   };
 }

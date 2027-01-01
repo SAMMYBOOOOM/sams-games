@@ -1,5 +1,14 @@
 // All wording, in English, Traditional Chinese and Japanese, and the card names for each theme.
 export const THEMES = {
+  court: {
+    title: { en: "Royal court", zh: "宮廷", ja: "王宮" },
+    story: { en: "Everyone at court wants a private word with the princess.", zh: "宮廷裡人人都想私下見公主一面。", ja: "王宮のだれもが、王女と二人で話したがっている。" },
+    names: {
+      en: ["Spy", "Guard", "Priest", "Baron", "Handmaid", "Prince", "Chancellor", "King", "Countess", "Princess"],
+      zh: ["間諜", "衛兵", "神父", "男爵", "侍女", "王子", "大臣", "國王", "伯爵夫人", "公主"],
+      ja: ["スパイ", "衛兵", "司祭", "男爵", "侍女", "王子", "宰相", "国王", "伯爵夫人", "王女"],
+    },
+  },
   fox: {
     title: { en: "Night market", zh: "狐狸夜市", ja: "狐の夜市" },
     story: { en: "Foxes at a night market, each trying to get a gift to the moon.", zh: "狐狸們齊聚夜市，都想把禮物送到月亮上。", ja: "夜市に集まった狐たちが、月へ贈り物を届けようと競い合う。" },
@@ -25,15 +34,6 @@ export const THEMES = {
       en: ["Night Visitor", "Gatekeeper", "Tea Reader", "Swordsman", "Monk", "Innkeeper", "Storyteller", "Disguise Master", "Magistrate", "Hidden Heir"],
       zh: ["夜訪者", "守門人", "茶占師", "劍客", "僧人", "掌櫃", "說書人", "易容師", "縣令", "隱世傳人"],
       ja: ["夜の訪問者", "門番", "茶占い師", "剣士", "僧侶", "宿の主人", "語り部", "変装の達人", "代官", "隠れた跡継ぎ"],
-    },
-  },
-  court: {
-    title: { en: "Royal court", zh: "宮廷", ja: "王宮" },
-    story: { en: "Everyone at court wants a private word with the princess.", zh: "宮廷裡人人都想私下見公主一面。", ja: "王宮のだれもが、王女と二人で話したがっている。" },
-    names: {
-      en: ["Spy", "Guard", "Priest", "Baron", "Handmaid", "Prince", "Chancellor", "King", "Countess", "Princess"],
-      zh: ["間諜", "衛兵", "神父", "男爵", "侍女", "王子", "大臣", "國王", "伯爵夫人", "公主"],
-      ja: ["スパイ", "衛兵", "司祭", "男爵", "侍女", "王子", "宰相", "国王", "伯爵夫人", "王女"],
     },
   },
 };

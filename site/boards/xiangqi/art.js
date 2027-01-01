@@ -1,11 +1,16 @@
-// The xiangqi pieces and board. Pieces show the traditional character, or a letter with the character below.
+// The xiangqi pieces and board. Pieces show the traditional character, or a letter with the character
+// below. scripts/make-textures.py draws the wood.
+import { brush } from "../brush.js";
+
 const RED = ["", "帥", "仕", "相", "傌", "俥", "炮", "兵"], BLACK = ["", "將", "士", "象", "馬", "車", "砲", "卒"], LETTERS = " GAEHRCS";
-const FONT = `font-family="'Kaiti TC','BiauKai','DFKai-SB','KaiTi','Noto Serif CJK TC','Noto Serif TC',serif" text-anchor="middle"`;
+const FONT = `font-family="${brush("xiangqi")},'Kaiti TC','BiauKai','DFKai-SB','KaiTi','Noto Serif CJK TC',serif" text-anchor="middle"`;
+// The pale copy underneath makes the characters look carved.
+const cut = (words, ink) => `<g fill="#fff3d6" stroke="#fff3d6" opacity=".8" transform="translate(.9 1.2)">${words}</g><g fill="${ink}" stroke="${ink}">${words}</g>`;
 function inside(type, side, letters) {
-  const ink = side ? "#1f2328" : "#b3211a", character = (side ? BLACK : RED)[type];
-  return `<circle cx="50" cy="52" r="46" fill="#7d5a30"/><circle cx="50" cy="49" r="45" fill="#f6e3ba" stroke="#8a6436" stroke-width="2"/><circle cx="50" cy="49" r="38" fill="none" stroke="${ink}" stroke-width="2.5"/>`
-    + (letters ? `<text x="50" y="57" font-family="system-ui,sans-serif" font-weight="800" font-size="46" text-anchor="middle" fill="${ink}">${LETTERS[type]}</text><text x="50" y="80" font-size="23" ${FONT} fill="${ink}">${character}</text>`
-      : `<text x="50" y="68" font-size="54" font-weight="700" ${FONT} fill="${ink}">${character}</text>`);
+  const ink = side ? "#171a1c" : "#a8120c", character = (side ? BLACK : RED)[type];
+  return `<image href="/boards/xiangqi/piece.webp" width="100" height="100"/>` + cut(`<circle cx="50" cy="48" r="34.5" fill="none" stroke-width="2"/>`
+    + (letters ? `<text x="50" y="54" font-family="system-ui,sans-serif" font-weight="800" font-size="40" text-anchor="middle" stroke="none">${LETTERS[type]}</text><text x="50" y="75" font-size="21" ${FONT} stroke-width=".8">${character}</text>`
+      : `<text x="50" y="66.5" font-size="51" ${FONT} stroke-width="2.2">${character}</text>`), ink);
 }
 export const piece = (type, side, { letters } = {}) => `<svg viewBox="0 0 100 100" class="piece" aria-hidden="true">${inside(type, side, letters)}</svg>`;
 
@@ -16,5 +21,5 @@ export const lines = `<svg viewBox="0 0 90 100" aria-hidden="true"><g fill="none
 <g fill="var(--ink)" opacity=".6" font-size="6" ${FONT}><text x="25" y="52.2" letter-spacing="3">楚河</text><text x="66" y="52.2" letter-spacing="3">漢界</text></g></svg>`;
 
 // A small picture for the menus.
-export const xiangqiPicture = () => `<svg viewBox="0 0 98 98" aria-hidden="true"><rect x="5" y="5" width="88" height="88" rx="6" fill="#c99f62"/><path d="M5 27H93M5 49H93M5 71H93M27 5V93M49 5V93M71 5V93" stroke="#5d4020" stroke-width="1"/>
-${[[1, 1, 27, 27], [5, 1, 71, 27], [4, 0, 49, 49], [6, 0, 27, 71], [1, 0, 71, 71]].map(([t, s, x, y]) => `<g transform="translate(${x - 12} ${y - 12}) scale(.24)">${inside(t, s, false)}</g>`).join("")}</svg>`;
+export const xiangqiPicture = () => `<svg viewBox="0 0 98 98" aria-hidden="true"><image href="/boards/xiangqi/board.webp" x="5" y="5" width="88" height="88" preserveAspectRatio="xMidYMid slice"/><path d="M5 27H93M5 49H93M5 71H93M27 5V93M49 5V93M71 5V93" stroke="#5d4020" stroke-width="1"/>
+${[[1, 1, 27, 27], [5, 1, 71, 27], [4, 0, 49, 49], [6, 0, 27, 71], [1, 0, 71, 71]].map(([t, s, x, y]) => `<g transform="translate(${x - 13} ${y - 12.5}) scale(.26)">${inside(t, s, false)}</g>`).join("")}</svg>`;

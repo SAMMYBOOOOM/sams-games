@@ -85,7 +85,7 @@ try {
     await need(p, `!!document.getElementById("roomcode")`, "could not join");
   }));
   await need(host, `document.querySelectorAll(".seat").length === ${count}`, "not everyone appeared");
-  await host.run(click("#themes button:nth-child(2)"));
+  await host.run(click("#themes button:nth-child(3)"));
   await need(pages[1], `document.body.dataset.game === "space"`, "the theme did not reach the others");
   await shoot(host, "2-lobby");
   await shoot(pages[1], "2-lobby-zh");

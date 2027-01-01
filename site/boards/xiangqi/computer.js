@@ -78,5 +78,5 @@ export class Position {
 export function think(s, settings, random) {
   return search(new Position(s), rootMoves(s, rules, settings.only ? [settings.only] : legal([...s.board], sideToMove(s)), REPEATS), settings, random);
 }
-// Its first few moves vary, so that games against it differ.
-export const choose = (s, level, random) => rules.unpack(think(s, { ...LEVELS[level], ...(level === "hard" && s.count < 6 ? { noise: 12, depth: 5 } : {}) }, random).m);
+// Its first few moves vary, so that games against it differ. ms can shorten its time to think.
+export const choose = (s, level, random, ms = Infinity) => rules.unpack(think(s, { ...LEVELS[level], ms: Math.min(ms, LEVELS[level].ms), ...(level === "hard" && s.count < 6 ? { noise: 12, depth: 5 } : {}) }, random).m);

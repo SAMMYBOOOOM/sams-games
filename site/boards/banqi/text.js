@@ -3,7 +3,8 @@ import { withCommon } from "../text.js";
 import { CHESS } from "../chess-text.js";
 
 const en = {
-  ...CHESS.en, clock: "30 seconds a move", intro: "Every piece starts face down. Flip, hunt and gamble.", levels: "The computer can't see the face-down pieces either.",
+  ...CHESS.en, howFlip: "turn it over to see whose it is. Nobody knows until then.", moveOne: "Every piece moves one square up, down, left or right. These pictures show what it takes.",
+  clock: "30 seconds a move", intro: "Every piece starts face down. Flip, hunt and gamble.", levels: "The computer can't see the face-down pieces either.",
   side0: "Red", side1: "Black", name1: "General", name2: "Advisor", name3: "Elephant", name4: "Horse", name5: "Rook", name6: "Cannon", name7: "Soldier",
   how1: "takes anything except soldiers.", how2: "takes anything except the general.", how3: "takes elephants, rooks, horses, cannons and soldiers.", how4: "takes horses, cannons and soldiers.", how5: "takes rooks, horses, cannons and soldiers.", how6: "moves one square, and takes anything by jumping over exactly one piece.", how7: "takes soldiers and the general.",
   hidden: "face down", taken: "Taken", none: "none", firstFlip: "Turn over any piece. Its colour will be yours.", youRed: "You are red. Move a piece or turn one over.", youBlack: "You are black. Move a piece or turn one over.",
@@ -17,7 +18,8 @@ const en = {
     "50 moves in a row with nothing turned over or taken is a draw, and so is the same position three times. House rules differ. These are common in Taiwan."],
 };
 const zh = {
-  ...CHESS.zh, clock: "每步限時 30 秒", intro: "所有棋子蓋著開始，翻棋、追捕、賭運氣。", levels: "電腦也看不到蓋著的棋子。",
+  ...CHESS.zh, howFlip: "翻開才知道是誰的棋子。", moveOne: "每個棋子都往上下左右走一格。圖中是它能吃的棋子。",
+  clock: "每步限時 30 秒", intro: "所有棋子蓋著開始，翻棋、追捕、賭運氣。", levels: "電腦也看不到蓋著的棋子。",
   side0: "紅方", side1: "黑方", name1: "將（帥）", name2: "士（仕）", name3: "象（相）", name4: "馬", name5: "車", name6: "包（炮）", name7: "卒（兵）",
   how1: "除了兵卒都能吃。", how2: "除了將帥都能吃。", how3: "能吃象、車、馬、包、卒。", how4: "能吃馬、包、卒。", how5: "能吃車、馬、包、卒。", how6: "走一格。剛好隔一個棋子時，什麼都能吃。", how7: "能吃兵卒和將帥。",
   hidden: "蓋著的棋子", taken: "被吃掉的棋子", none: "沒有", firstFlip: "翻開任何一個棋子，它的顏色就是你的顏色。", youRed: "你是紅方。走一步，或翻一個棋子。", youBlack: "你是黑方。走一步，或翻一個棋子。",
@@ -31,7 +33,8 @@ const zh = {
     "連續 50 步沒有翻棋也沒有吃子算和棋，同樣的局面出現三次也算和棋。各地規則不同，這裡採用台灣常見的玩法。"],
 };
 const ja = {
-  ...CHESS.ja, clock: "1手30秒", intro: "すべての駒を裏返して始める、運と読みの中国将棋です。", levels: "コンピューターにも、裏返しの駒は見えていません。",
+  ...CHESS.ja, howFlip: "めくるまで、だれの駒かわかりません。", moveOne: "どの駒も上下左右に1マス動きます。絵は取れる駒です。",
+  clock: "1手30秒", intro: "すべての駒を裏返して始める、運と読みの中国将棋です。", levels: "コンピューターにも、裏返しの駒は見えていません。",
   side0: "赤", side1: "黒", name1: "将（帥）", name2: "士（仕）", name3: "象（相）", name4: "馬", name5: "車", name6: "砲（炮）", name7: "卒（兵）",
   how1: "卒・兵以外のすべてを取れます。", how2: "将・帥以外のすべてを取れます。", how3: "象・車・馬・砲・卒を取れます。", how4: "馬・砲・卒を取れます。", how5: "車・馬・砲・卒を取れます。", how6: "1マス動きます。ちょうど1つの駒を飛び越えれば、何でも取れます。", how7: "卒・兵と将・帥を取れます。",
   hidden: "裏返しの駒", taken: "取られた駒", none: "なし", firstFlip: "好きな駒をめくってください。その色があなたの色になります。", youRed: "あなたは赤です。駒を動かすか、1つめくります。", youBlack: "あなたは黒です。駒を動かすか、1つめくります。",

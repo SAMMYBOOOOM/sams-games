@@ -147,6 +147,8 @@ function tooFew(b) {
   const left = b.flatMap((p, i) => (p && (p & 15) !== K ? [[p & 15, ((i >> 3) + i) & 1]] : []));
   return left.length < 2 ? left.every(([t]) => t === N || t === B) : left.every(([t, colour]) => t === B && colour === left[0][1]);
 }
+// On time, a player with only a king left can't win: it is a draw.
+export const canWin = (s, player) => { const side = player === s.first ? 0 : 1; return s.board.some((p) => p && p >> 4 === side && (p & 15) !== K); };
 export function play(s, m) {
   if (s.winner !== null) return false;
   const me = s.turn, side = sideToMove(s);
