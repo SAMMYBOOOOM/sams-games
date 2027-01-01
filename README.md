@@ -41,6 +41,7 @@ Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `ca
     node tests/check-boards.mjs https://sams-games.duckdns.org
     node tests/check-poker.mjs https://sams-games.duckdns.org
     node tests/check-sea.mjs https://sams-games.duckdns.org
+    node tests/check-tabs.mjs https://sams-games.duckdns.org
     node tests/check-sounds.mjs https://sams-games.duckdns.org
 
 More detail: [what has been done so far](docs/progress.md), [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [the poker games](docs/poker-games.md), [daily puzzles and game reviews](docs/nightly.md), [the open lobby](docs/open-lobby.md).

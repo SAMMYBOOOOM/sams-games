@@ -31,7 +31,12 @@ export function openLobby(path, { show = () => true, describe, join }) {
   draw();
   return {
     element,
-    start() { if (!running) { running = true; net.connect({ t: "browse" }); } },
+    start() {
+      if (running) return;
+      running = true;
+      const go = () => running && net.connect({ t: "browse" });
+      document.prerendering ? document.addEventListener("prerenderingchange", go, { once: true }) : go(); // not for a page nobody may open
+    },
     stop() { if (running) { running = false; rooms = null; net.close(); draw(); } },
   };
 }

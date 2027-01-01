@@ -44,6 +44,11 @@ Play Sea Battle and its variations on one phone, against the computer and online
     node tests/check-sea.mjs
     node tests/check-sea.mjs https://sams-games.duckdns.org
 
+Check that switching between tabs never shows an empty page:
+
+    node tests/check-tabs.mjs
+    node tests/check-tabs.mjs https://sams-games.duckdns.org
+
 Check the sounds: that each one makes a noise, that the games play the right ones, and that the switch covers the whole site. It can't tell whether they sound nice. Run it on its own:
 
     node tests/check-sounds.mjs

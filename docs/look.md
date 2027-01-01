@@ -17,6 +17,14 @@ Night mode is the default. The button at the top right switches to day mode, and
 
 Most puzzles never need a drag, so sliding a finger scrolls the page or the zoomed board and never plays a move. Puzzles that are played by dragging are listed in `DRAGS`. When zoomed they need two fingers, or the Move button. Pinching the board zooms it in every puzzle. The hold time is 200 ms, or 350 ms in the dragging puzzles.
 
+## Tabs between related games
+
+Each tab, such as Classic and Salvo, is a page with its own address. So that switching doesn't look like a reload:
+
+- The old page stays until the new one is drawn, then they fade (`@view-transition` in `rooms.css`). This needs `blocking="render"` on the game's script, in the page's `<head>`. Give a new game in a family the same.
+- Browsers that can, load the next page in the background once its tab is pointed at or pressed (`client.js`). That copy doesn't join the lobby until it is shown.
+- Browsers without these features switch as before.
+
 ## Sounds
 
 `sound.js` makes every sound in the browser, so there are no sound files or licences. Sam chose this version over recordings on 1 January 2027. A page calls `Sound.play("card")` with a name from `MADE`.

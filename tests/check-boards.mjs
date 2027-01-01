@@ -461,8 +461,8 @@ async function agreements() {
   const [white, black] = (await a.run(chessTurn)) ? [a, b] : [b, a], shown = (id) => `${at(id)} && !${at(id)}.hidden`;
   expect((await times(a)) === "5:00 5:00", "Online: the room has the clock that was chosen");
   await moveTo(white, "e2e4");
-  await black.waitFor(chessTurn, 4000);
-  await sleep(1300);
+  expect(await black.waitFor(chessTurn, 8000), "Online: the first move arrives");
+  for (let i = 0; i < 20 && /^5:00 5:00$/.test(await times(white)); i++) await sleep(150);
   expect(/4:5[789]/.test(await times(white)) && /4:5[789]/.test(await times(black)), "Online: both see the clock run " + (await times(white)));
   await white.press("askundo");
   expect(await black.waitFor(shown("yes"), 4000), "Online: the other player is asked before a move is taken back");
@@ -512,7 +512,7 @@ async function banqi() {
 // Solves the first puzzle of each game with the answers the server sent, as a player would.
 async function daily() {
   if (archive) {
-    const day = "2027-01-02", puzzles = Object.keys(GAMES).flatMap((g) => makePuzzles(g, { until: Date.now() + 9000, enough: 1, wanted: { 1: 1, 2: 1 } }).map((p, i) => ({ id: `${g}-${i + 1}`, ...p })));
+    const day = "2027-01-02", puzzles = Object.keys(GAMES).flatMap((g) => makePuzzles(g, { until: Date.now() + 30000, enough: 1, wanted: { 1: 1, 2: 1 } }).map((p, i) => ({ id: `${g}-${i + 1}`, ...p })));
     for (const d of ["2027-01-01", day]) archive.write("puzzles", d, { day: d, puzzles });
   }
   const p = await person("Daily", "en", "/boards/daily/", "document.querySelector('.picks')"), W = CHESS;

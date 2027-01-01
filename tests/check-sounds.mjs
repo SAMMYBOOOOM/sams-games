@@ -99,8 +99,11 @@ async function poker() {
     window.fx = effects({ T: (k) => k, nameOf: () => "x" }); window.show = (list, speed = 1) => fx.play({ fx: { id: 1, list }, people: [{}, {}], out: [false, false] }, speed); show([{ t: "skip", to: [1] }, { t: "reverse", dir: 1 }, { t: "colour", colour: 1 }, { t: "plus", n: 2, to: 1 }], 0.5); })()`);
   await p.heard("plus");
   expect((await p.run("heard.join()")) === "skip,reverse,wild,plus", "Last Card: each effect has its own sound, in order");
+  await p.waitFor("fx.left() === 0", 5000);
   await p.run(`heard.length = 0; show([{ t: "plus", n: 2, to: 1 }, { t: "take", n: 2, to: 1 }], 0)`);
-  expect((await p.run("heard.join()")) === "plus", "Last Card: with the effects off, it is still heard");
+  await p.heard("plus");
+  const off = await p.run("heard.join()");
+  expect(off === "plus", `Last Card: with the effects off, it is still heard (${off})`);
 }
 async function cards() {
   const ready = `document.getElementById("name")`, [a, b] = await Promise.all([person("Ann", "/cards/", ready), person("Bob", "/cards/", ready)]);

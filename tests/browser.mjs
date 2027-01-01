@@ -58,7 +58,7 @@ export async function launch(extraArgs = []) {
     // "separate" gives the tab its own storage, like a different person's browser.
     const own = separate ? await send("Target.createBrowserContext") : {};
     const { targetId } = await send("Target.createTarget", { url: "about:blank", ...own });
-    const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+    let { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
     if (onEvent) listeners.set(sessionId, onEvent);
     const s = (method, params) => send(method, params, sessionId);
     const run = async (expression) => {
@@ -74,7 +74,15 @@ export async function launch(extraArgs = []) {
       listeners.delete(sessionId);
       await send("Target.closeTarget", { targetId }).catch(() => {});
     };
-    return { s, run, waitFor, close };
+    // Lets go of the tab for a while, for what a browser only does when nothing is attached.
+    const away = async (ms) => {
+      await send("Target.detachFromTarget", { sessionId });
+      listeners.delete(sessionId);
+      await sleep(ms);
+      ({ sessionId } = await send("Target.attachToTarget", { targetId, flatten: true }));
+      if (onEvent) listeners.set(sessionId, onEvent);
+    };
+    return { s, run, waitFor, close, away };
   }
   async function close() {
     await send("Browser.close").catch(() => {});

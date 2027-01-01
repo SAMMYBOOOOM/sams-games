@@ -59,4 +59,8 @@ export function connection(path, { message, lost }) {
 }
 
 // Games that share one place: a card for each, with its picture and what it is.
+// Switching tabs opens another page. Browsers that can, load it in the background once its tab is pointed at
+// or pressed. That copy starts over if a choice, such as the language, changed before it was shown.
+if (HTMLScriptElement.supports?.("speculationrules")) document.head.append(h("script", { type: "speculationrules" }, JSON.stringify({ prerender: [{ where: { selector_matches: ".family a:not([aria-current])" }, eagerness: "moderate" }] })));
+if (document.prerendering) { const kept = JSON.stringify(localStorage); document.addEventListener("prerenderingchange", () => { if (JSON.stringify(localStorage) !== kept) location.reload(); }, { once: true }); }
 export const familyTabs = (games) => h("nav", { class: "family" }, games.map((g) => h("a", { href: g.href, "aria-current": g.here && "page" }, h("span", { class: "picture", svg: g.picture }), h("strong", {}, g.title), h("small", {}, g.about))));
