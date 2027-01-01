@@ -25,7 +25,7 @@ Once, run `npm ci` in `card-server/` to fetch its one library. Then:
 
     bash scripts/deploy.sh
 
-This copies `site/` into the build, uploads the site, updates and restarts the card room server, checks the Caddy config and reloads Caddy. Card games in progress survive the restart. If the config is invalid, the running one stays in place. Files that are no longer in the build are deleted from the server's web folder.
+This copies `site/` into the build, uploads the site, updates and restarts the game server, uploads the painter for The 2 A.M. Ghost and its timer, checks the Caddy config and reloads Caddy. The first time, it also installs the painter's two Python libraries on the server. Card games in progress survive the restart. If the config is invalid, the running one stays in place. If you change a timer so that its time has already passed today, that job starts at once. Files that are no longer in the build are deleted from the server's web folder.
 
 To change the homepage, puzzle list, styles or night colours, edit the files in `site/` and deploy. You only need to rebuild after changing `scripts/style-pages.py`, which adds the header and styles to each game page, or a file in `patches/`.
 

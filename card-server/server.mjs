@@ -1,7 +1,8 @@
-// WebSocket front door for the card rooms and board games. Caddy passes /cards/ws, /boards/ws, /poker/ws and /arcade/ws to this.
+// WebSocket front door for the card rooms and board games. Caddy passes /cards/ws, /boards/ws, /poker/ws, /arcade/ws and /ghost/ws to this.
 //   PORT           default 8090, on this machine only
 //   STATE_FILE     where rooms are saved, so a restart does not end a game
 //   BOARDS_FILE    the same for the board games, POKER_FILE for the poker games and ARCADE_FILE for the arcade
+//   GHOST_FILE     the same for The 2 A.M. Ghost, and DREAMS_DIR for the folder its pictures are in (dreams.mjs)
 //   DATA_DIR       where finished games and the daily puzzles are kept (archive.mjs)
 //   ALLOW_ORIGIN   the sites allowed to connect, with commas between, for example https://sams-games.duckdns.org
 import http from "node:http";
@@ -10,7 +11,9 @@ import { WebSocketServer } from "ws";
 import { ArcadeRooms } from "./arcade.mjs";
 import { Archive, api } from "./archive.mjs";
 import { BoardRooms } from "./boards.mjs";
+import { Dreams } from "./dreams.mjs";
 import { RuleError } from "./game.mjs";
+import { GhostRooms } from "./ghost.mjs";
 import { PokerRooms } from "./poker.mjs";
 import { Rooms } from "./rooms.mjs";
 
@@ -83,15 +86,17 @@ export function attach(server, places, { origin = null, limits = {} } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cards = new Rooms({ file: process.env.STATE_FILE ?? null }), archive = process.env.DATA_DIR ? new Archive(process.env.DATA_DIR) : null, boards = new BoardRooms({ file: process.env.BOARDS_FILE ?? null, archive });
   const poker = new PokerRooms({ file: process.env.POKER_FILE ?? null }), arcade = new ArcadeRooms({ file: process.env.ARCADE_FILE ?? null });
+  const ghost = new GhostRooms({ file: process.env.GHOST_FILE ?? null, dreams: new Dreams({ folder: process.env.DREAMS_DIR ?? null }) });
   const answer = archive ? api(archive) : () => false;
   const server = http.createServer((req, res) => answer(req, res) || res.writeHead(req.url === "/cards/health" ? 200 : 404).end(req.url === "/cards/health" ? "ok" : ""));
-  const front = attach(server, { "/cards/ws": cards, "/boards/ws": boards, "/poker/ws": poker, "/arcade/ws": arcade }, { origin: process.env.ALLOW_ORIGIN ?? null });
+  const front = attach(server, { "/cards/ws": cards, "/boards/ws": boards, "/poker/ws": poker, "/arcade/ws": arcade, "/ghost/ws": ghost }, { origin: process.env.ALLOW_ORIGIN ?? null });
   server.listen(Number(process.env.PORT ?? 8090), "127.0.0.1", () => console.log("Card rooms ready"));
   for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => {
     cards.save();
     boards.save();
     poker.save();
     arcade.save();
+    ghost.save();
     front.close();
     server.close();
     process.exit(0);

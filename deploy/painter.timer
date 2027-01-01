@@ -1,0 +1,11 @@
+[Unit]
+Description=Paint new pictures for The 2 A.M. Ghost at 2 am, US Central time
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 America/Chicago
+AccuracySec=1s
+# If the server was off at 2 am, start when it is back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

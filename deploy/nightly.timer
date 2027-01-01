@@ -1,9 +1,11 @@
 [Unit]
-Description=Start the daily puzzles and game reviews at 2 am, US Central time
+Description=Start the daily puzzles and game reviews after 2 am, US Central time
 
 [Timer]
-OnCalendar=*-*-* 02:00:00 America/Chicago
-# If the server was off at 2 am, start when it is back.
+# Just after painter.timer, so that nightly.service finds the painter at work and waits for it.
+OnCalendar=*-*-* 02:02:00 America/Chicago
+AccuracySec=1s
+# If the server was off then, start when it is back.
 Persistent=true
 
 [Install]

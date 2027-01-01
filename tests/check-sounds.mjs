@@ -49,7 +49,7 @@ async function noises() {
     if (!(loud > 0.05)) quiet.push(`${n} ${loud}`);
     await sleep(n === "sink" ? 1900 : 900);
   }
-  expect(names.length === 43 && !quiet.length, `all ${names.length} sounds make a noise ${quiet}`);
+  expect(names.length === 46 && !quiet.length, `all ${names.length} sounds make a noise ${quiet}`);
 }
 async function oneSwitch() {
   const p = await person("Switch", "/", `document.getElementById("sound")`);

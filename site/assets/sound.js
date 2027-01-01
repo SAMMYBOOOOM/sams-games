@@ -87,6 +87,10 @@
     count: function () { tone(0, 440, 0.13, 0.35, "triangle"); },
     go: function () { tone(0, 880, 0.35, 0.4, "triangle"); tone(0, 1320, 0.35, 0.15, "triangle"); },
     event: function () { [392, 523, 659].forEach(function (f) { tone(0, f, 0.4, 0.2, "triangle"); }); noise(0, 0.3, 1200, 0.25, 0.7, 4200, "bandpass", 0.1); },
+    // The 2 A.M. Ghost
+    toll: function () { [[196, 0.34], [392, 0.16], [466, 0.1], [587, 0.07]].forEach(function (p) { tone(0, p[0], 2, p[1]); }); noise(0, 0.04, 1800, 0.25); },
+    dream: function () { noise(0, 0.9, 500, 0.22, 1.5, 2300, "bandpass", 0.35); [880, 1175, 1568].forEach(function (f, i) { tone(0.15 + i * 0.13, f, 0.8, 0.1, "sine", f * 1.01); }); },
+    found: function () { [587, 740, 880].forEach(function (f, i) { tone(i * 0.12, f, 0.5, 0.2, "triangle"); }); noise(0.1, 0.5, 2600, 0.12, 0.8, 5200, "bandpass", 0.15); },
     // Every game
     turn: function () { tone(0, 660, 0.12, 0.3); tone(0.1, 880, 0.22, 0.3); },
     win: function () { [523, 659, 784].forEach(function (f, i) { tone(i * 0.11, f, 0.16, 0.3, "triangle"); }); [1047, 784, 1319].forEach(function (f) { tone(0.35, f, 0.65, 0.18, "triangle"); }); },

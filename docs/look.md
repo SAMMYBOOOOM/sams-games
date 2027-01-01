@@ -31,7 +31,7 @@ Each tab, such as Classic and Salvo, is a page with its own address. So that swi
 
 - The switch is beside the night/day button on every page except the puzzles, which have no sounds. The choice is remembered for the whole site. Sound is on at first.
 - Browsers allow no sound until the page has been touched.
-- Board games: `listen()` in `shell.js` notices moves, checks and results. A game sets `sound` if it shouldn't sound like wood. Big 2 and Dou Dizhu are in `table.js`, and the other games in their own scripts. Rowdy Blocks plays its sounds from `show()` and `tidings()` in `rowdy.js`.
+- Board games: `listen()` in `shell.js` notices moves, checks and results. A game sets `sound` if it shouldn't sound like wood. Big 2 and Dou Dizhu are in `table.js`, and the other games in their own scripts. Rowdy Blocks plays its sounds from `show()` and `tidings()` in `rowdy.js`, and The 2 A.M. Ghost from `happened()` in `ghost.js`.
 
 ## Languages
 
@@ -43,7 +43,7 @@ The menu beside the night/day button sets the language for the whole site, and t
 | `words.js` | Everything on the pages, menus, settings and status lines |
 | `rules.js` | How to play each puzzle |
 
-The card room keeps its own wording in `site/cards/text.js`, the board games in `site/boards/text.js` and each game's own `text.js`, the poker games in `site/poker/text.js`, Rowdy Blocks in `site/arcade/rowdy/words.js`, and the open lobby in `site/assets/lobby.js`. The full puzzle manual is only in English.
+The card room keeps its own wording in `site/cards/text.js`, the board games in `site/boards/text.js` and each game's own `text.js`, the poker games in `site/poker/text.js`, Rowdy Blocks in `site/arcade/rowdy/words.js`, The 2 A.M. Ghost in `names.js` and `words.js` in `site/ghost/`, and the open lobby in `site/assets/lobby.js`. The full puzzle manual is only in English.
 
 ## Board colours
 

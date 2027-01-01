@@ -4,6 +4,7 @@ A free browser games site: https://sams-games.duckdns.org
 
 - **Puzzles:** 40 games from [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/), compiled to WebAssembly, with previews, touch controls and a night mode.
 - **Card room:** two online bluffing games for 2 to 6 players around a virtual table: a classic one with four themes, and Letters from the Deep, a fan version of Lovecraft Letter.
+- **The 2 A.M. Ghost:** a silent ghost sends strange pictures, and everyone works out what they mean before dawn. 1 to 7 players, alone or online, a fan version of Mysterium. The server paints some 300 new pictures every night, and there is a new case each day.
 - **Poker games:** Big 2 and Dou Dizhu (Fight the Landlord), against the computer or online with friends, with computer players in any empty seats; and Safecrackers, poker as a team, a fan version of The Gang; and Last Card, a fan version of UNO with a choice of house rules.
 - **Board games:** Chess, xiangqi (Chinese chess) and shogi (Japanese chess), with the full rules; banqi (dark chess); Endless Tic-Tac-Toe, where your fourth mark makes your oldest disappear; Matryoshka, where big dolls cover small ones; Ultimate Tic-Tac-Toe, nine boards in one; and Sea Battle, a fan version of Battleship with two variations. Play the computer, someone beside you, or a friend online.
 - **Arcade:** Rowdy Blocks, falling jelly monsters in real time, a fan game based on Tetris. Choose from 26 powers, then play alone, the computer, eight bosses, someone at the same keyboard, or up to five others online.
@@ -16,8 +17,9 @@ The whole site is in English, Traditional Chinese and Japanese. There are no acc
 
 | Folder | Contents |
 | --- | --- |
-| `site/` | Homepage, puzzle list, card room, poker games, board games, arcade, styles and night mode |
+| `site/` | Homepage, puzzle list, card room, poker games, board games, arcade, The 2 A.M. Ghost, styles and night mode |
 | `card-server/` | The card game's rules and the room server for every online game (Node.js), with tests |
+| `painter/` | Paints the pictures for The 2 A.M. Ghost (Python), with the old drawings and paintings they are made from |
 | `scripts/` | Build the puzzles, take previews, set up a server, deploy |
 | `patches/` | Our two small changes to the puzzle source |
 | `deploy/` | Caddy config and the setup script that runs on the server |
@@ -43,14 +45,17 @@ Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `ca
     node tests/check-poker.mjs https://sams-games.duckdns.org
     node tests/check-sea.mjs https://sams-games.duckdns.org
     node tests/check-arcade.mjs https://sams-games.duckdns.org
+    node tests/check-ghost.mjs https://sams-games.duckdns.org
     node tests/check-tabs.mjs https://sams-games.duckdns.org
     node tests/check-sounds.mjs https://sams-games.duckdns.org
 
-More detail: [what has been done so far](docs/progress.md), [making the next change](docs/developing.md), [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [the poker games](docs/poker-games.md), [the arcade](docs/arcade.md), [daily puzzles and game reviews](docs/nightly.md), [the open lobby](docs/open-lobby.md).
+More detail: [what has been done so far](docs/progress.md), [making the next change](docs/developing.md), [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [the poker games](docs/poker-games.md), [the arcade](docs/arcade.md), [The 2 A.M. Ghost](docs/ghost.md), [daily puzzles and game reviews](docs/nightly.md), [the open lobby](docs/open-lobby.md).
 
 ## Credits
 
 Letters from the Deep is based on Lovecraft Letter, designed by Seiji Kanai (project lead Nicolas Bongiu, original art Vincent Dutrait), published by Alderac Entertainment Group in 2017. It is an unofficial fan version, not made or endorsed by them, with its own pictures and wording.
+
+The 2 A.M. Ghost is based on Mysterium, designed by Oleksandr Nevskiy and Oleg Sidorenko and published by Libellud. It is an unofficial fan version, not made or endorsed by them, with its own name, pictures, cards and wording. Its pictures are collages of public domain art from the Art Institute of Chicago and of engravings that Pearson Scott Foresman gave to Wikimedia Commons. Every one is listed in `painter/SOURCES.md`.
 
 Safecrackers is based on The Gang, designed by John Cooper and Kory Heath and published by Kosmos. It is an unofficial fan version, not made or endorsed by them, with its own name, pictures and wording.
 

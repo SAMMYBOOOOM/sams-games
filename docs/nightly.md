@@ -1,10 +1,12 @@
 # Daily puzzles and game reviews
 
-Every night at 2 am US Central time the server makes checkmate puzzles for `/boards/daily/`, then reviews the chess, xiangqi and shogi games that were played online, for `/boards/review/`.
+The pictures for The 2 A.M. Ghost are painted first, which takes about an hour and a half: see [ghost.md](ghost.md). The puzzles start when that is done.
+
+Every night after 2 am US Central time the server makes checkmate puzzles for `/boards/daily/`, then reviews the chess, xiangqi and shogi games that were played online, for `/boards/review/`.
 
 | File | What it does |
 | --- | --- |
-| `deploy/nightly.timer`, `nightly.service` | Start it at 2 am, at the lowest priority, so games being played come first |
+| `deploy/nightly.timer`, `nightly.service` | Start it at 2:02 am, at the lowest priority, so games being played come first |
 | `card-server/nightly.mjs` | The night's work, and clearing out old files |
 | `card-server/puzzles.mjs`, `mate.mjs` | Finding puzzles, and proving that each one works |
 | `card-server/review.mjs` | Finding the biggest mistakes in a game |

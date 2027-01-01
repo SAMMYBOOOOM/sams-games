@@ -11,7 +11,21 @@ sams-games.duckdns.org {
 	reverse_proxy /boards/ws 127.0.0.1:8090
 	reverse_proxy /poker/ws 127.0.0.1:8090
 	reverse_proxy /arcade/ws 127.0.0.1:8090
+	reverse_proxy /ghost/ws 127.0.0.1:8090
 	reverse_proxy /boards/api/* 127.0.0.1:8090
+
+	# The pictures for The 2 A.M. Ghost, painted each night. They never change, so browsers may keep them.
+	# What is in them (night.json) is only for the game server.
+	handle /ghost/pictures/* {
+		@secret path *night.json
+		respond @secret 404
+		uri strip_prefix /ghost/pictures
+		root * /var/lib/dreams
+		@picture path *.webp
+		header @picture Cache-Control "public, max-age=2592000, immutable"
+		file_server
+	}
+	respond /ghost/starter/night.json 404
 
 	# Browsers check for a newer copy each time, so updates show up at once.
 	header Cache-Control no-cache

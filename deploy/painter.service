@@ -1,0 +1,30 @@
+[Unit]
+Description=Sam's Games pictures for The 2 A.M. Ghost
+
+[Service]
+Type=oneshot
+ExecStart=/srv/painter-venv/bin/python /srv/painter/night.py /var/lib/dreams --minutes ${MINUTES} --pictures ${PICTURES}
+# How long to sketch, and how many pictures to paint
+Environment=MINUTES=80 PICTURES=320
+Environment=PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+TimeoutStartSec=6h
+
+# Anything else the server has to do comes first.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+MemoryMax=380M
+
+# Its own user, which can write only to /var/lib/dreams. Caddy reads the pictures there.
+User=painter
+StateDirectory=dreams
+StateDirectoryMode=0755
+UMask=0022
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+TasksMax=32

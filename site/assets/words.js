@@ -21,6 +21,7 @@ window.WORDS = {
     "Tic-Tac-Toe": ["井字棋", "三目並べ"], "Three new twists: Endless, Ultimate and Matryoshka.": ["三種新玩法：無限井字棋、終極井字棋和俄羅斯娃娃棋。", "3つの新しい遊び方：無限三目並べ、アルティメット、マトリョーシカ。"],
     "Sea Battle": ["海戰棋", "海戦ゲーム"], "Sea Battle: Salvo": ["海戰棋：齊射", "海戦ゲーム：一斉射撃"], "Sea Battle: Ship Powers": ["海戰棋：艦艇技能", "海戦ゲーム：艦の特技"],
     "Find and sink the hidden fleet. Salvo and Ship Powers are in here too.": ["找出並擊沉藏起來的艦隊，還有齊射和艦艇技能兩種玩法。", "隠れた艦隊を見つけて沈めましょう。一斉射撃と艦の特技もあります。"],
+    "The 2 A.M. Ghost": ["凌晨兩點的鬼魂", "丑三つ時の幽霊"], "Read a silent ghost's strange dreams, with friends or alone. New pictures every night.": ["解讀沉默鬼魂送來的怪夢，可以和朋友一起玩，也可以自己玩。每晚都有新圖片。", "口をきかない幽霊の不思議な夢を読み解きます。友だちとでも一人でも。絵は毎晩新しくなります。"],
     "Arcade": ["電玩街機", "アーケード"], "Falling monsters and wild powers, against the computer or friends in real time": ["怪獸從天而降，還有瘋狂技能，和電腦或朋友即時對戰", "落ちてくるモンスターと強烈なワザで、コンピューターや友だちとリアルタイム対戦"],
     "Rowdy Blocks": ["亂鬥方塊", "ブロック乱闘"], "Falling jelly monsters, with 26 powers to choose from. A fan game based on Tetris.": ["落下的果凍小怪獸，還有 26 種技能可以選。以《俄羅斯方塊》為靈感的同人遊戲。", "落ちてくるゼリーモンスターと、選べる26のワザ。テトリスをもとにしたファンゲーム。"],
     "Battle": ["亂鬥", "乱闘"], "Fight the computer, with powers and surprises.": ["用技能和電腦對戰，驚喜不斷。", "ワザとハプニングいっぱいで、コンピューターと対戦。"], "Online battle": ["線上亂鬥", "オンライン乱闘"], "2 to 6 players at the same time.": ["2 到 6 人同時對戰。", "2～6人で同時に対戦。"],

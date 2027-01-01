@@ -10,7 +10,7 @@ rsync -az --delete --chmod=D755,F644 -e "ssh -i $SSH_KEY" "$OUT/" "$SERVER:$REMO
 [ -d "$here/../card-server/node_modules/ws" ] || { echo "Run npm ci in card-server first." >&2; exit 1; }
 rsync -az --delete --chmod=D755,F644 --exclude=test -e "ssh -i $SSH_KEY" "$here/../card-server/" "$SERVER:/srv/card-server/"
 # The board game rules and computer players are shared with the page, so the server needs a copy in the same place next to it.
-(cd "$here/../site" && tar -c --mode=u=rw,go=r boards/*/rules.js boards/*/computer.js boards/search.js boards/clock.js poker/cards.js poker/think.js poker/*/rules.js poker/*/computer.js arcade/*/rules.js arcade/*/computer.js) | ssh -i "$SSH_KEY" "$SERVER" 'sudo mkdir -p /srv/site && sudo tar -x --no-same-owner -C /srv/site'
+(cd "$here/../site" && tar -c --mode=u=rw,go=r boards/*/rules.js boards/*/computer.js boards/search.js boards/clock.js poker/cards.js poker/think.js poker/*/rules.js poker/*/computer.js arcade/*/rules.js arcade/*/computer.js ghost/rules.js ghost/computer.js ghost/names.js ghost/starter/night.json) | ssh -i "$SSH_KEY" "$SERVER" 'sudo mkdir -p /srv/site && sudo tar -x --no-same-owner -C /srv/site'
 ssh -i "$SSH_KEY" "$SERVER" 'cat > /tmp/cards.service.new
   sudo install -m 644 /tmp/cards.service.new /etc/systemd/system/cards.service &&
   sudo systemctl daemon-reload && sudo systemctl enable --quiet cards && sudo systemctl restart cards' < "$here/../deploy/cards.service"
@@ -19,6 +19,19 @@ for unit in nightly.service nightly.timer; do
   ssh -i "$SSH_KEY" "$SERVER" "cat > /tmp/$unit && sudo install -m 644 /tmp/$unit /etc/systemd/system/$unit" < "$here/../deploy/$unit"
 done
 ssh -i "$SSH_KEY" "$SERVER" 'sudo systemctl daemon-reload && sudo systemctl enable --quiet --now nightly.timer'
+# The painter of The 2 A.M. Ghost: Python with two libraries, in a folder of its own. Installed once.
+ssh -i "$SSH_KEY" "$SERVER" 'sudo install -d -o ubuntu -g ubuntu /srv/painter /srv/painter-venv'
+rsync -az --delete --chmod=D755,F644 --exclude=__pycache__ --exclude=test -e "ssh -i $SSH_KEY" "$here/../painter/" "$SERVER:/srv/painter/"
+ssh -i "$SSH_KEY" "$SERVER" 'set -e
+  id -u painter >/dev/null 2>&1 || sudo useradd --system --no-create-home --shell /usr/sbin/nologin painter
+  if ! cmp -s /srv/painter/requirements.txt /srv/painter-venv/installed.txt; then
+    dpkg -s python3-venv >/dev/null 2>&1 || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv >/dev/null
+    python3 -m venv /srv/painter-venv && /srv/painter-venv/bin/pip install --quiet --no-cache-dir --only-binary :all: -r /srv/painter/requirements.txt && cp /srv/painter/requirements.txt /srv/painter-venv/installed.txt
+  fi'
+for unit in painter.service painter.timer; do
+  ssh -i "$SSH_KEY" "$SERVER" "cat > /tmp/$unit && sudo install -m 644 /tmp/$unit /etc/systemd/system/$unit" < "$here/../deploy/$unit"
+done
+ssh -i "$SSH_KEY" "$SERVER" 'sudo systemctl daemon-reload && sudo systemctl enable --quiet --now painter.timer'
 ssh -i "$SSH_KEY" "$SERVER" 'cat > /tmp/Caddyfile.new
   caddy validate --adapter caddyfile --config /tmp/Caddyfile.new &&
   sudo install -m 644 /tmp/Caddyfile.new /etc/caddy/Caddyfile &&

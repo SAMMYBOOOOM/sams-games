@@ -1,5 +1,8 @@
 [Unit]
 Description=Sam's Games daily puzzles and game reviews
+# The pictures for The 2 A.M. Ghost come first. Oracle holds the whole machine at 25%, so two jobs at once
+# would only slow each other down.
+After=painter.service
 
 [Service]
 Type=oneshot

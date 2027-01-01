@@ -44,6 +44,11 @@ Play Sea Battle and its variations on one phone, against the computer and online
     node tests/check-sea.mjs
     node tests/check-sea.mjs https://sams-games.duckdns.org
 
+Play The 2 A.M. Ghost on a phone, on a PC as the ghost, tonight's case, every strange event, and online with an accomplice. It also checks that no page is ever sent the answers. `ONLY=menus`, `daily`, `investigator`, `ghost`, `events` or `online` runs a part, and they can run side by side. `events` only works locally:
+
+    node tests/check-ghost.mjs
+    node tests/check-ghost.mjs https://sams-games.duckdns.org
+
 Play Rowdy Blocks with the keyboard, with the keys on a phone's screen, two on one keyboard, and online. `ONLY=menus`, `keys`, `phone`, `modes` or `online` runs a part. They don't need each other, so they can run side by side:
 
     node tests/check-arcade.mjs
@@ -76,8 +81,8 @@ Two lanes side by side, then the two that must run alone. In Git Bash, from this
     SITE=https://sams-games.duckdns.org; OUT=$(mktemp -d)
     run() { local n=$1; shift; "$@" > "$OUT/$n.txt" 2>&1; echo "$n: exit $?, $(grep -c ^PASS "$OUT/$n.txt") passed"; }
     part() { run "$1-$2" env ONLY=$2 node tests/check-$1.mjs $SITE; }
-    (for p in menus phone online; do part arcade $p; done; for p in computer online safe last; do part poker $p; done; run cards node tests/check-cards.mjs $SITE) &
-    (for p in keys modes; do part arcade $p; done; for p in endless new chess more extras; do part boards $p; done; run sea node tests/check-sea.mjs $SITE
+    (for p in menus phone online; do part arcade $p; done; for p in menus,daily investigator,events; do part ghost $p; done; for p in computer online safe last; do part poker $p; done; run cards node tests/check-cards.mjs $SITE) &
+    (for p in keys modes; do part arcade $p; done; for p in ghost online; do part ghost $p; done; for p in endless new chess more extras; do part boards $p; done; run sea node tests/check-sea.mjs $SITE
      for p in arcade site; do run languages-$p env ONLY=$p node tests/check-languages.mjs ${SITE:-site}; done) &
     wait; run sounds node tests/check-sounds.mjs $SITE; run tabs node tests/check-tabs.mjs $SITE; grep ^FAIL "$OUT"/*.txt
 
@@ -85,7 +90,7 @@ For the live site, also run `check-live.mjs`, with and without `--touch`, and `c
 
 ## Options
 
-- Only some games: `ONLY=net,mines node tests/check-live.mjs`
+- Only some games: `ONLY=net,mines node tests/check-live.mjs`. All 40 with `--touch` sometimes need more than the 100 seconds the test allows, and it then says "gave up". Two halves side by side took 12 and 23 seconds
 - A local build: `node tests/check-live.mjs ~/site`
 - Another site: `node tests/check-live.mjs https://example.org`
 - Through an SSH tunnel, when port 443 can't be reached from outside:
@@ -111,6 +116,8 @@ Known causes:
 | "With a finger, a wild asks for a colour" failed in `check-poker.mjs` | No wild came up in 100 seconds, in 2 of 3 games measured on the live site. It now deals again until the first hand has one: 35 of 35 games finished |
 | `check-poker.mjs` gives up after 150 seconds with `ONLY=last` | **Probably** a long online round. Three took 10, 36 and 68 seconds, and a few go over 100 |
 | `reading 'state'` in `check-boards.mjs` with `ONLY=more` | **Probably** a busy PC: making the puzzles has a time limit, and a game was left with none. It happened once beside another suite, and passed alone and live |
+| "the game can be played to the end" failed in `check-ghost.mjs`, live only | A game alone took 39 to 83 seconds in 17 live games, all finished, and the test allowed 70. It now allows 120 |
+| "shogi puzzles" failed in `npm test` after 25 seconds | **Probably** a busy PC, as above. It happened once beside two browser tests, and alone it passed 5 of 5 times in 3 to 8 seconds |
 | A tab isn't loaded ahead | The browser may skip it when busy, and always does while a test tool is attached (`away()` in `browser.mjs` lets go) |
 
 ## Writing a test that doesn't fail by chance
