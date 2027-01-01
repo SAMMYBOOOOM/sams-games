@@ -39,8 +39,8 @@ Oracle can reclaim a free server that sits idle. For ours, idle means under 20% 
 
 ## Lessons
 
-- **Long rounds:** with effects on, a quarter of quick Last Card rounds take over 100 seconds. The online test uses shorter rules, so it doesn't fail by chance.
+- **Look behind a failing test.** One that seemed to be about tabs showed that a lost connection left players on "Connecting…" with no time limit. Steps and known causes are in [testing.md](testing.md).
+- **Grids:** rows of `1fr` grow with what is in them. For equal squares use `minmax(0, 1fr)`.
+- **Hidden information:** the server must leave out what a player may not know, not only the page. Test what is sent, as the Sea Battle tests do.
 - **Names that clash:** the room server once sent a turn `limit` that replaced Safecrackers' own alarm `limit`, and online games drew 30,000 alarms. A test now checks every poker game for this.
-- **A test that fails now and then** may be a real bug. Compare it with the previous commit before blaming a busy PC.
 - **Browser tests** are heavy. Run at most two at once, and the unit tests on their own.
-- `check-languages.mjs` fails two manual checks when run on `site/`, because the compiled puzzles aren't in the repo. They pass on the live site.

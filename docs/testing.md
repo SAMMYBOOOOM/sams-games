@@ -68,4 +68,28 @@ Check that no English is left on any page, menu or settings box in the other lan
       ssh -N -L 8443:127.0.0.1:443 -i ~/.ssh/sam-games.key ubuntu@sams-games.duckdns.org
       node tests/check-live.mjs --via=127.0.0.1:8443
 
-**Lost connections:** on 1 January 2027, about 1 in 20 to 1 in 150 game connections from our PC to the live site never opened, while 300 made on the server itself all did. So it is the line between them, not the server. `client.js` gives up after 4 seconds and tries again. A live test can still fail because of it: repeat it alone before looking for a bug.
+## When a test fails
+
+1. Run that suite again on its own, two or three times. Give it time to finish, and look at its exit code: a suite that was cut off shows no failures either.
+2. If it still fails now and then, don't just blame a busy PC. Find the line that failed and work out what it was waiting for. Print the real values before changing anything.
+3. Compare with the previous commit if the cause isn't clear.
+4. Fix the cause, in the game or in the test. Don't loosen what is checked.
+
+Known causes:
+
+| What you see | Why |
+| --- | --- |
+| "The page did not load" or "could not join", live only | A lost connection. On 1 January 2027, 1 of 150 and 4 of 75 game connections from our PC never opened, while all 300 made on the server did. `client.js` now tries again after 4 seconds |
+| Two "Manual" lines fail in `check-languages.mjs site` | Expected: the manual is only in the built site |
+| A sound measures as silent, noted in the output | **Not explained.** It happened a few times, mostly on a busy PC, and couldn't be repeated on purpose. The test tries once more |
+| A tab isn't loaded ahead | The browser may skip it when busy, and always does while a test tool is attached (`away()` in `browser.mjs` lets go) |
+
+## Writing a test that doesn't fail by chance
+
+Most of the false failures on 1 January came from these:
+
+- **Wait for the result, not for a time.** Use `waitFor`, with longer than the slowest normal case, such as one connection retry.
+- **Measure before choosing a limit.** A simulation showed that a quarter of quick Last Card rounds take over 100 seconds with effects on. Use short rules for a test that must finish a round.
+- **Things move between looking and tapping.** A computer player can take the chip you aimed at. Look again and retry a few times.
+- **Work with a time limit finds less on a busy PC,** such as making puzzles. Give it plenty: it stops as soon as it has enough.
+- **Look at screenshots too.** Every Sea Battle test passed while rows with marks were taller than empty ones.
