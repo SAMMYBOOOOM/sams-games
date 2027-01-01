@@ -25,6 +25,7 @@ export class Rooms {
   // --- What differs between the card room and the board games ------------------------------------------
   get maxSeats() { return MAX_PLAYERS; }
   settings(m) { return { kind: "classic", theme: THEMES.includes(m.theme) ? m.theme : THEMES[0], order: "random" }; }
+  taken(code) { return this.rooms.has(code); }
   arrived() {}
   listed(room) { return { kind: room.kind ?? "classic" }; }
   shown(room, at) { return { kind: room.kind ?? "classic", theme: room.theme, order: room.order ?? "random", game: room.match ? rulesOf(room).viewFor(room.match, at) : null }; }
@@ -122,7 +123,7 @@ export class Rooms {
         const name = this.name(m.name);
         if (this.rooms.size >= this.maxRooms) fail("server_full");
         let code;
-        do code = Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join(""); while (this.rooms.has(code));
+        do code = Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join(""); while (this.taken(code));
         const room = { code, ...this.settings(m), seats: [], host: null, match: null, emptySince: null };
         this.rooms.set(code, room);
         const seat = { name, token: randomBytes(18).toString("base64url"), awaySince: null };

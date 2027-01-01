@@ -34,11 +34,11 @@
 <script type="module">
 import { art } from "/cards/art.js";
 document.getElementById("cardart").innerHTML = [["fox", 7], ["space", 1], ["tea", 6], ["fox", 9]].map(([t, c]) => art(t, c)).join("");
-import { smallBoard } from "/boards/endless/art.js";
 import { MENU_PICTURE, smallDolls } from "/boards/matryoshka/art.js";
+import { chessPicture } from "/boards/chess/art.js";
 import { shogiPicture } from "/boards/shogi/art.js";
 import { xiangqiPicture } from "/boards/xiangqi/art.js";
-document.getElementById("boardart").innerHTML = [xiangqiPicture(), smallDolls(MENU_PICTURE), shogiPicture(), smallBoard("X-oox-O-x")].join("");
+document.getElementById("boardart").innerHTML = [xiangqiPicture(), smallDolls(MENU_PICTURE), shogiPicture(), chessPicture()].join("");
 </script>
 </body>
 </html>

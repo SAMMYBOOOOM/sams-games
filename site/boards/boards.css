@@ -83,7 +83,7 @@ main .ultimate button.last { box-shadow: inset 0 0 0 2px var(--text); }
 .game.chess .row .row { gap: .4rem; }
 .game.chess .row .row button { padding: .3rem .7rem; }
 .game.chess .say { min-height: 4.6rem; margin-bottom: .3rem; }
-div.chess[role=group] { --ink: #50361a; position: relative; display: grid; grid-template-columns: repeat(9, 1fr); margin: 0 auto; background: #cfa566; border-radius: .5rem; }
+div.chess[role=group] { --ink: #50361a; position: relative; display: grid; grid-template-columns: repeat(var(--columns), 1fr); margin: 0 auto; background: #cfa566; border-radius: .5rem; }
 [data-theme=night] div.chess[role=group] { background: #b08a51; }
 .chess.xiangqi { width: min(100%, 54vh); }
 .chess.shogi { width: min(100%, 50vh); }
@@ -109,3 +109,37 @@ main .hand button.picked { border-color: var(--accent); background: var(--raised
 .hand span { display: block; height: 100%; }
 .hand small { position: absolute; right: .15rem; bottom: 0; min-width: 1.1rem; font-weight: 800; }
 .hand small:not(:empty) { background: var(--accent); color: var(--on-accent); border-radius: 1rem; font-size: .75rem; line-height: 1.1rem; }
+
+/* Chess and banqi, which use the same board, and the daily puzzles and game reviews */
+div.chess.chess[role=group] { --light: #ecdfc4; --dark: #a97c50; }
+[data-theme=night] div.chess.chess[role=group] { --light: #d3c3a3; --dark: #8d6540; }
+.game.chess div.chess.chess[role=group]:not(.xiangqi, .shogi, .banqi) { width: min(100%, 58vh); overflow: hidden; }
+.chess.banqi { width: min(100%, 100vh); }
+.taken { min-height: 4.2rem; margin: .5rem 0; }
+.taken div { display: flex; flex-wrap: wrap; gap: .1rem; min-height: 1.5rem; margin-bottom: .2rem; }
+.taken .piece { width: 1.35rem; height: 1.35rem; }
+.marks { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.marks svg { width: 100%; height: 100%; }
+.marks path, .marks circle { fill: none; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: .88; }
+.marks .bad { stroke: #d92d20; }
+.marks .good { stroke: #0a8f4f; }
+.gamecode { text-align: center; }
+.gamecode a { font-weight: 800; letter-spacing: .06em; }
+.gamecode:empty { display: none; }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.picks h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.picks .row { gap: .4rem; }
+main .picks button { min-width: 3.4rem; padding: .3rem .6rem; }
+main .picks button[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+main .picks button.solved { background: #0a8f4f33; }
+main select { min-height: 2.8rem; padding: .4rem .6rem; font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: .6rem; }
+.mistakes { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+main .mistakes button { display: block; width: 100%; text-align: left; }
+main .mistakes button[aria-pressed=true] { border-color: var(--accent); }
+.steps { justify-content: center; margin: .6rem 0; }
+.steps button { min-width: 3rem; }
+.chess .ask { flex-wrap: wrap; align-content: center; }
+.ask:has(button:nth-child(3)) { padding: 0 calc(50% - 8rem); }
+main .ask:has(button:nth-child(3)) button { width: 7rem; padding: .4rem; }
+.player .western, .ask .western { background: #b9a684; border-radius: .4rem; }
+.oneline { flex-wrap: nowrap; }

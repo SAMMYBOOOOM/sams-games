@@ -29,7 +29,7 @@ const HORSE_TO = each((r, c, i) => spots.flatMap((from) => { const h = HORSE[fro
 const SOLDIER = [0, 1].map((side) => each((r, c) => [at(side ? r + 1 : r - 1, c), ...((side ? r > 4 : r < 5) ? [at(r, c - 1), at(r, c + 1)] : [])].filter((t) => t >= 0)));
 const SOLDIER_TO = [0, 1].map((side) => each((r, c, i) => spots.filter((from) => SOLDIER[side][from].includes(i))));
 
-export const pack = (from, to) => from | to << 7;
+export const pack = ({ from, to }) => from | to << 7;
 export const unpack = (m) => ({ from: m & 127, to: m >> 7 & 127 });
 
 // Every move of a side's pieces, before asking whether its general would be left in check.
@@ -125,7 +125,7 @@ export function newRound(starter) {
 }
 export const movesFrom = (s, from) => (s.winner === null ? legal(s.board, sideToMove(s), from).map(unpack) : []);
 export function canPlay(s, { from, to }) {
-  return s.winner === null && Number.isInteger(from) && from >= 0 && from < SPOTS && Number.isInteger(to) && legal(s.board, sideToMove(s), from).includes(pack(from, to)) && to < SPOTS && to >= 0;
+  return s.winner === null && Number.isInteger(from) && from >= 0 && from < SPOTS && Number.isInteger(to) && legal(s.board, sideToMove(s), from).includes(pack({ from, to })) && to < SPOTS && to >= 0;
 }
 export function end(s, winner, why) {
   s.winner = winner;

@@ -6,8 +6,10 @@ import { pathToFileURL } from "node:url";
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".webp": "image/webp", ".txt": "text/plain; charset=utf-8" };
 
-export function serve(root, port = 0) {
+// "answer" can deal with a request first, and returns false to leave it to the files.
+export function serve(root, port = 0, answer = () => false) {
   const server = http.createServer(async (req, res) => {
+    if (answer(req, res)) return;
     let path = decodeURIComponent(new URL(req.url, "http://x").pathname);
     if (path.endsWith("/")) path += "index.html";
     try {

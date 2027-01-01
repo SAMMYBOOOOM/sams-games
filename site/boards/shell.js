@@ -90,11 +90,20 @@ function receive(m) {
     mode = "online";
     notice = "";
     if (m.game) {
+      if (m.game.review && m.game.count >= 10) rememberGame(m);
       ahead = Math.min(ahead, Date.now() - m.now);
       m.game.ends = m.game.deadline && m.game.deadline + ahead;
     }
     inPlace ? update() : render();
   }
+}
+// Chess, xiangqi and shogi games can be looked at again later. Keep their codes on this device.
+function rememberGame(m) {
+  let games = [];
+  try { games = JSON.parse(shared.get("games") ?? "[]"); } catch {}
+  if (games.some((g) => g.id === m.game.review)) return;
+  games.unshift({ id: m.game.review, kind: def.id, names: m.seats.map((s) => s.name), you: m.you, when: Date.now() });
+  shared.set("games", JSON.stringify(games.slice(0, 60)));
 }
 function goHome(message = "") {
   net.close();
@@ -218,7 +227,7 @@ function board() {
   parts.say = h("div", { class: "say", role: "status" });
   parts.next = h("button", { class: "main", id: "next", onclick: next }, T("next"));
   return [h("div", { class: `game ${def.kind ?? ""}` }, h("div", { class: "row spread" }, parts.round, h("div", { class: "row" }, def.tools?.(ui) ?? [], h("button", { id: "leave", onclick: leave }, T(mode === "online" ? "leave" : "menu")))),
-    h("div", { class: "players" }, parts.players), parts.board, parts.clock, parts.say, h("div", { class: "row centre" }, parts.next)), guide()];
+    h("div", { class: "players" }, parts.players), parts.board, parts.clock, parts.say, h("div", { class: "row centre" }, parts.next), (parts.code = h("p", { class: "gamecode muted" }))), guide()];
 }
 function nameOf(p) {
   if (mode === "local") return T(p ? "o" : "x");
@@ -245,6 +254,8 @@ function update(still = false) {
   const said = [h("p", { class: "status" }, words), h("small", {}, small || "")];
   if (parts.say.textContent !== said.map((e) => e.textContent).join("")) parts.say.replaceChildren(...said);
   parts.next.style.visibility = over ? "" : "hidden";
+  const code = over && mode === "online" && g.count >= 10 && g.review;
+  parts.code.replaceChildren(...(code ? [T("gameCode"), " ", h("a", { href: "/boards/review/#" + code }, code), h("br"), T("reviewLater")] : []));
   document.title = (mode === "online" && myTurn ? "● " : "") + `${T("title")} - Sam's Games`;
   tick();
 }

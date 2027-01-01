@@ -46,6 +46,7 @@ export class Position {
     this.b.forEach((p, i) => { if (p) this.change(p, i, 1); });
     this.hands.forEach((l, side) => l.forEach((n, type) => { for (let i = 0; i < n; i++) this.hold(side, type, i, 1); }));
     this.side = 0;
+    this.keen = true;
     if (sideToMove(s)) this.pass();
     this.done = [];
   }
@@ -54,7 +55,7 @@ export class Position {
   hold(side, type, n, way) { const i = (side * 8 + type) * 20 + n; this.total += (side ? -way : way) * HELD[type]; this.h1 ^= HAND1[i]; this.h2 ^= HAND2[i]; }
   pass() { this.side = 1 - this.side; this.h1 ^= TURN1; this.h2 ^= TURN2; }
   unpass() { this.pass(); }
-  moves(list, capturesOnly) { reach(this.b, this.hands[this.side], this.side, list, { capturesOnly, keen: true }); }
+  moves(list, capturesOnly) { reach(this.b, this.hands[this.side], this.side, list, { capturesOnly, keen: this.keen }); }
   check() { return inCheck(this.b, this.side, this.kings[this.side]); }
   score() {
     const { b, kings: [k0, k1] } = this;
@@ -109,8 +110,9 @@ export class Position {
     this.hold(this.side, type, hand[type] - 1, way);
   }
 }
+// settings.only weighs just that one move.
 export function think(s, settings, random) {
-  return search(new Position(s), rootMoves(s, rules, legal([...s.board], s.hands.map((l) => [...l]), sideToMove(s)), REPEATS), settings, random);
+  return search(new Position(s), rootMoves(s, rules, settings.only ? [settings.only] : legal([...s.board], s.hands.map((l) => [...l]), sideToMove(s)), REPEATS), settings, random);
 }
 // Its first few moves vary, so that games against it differ.
 export const choose = (s, level, random) => (canDeclare(s) ? { declare: true }

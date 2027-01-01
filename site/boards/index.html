@@ -15,12 +15,16 @@
 <main class="wrap">
 <h1>Board games</h1>
 <ul class="tiles">
+<li><a href="/boards/daily/"><div class="shot" id="daily"></div><strong>Daily puzzles</strong><span>New checkmate puzzles every night. Can you force the win?</span></a></li>
+<li><a href="/boards/chess/"><div class="shot" id="chess"></div><strong>Chess</strong><span>The classic, with the full rules.</span></a></li>
 <li><a href="/boards/xiangqi/"><div class="shot" id="xiangqi"></div><strong>Xiangqi (Chinese Chess)</strong><span>Horses, cannons and a river. Trap the other general.</span></a></li>
 <li><a href="/boards/shogi/"><div class="shot" id="shogi"></div><strong>Shogi (Japanese Chess)</strong><span>Pieces you capture join your side.</span></a></li>
+<li><a href="/boards/banqi/"><div class="shot" id="banqi"></div><strong>Banqi (Dark Chess)</strong><span>Every piece starts face down. Flip, hunt and gamble.</span></a></li>
 <li><a href="/boards/endless/"><div class="shot" id="endless"></div><strong>Endless Tic-Tac-Toe</strong><span>Your fourth mark makes your oldest disappear. Play the computer or a friend.</span></a></li>
 <li><a href="/boards/matryoshka/"><div class="shot" id="matryoshka"></div><strong>Matryoshka</strong><span>Big dolls cover small ones. Three in a row wins.</span></a></li>
 <li><a href="/boards/ultimate/"><div class="shot" id="ultimate"></div><strong>Ultimate Tic-Tac-Toe</strong><span>Nine boards in one. Your square decides where the other player goes next.</span></a></li>
 </ul>
+<p><a href="/boards/review/">Look at an online game again, with its biggest mistakes</a></p>
 <div id="open"></div>
 </main>
 <script type="module">
@@ -30,6 +34,12 @@ import { MENU_PICTURE, smallDolls } from "/boards/matryoshka/art.js";
 document.getElementById("matryoshka").innerHTML = smallDolls(MENU_PICTURE);
 import { ultimatePicture } from "/boards/ultimate/art.js";
 document.getElementById("ultimate").innerHTML = ultimatePicture();
+import { chessPicture } from "/boards/chess/art.js";
+document.getElementById("chess").innerHTML = chessPicture();
+import { banqiPicture } from "/boards/banqi/art.js";
+document.getElementById("banqi").innerHTML = banqiPicture();
+import { dailyPicture } from "/boards/daily/art.js";
+document.getElementById("daily").innerHTML = dailyPicture(new Date().getDate());
 import { xiangqiPicture } from "/boards/xiangqi/art.js";
 document.getElementById("xiangqi").innerHTML = xiangqiPicture();
 import { shogiPicture } from "/boards/shogi/art.js";

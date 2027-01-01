@@ -20,12 +20,16 @@ If a port times out from outside but works on the server itself, check the secur
 
 ## Card rooms
 
-The `cards` service runs `/srv/card-server` on port 8090, which only the server itself can reach. Caddy passes `/cards/ws` and `/boards/ws` to it. Rooms are saved in `/var/lib/cards/`, as `rooms.json` and `boards.json`. It also reads the board game rules from `/srv/site/`.
+The `cards` service runs `/srv/card-server` on port 8090, which only the server itself can reach. Caddy passes `/cards/ws`, `/boards/ws` and `/boards/api/` to it. Rooms are saved in `/var/lib/cards/`, as `rooms.json` and `boards.json`. It also reads the board game rules from `/srv/site/`.
+
+`nightly.timer` starts `nightly.service` at 2 am US Central time to make puzzles and review games: see [nightly.md](nightly.md).
 
 ## Useful commands on the server
 
     systemctl status cards
     sudo journalctl -u cards -n 50
+    systemctl list-timers nightly.timer
+    sudo journalctl -u nightly -n 50
     systemctl status caddy
     sudo journalctl -u caddy -n 50
     sudo iptables -S INPUT
@@ -34,4 +38,6 @@ The firewall rules from before the web ports were opened are in `/etc/iptables/r
 
 ## If the server disappears
 
-Oracle can reclaim Always Free machines that sit idle. Nothing on the server is unique except card games in progress, so set up a new one with the steps above.
+Oracle can reclaim Always Free machines that sit idle. For this type of machine, [that means](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) that over 7 days its processor was under 20% busy at the 95th percentile, and its network use was under 20%. The nightly work should keep the processor above that, because it runs for at least 2 hours and only about 72 minutes a day are needed. It is not a guarantee: check **CPU utilization** under **Metrics** on the instance's page in the Oracle website, and raise `PUZZLE_HOURS` in `deploy/nightly.service` if the nightly peak is under 20%.
+
+Nothing on the server is unique except games in progress, saved games and old puzzles, so set up a new one with the steps above.

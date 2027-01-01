@@ -1,20 +1,28 @@
 // Plays the board games in real browser pages: against the computer, two on one device, and online.
 //   node tests/check-boards.mjs [https://sams-games.duckdns.org] [--shots=FOLDER]
 // ONLY=endless, ONLY=new or ONLY=chess runs part of it: Endless Tic-Tac-Toe, the next two games and the
-// open lobby, or xiangqi and shogi.
+// open lobby, or xiangqi and shogi. ONLY=more is chess, banqi, the daily puzzles and the game reviews.
 // Without an address it starts its own copy of the site and the room server.
-import { writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Archive, api } from "../card-server/archive.mjs";
 import { BoardRooms } from "../card-server/boards.mjs";
+import { GAMES, makePuzzles } from "../card-server/puzzles.mjs";
+import { review } from "../card-server/review.mjs";
 import { attach } from "../card-server/server.mjs";
 import { serve } from "../scripts/serve.mjs";
 import { launch, sleep } from "./browser.mjs";
 
 const args = process.argv.slice(2), shots = args.find((a) => a.startsWith("--shots="))?.slice(8);
 let base = args.find((a) => !a.startsWith("--"));
+let archive = null; // only for our own copy
 if (!base) {
-  const local = await serve(join(import.meta.dirname, "../site"));
-  attach(local.server, { "/boards/ws": new BoardRooms() });
+  const folder = mkdtempSync(join(tmpdir(), "sams-games-"));
+  process.on("exit", () => rmSync(folder, { recursive: true, force: true }));
+  archive = new Archive(folder);
+  const local = await serve(join(import.meta.dirname, "../site"), 0, api(archive, { perMinute: 1000 }));
+  attach(local.server, { "/boards/ws": new BoardRooms({ archive }) });
   base = local.base;
 }
 setTimeout(() => { console.log("FAIL  gave up after 80 seconds"); process.exit(1); }, 80000).unref();
@@ -22,7 +30,7 @@ const browser = await launch(["--lang=en-US"]), problems = [], PATH = "/boards/e
 const expect = (ok, what) => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}`); if (!ok) problems.push(what); };
 const at = (id) => `document.getElementById("${id}")`;
 
-async function person(name, lang, path = PATH) {
+async function person(name, lang, path = PATH, ready = at("name")) {
   const p = await browser.open((m) => { if (m.method === "Runtime.exceptionThrown") problems.push(`${name}: ${m.params.exceptionDetails.exception?.description}`); }, { separate: true });
   await p.s("Runtime.enable");
   await p.s("Page.enable");
@@ -30,7 +38,7 @@ async function person(name, lang, path = PATH) {
   await p.s("Emulation.setTouchEmulationEnabled", { enabled: true });
   await p.s("Page.addScriptToEvaluateOnNewDocument", { source: `window.confirm = () => true; if (!localStorage.getItem("lang")) localStorage.setItem("lang", "${lang}");` });
   await p.s("Page.navigate", { url: base + path });
-  if (!(await p.waitFor(`!!${at("name")}`, 10000))) throw new Error(name + ": the page did not load");
+  if (!(await p.waitFor(`!!(${ready})`, 10000))) throw new Error(name + ": the page did not load");
   p.press = (id) => p.run(`${at(id)}.click()`);
   p.tap = (cell) => p.run(`document.querySelectorAll(".board button")[${cell}].click()`);
   // The board as nine letters: x, o or -, with the fading mark in capitals.
@@ -376,7 +384,126 @@ async function chessOnline() {
   for (const p of [a, b]) await p.press("leave");
 }
 
-const parts = { chess: [xiangqi, shogi, chessComputers, chessOnline], endless: [oneDevice, computer, online, lateMessages], new: [matryoshka, ultimate, newComputers, openRooms, wrongPage] };
+// --- Chess, banqi, the daily puzzles and the game reviews -------------------------------------------------
+const square = (name) => (8 - name[1]) * 8 + name.charCodeAt(0) - 97, cellAt = (n) => `document.querySelectorAll("${CHESS} > button")[${n}]`;
+const moveTo = (p, m, turned = false) => p.run([square(m), square(m.slice(2))].map((n) => `${cellAt(turned ? 63 - n : n)}.click()`).join("; "));
+const labelOf = (p, n) => p.run(`${cellAt(n)}.getAttribute("aria-label")`);
+async function western() {
+  const p = await person("Castle", "en", "/boards/chess/");
+  await p.press("local");
+  const box = await p.run(`${cellAt(0)}.getBoundingClientRect().width`);
+  expect(box >= 40 && (await p.wide()) <= 0 && (await p.run(fits)), `Chess: the whole game fits a phone screen, with squares ${box.toFixed(1)}px wide`);
+  await p.shoot("c1-start");
+  for (const m of ["e2e4", "d7d5", "g1f3", "d5e4", "f1b5", "c7c6", "e1g1"]) await moveTo(p, m);
+  expect((await labelOf(p, square("f1"))).includes("Rook") && (await labelOf(p, square("g1"))).includes("King"), "Chess: castling moves the rook too");
+  for (const m of ["e4f3", "a2a3", "f3g2", "a3a4", "g2f1"]) await moveTo(p, m); // a pawn takes its way to the last row
+  expect((await p.run(`document.querySelectorAll(".ask button").length`)) === 4, "Chess: a pawn on the last row can become four pieces");
+  await sleep(200);
+  await p.shoot("c2-promote");
+  await p.run(`document.querySelectorAll(".ask button")[0].click()`);
+  expect((await labelOf(p, square("f1"))).includes("Queen") && (await p.run(small)) === "Check!", "Chess: it becomes a queen, with check");
+  const q = await person("Easy", "zh", "/boards/chess/");
+  await q.press("hard");
+  for (let i = 0; i < 4; i++) { await q.waitFor(chessTurn, 9000); await q.run(FREE_CHESS); }
+  expect(await q.waitFor(chessTurn, 9000), "Chess: the hard computer plays");
+  await q.shoot("c3-computer-zh");
+}
+const FREE_BANQI = `(() => { const pick = (l) => l[Math.floor(Math.random() * l.length)]; for (let i = 0; i < 40; i++) { pick([...document.querySelectorAll("${CHESS} > button[aria-disabled=false]")])?.click(); const can = pick([...document.querySelectorAll(".can")]); if (can) return can.click(); if (!${chessTurn} || document.querySelector(".status").textContent !== window.was) return; } })()`;
+async function banqi() {
+  const p = await person("Flip", "zh", "/boards/banqi/");
+  await p.press("local");
+  expect((await p.run(small)).includes("翻開任何一個") && (await p.wide()) <= 0 && (await p.run(fits)), "Banqi: it fits a phone and says how to start");
+  for (let i = 0; i < 9; i++) await p.run(`${cellAt(i * 3)}.click()`);
+  expect((await p.run(`[...document.querySelectorAll("${CHESS} > button")].filter((b) => !b.getAttribute("aria-label").includes("蓋著")).length`)) === 9, "Banqi: each tap turns over one piece");
+  await sleep(400);
+  await p.shoot("b1-flipped-zh");
+  const q = await person("Dark", "en", "/boards/banqi/");
+  await q.press("hard");
+  for (let i = 0; i < 12 && !(await q.run(done)); i++) { await q.waitFor(`${chessTurn} || ${done}`, 9000); await q.run(`window.was = document.querySelector(".status").textContent`); await q.run(FREE_BANQI); }
+  expect(await q.waitFor(`${chessTurn} || ${done}`, 9000), "Banqi: the hard computer plays");
+  await q.shoot("b2-computer");
+}
+// Solves the first puzzle of each game with the answers the server sent, as a player would.
+async function daily() {
+  if (archive) {
+    const day = "2027-01-02", puzzles = Object.keys(GAMES).flatMap((g) => makePuzzles(g, { until: Date.now() + 9000, enough: 1, wanted: { 1: 1, 2: 1 } }).map((p, i) => ({ id: `${g}-${i + 1}`, ...p })));
+    for (const d of ["2027-01-01", day]) archive.write("puzzles", d, { day: d, puzzles });
+  }
+  const p = await person("Daily", "en", "/boards/daily/", "document.querySelector('.picks')"), W = CHESS;
+  expect((await p.wide()) <= 0, "Daily puzzles: the page fits a phone");
+  const list = (await (await fetch(base + "/boards/api/puzzles")).json()).puzzles;
+  await p.shoot("d1-puzzles");
+  for (const g of Object.keys(GAMES)) {
+    const puzzle = list.find((x) => x.game === g && x.moves === 2) ?? list.find((x) => x.game === g), { rules } = GAMES[g], spots = rules.SPOTS, turned = rules.sideToMove(puzzle.state) === 1;
+    await p.run(`document.querySelector("[data-puzzle='${puzzle.id}']").click()`);
+    const tap = (i) => p.run(`document.querySelectorAll("${W} > button")[${turned ? spots - 1 - i : i}].click()`);
+    await p.press("hint");
+    expect((await p.run(`document.querySelectorAll(".marks circle").length`)) === 1 || /Drop/.test(await p.run(`document.querySelector(".status").textContent`)), `Daily puzzles: a hint in ${g}`);
+    for (let tree = puzzle.tree; ; ) {
+      const [key, then] = Object.entries(tree)[0], m = rules.unpack(+key);
+      if (m.drop) await p.run(`document.querySelector(".hand[data-player='${puzzle.state.turn}'] [data-type='${m.drop}']").click()`); else await tap(m.from);
+      await tap(m.to);
+      await p.run(`document.querySelector(".ask [data-promote='${m.promote}']")?.click()`);
+      if (!then) break;
+      tree = then[1];
+      await p.waitFor(`document.querySelectorAll("${W} > button[aria-disabled=false]").length > 0`, 4000);
+    }
+    expect(await p.waitFor(`document.querySelector(".status").textContent.includes("You solved it")`, 3000) && (await p.run(`document.querySelector("[data-puzzle='${puzzle.id}']").classList.contains("solved")`)), `Daily puzzles: solving one in ${g}`);
+  }
+  await p.shoot("d2-solved");
+  expect((await p.run(`document.getElementById("streak").textContent`)).includes("1"), "Daily puzzles: counts days in a row");
+  await p.run(`document.querySelector("[data-puzzle^='chess']").click()`);
+  const first = await p.run(`document.querySelector(".status").textContent`);
+  // Any move that isn't the answer is refused, and the board stays as it was.
+  const before = await p.run(`document.querySelector("${W}").innerText + document.querySelectorAll("${W} .piece").length`), right = +Object.keys(list.find((x) => x.game === "chess").tree)[0], flip = list.find((x) => x.game === "chess").state.turn === 1;
+  await p.run(`(() => { const all = [...document.querySelectorAll("${W} > button")]; for (const b of all.filter((b) => b.getAttribute("aria-disabled") === "false")) { b.click(); const can = all.findIndex((c, i) => c.classList.contains("can") && !(${right} % 64 === (${flip} ? 63 - all.indexOf(b) : all.indexOf(b)))); if (can >= 0) { all[can].click(); document.querySelector(".ask button")?.click(); return; } b.click(); } })()`);
+  expect((await p.run(`document.querySelector(".status").textContent`)).includes("Try again") && (await p.run(`document.querySelectorAll("${W} .piece").length`)) > 0 && first.length > 0 && before.length > 0, "Daily puzzles: a wrong move is refused, and the page says so");
+  await p.press("solution");
+  expect(await p.waitFor(`document.querySelector(".status").textContent.includes("solution")`, 12000), "Daily puzzles: the solution plays itself");
+}
+// A whole online game, saved under its code, and looked at again after the night's review.
+async function reviewed() {
+  const a = await person("Ann", "en", "/boards/chess/");
+  await a.run(`${at("name")}.value = "Ann"`);
+  await a.press("create");
+  await a.waitFor(`!!${at("roomcode")}`, 8000);
+  const b = await person("Ben", "ja", "/boards/chess/#" + (await a.run(`${at("roomcode")}.textContent`)));
+  await b.run(`${at("name")}.value = "Ben"; document.querySelector("#joinform button").click()`);
+  for (const p of [a, b]) await p.waitFor(`!!document.querySelector("${CHESS}")`, 8000);
+  const [white, black] = (await a.run(chessTurn)) ? [a, b] : [b, a], moves = ["a2a3", "a7a6", "h2h3", "h7h6", "e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6", "h5f7"];
+  for (let i = 0; i < moves.length; i++) { const p = i % 2 ? black : white; if (!(await p.waitFor(chessTurn, 5000))) return expect(false, "Review: the online game stopped at move " + i); await moveTo(p, moves[i], p === black); }
+  for (const p of [a, b]) await p.waitFor(done, 4000);
+  const code = await a.run(`document.querySelector(".gamecode a").textContent`);
+  expect(/^[A-Z]{5}-1$/.test(code), "Review: the finished game shows its code, " + code);
+  await a.run(`document.querySelector(".gamecode").scrollIntoView({ block: "end" })`);
+  await a.shoot("r1-code");
+  const c = await person("Later", "en", "/boards/review/#" + code, at("found") + " || " + at("notyet"));
+  expect(await c.run(`!!${at("notyet")}`), "Review: a game waiting for its review can already be stepped through");
+  await c.press("stepfirst");
+  await c.press("stepforward");
+  expect((await labelOf(c, square("a3"))).includes("Pawn") || (await labelOf(c, 63 - square("a3"))).includes("Pawn"), "Review: stepping through the moves");
+  if (archive) {
+    const game = archive.read("games", code);
+    archive.write("games", code, { ...game, review: review(game, { quick: 60, careful: 200 }) });
+    await c.s("Page.reload");
+    await sleep(300);
+    await c.waitFor(`!!${at("found")}`, 8000);
+    await c.run(`document.querySelector("[data-ply='9']").click()`);
+    expect((await c.run(`document.querySelectorAll(".marks path").length`)) === 2 && (await c.run(`document.querySelector(".status").textContent`)).includes("Move 10"), "Review: the biggest mistake is shown with a better move");
+    await sleep(500);
+    await c.shoot("r2-mistake");
+  }
+  await a.press("leave");
+  await b.press("leave");
+  await a.waitFor(`!!${at("name")}`, 4000);
+  await a.s("Page.navigate", { url: base + "/boards/review/" });
+  expect(await a.waitFor(`${at("yourgames")}?.textContent.includes("${code}")`, 6000), "Review: the code is remembered on this device");
+  await a.shoot("r3-list");
+  const d = await person("Nobody", "zh", "/boards/review/#QQQQQ-1", "document.querySelector('.notice')");
+  expect((await d.run(`document.querySelector(".notice").textContent`)).includes("找不到"), "Review: an unknown code says so");
+}
+
+const parts = { more: [western, banqi, daily, reviewed], chess: [xiangqi, shogi, chessComputers, chessOnline], endless: [oneDevice, computer, online, lateMessages], new: [matryoshka, ultimate, newComputers, openRooms, wrongPage] };
 await Promise.all((parts[process.env.ONLY] ?? Object.values(parts).flat()).map((f) => f().catch((e) => { console.log("FAIL  " + e.message); problems.push(e.message); })));
 for (const p of problems) if (p.includes("rror")) console.log("FAIL  " + p);
 console.log(problems.length ? `\n${problems.length} problem(s)` : "\nPASS  board games");

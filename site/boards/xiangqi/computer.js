@@ -74,8 +74,9 @@ export class Position {
     if ((p & 15) === K) this.kings[this.side] = from;
   }
 }
+// settings.only weighs just that one move.
 export function think(s, settings, random) {
-  return search(new Position(s), rootMoves(s, rules, legal([...s.board], sideToMove(s)), REPEATS), settings, random);
+  return search(new Position(s), rootMoves(s, rules, settings.only ? [settings.only] : legal([...s.board], sideToMove(s)), REPEATS), settings, random);
 }
 // Its first few moves vary, so that games against it differ.
 export const choose = (s, level, random) => rules.unpack(think(s, { ...LEVELS[level], ...(level === "hard" && s.count < 6 ? { noise: 12, depth: 5 } : {}) }, random).m);

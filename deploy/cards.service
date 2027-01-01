@@ -4,12 +4,13 @@ After=network.target
 
 [Service]
 ExecStart=/usr/bin/node --max-old-space-size=160 /srv/card-server/server.mjs
-Environment=PORT=8090 ALLOW_ORIGIN=https://sams-games.duckdns.org STATE_FILE=%S/cards/rooms.json BOARDS_FILE=%S/cards/boards.json
+Environment=PORT=8090 ALLOW_ORIGIN=https://sams-games.duckdns.org STATE_FILE=%S/cards/rooms.json BOARDS_FILE=%S/cards/boards.json DATA_DIR=%S/cards
 Restart=always
 RestartSec=2
 
 # Runs as its own throwaway user that can write only to /var/lib/cards.
 DynamicUser=yes
+User=cards
 StateDirectory=cards
 StateDirectoryMode=0700
 ProtectSystem=strict

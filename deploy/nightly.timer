@@ -1,0 +1,10 @@
+[Unit]
+Description=Start the daily puzzles and game reviews at 2 am, US Central time
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 America/Chicago
+# If the server was off at 2 am, start when it is back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

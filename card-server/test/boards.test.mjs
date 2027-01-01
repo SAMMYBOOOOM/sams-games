@@ -41,14 +41,16 @@ test("every position is worked out: the first player wins by starting on a side,
   assert.equal(depth[999999], 13);
   for (let c = 0; c < 9; c++) assert.equal(value[999000 + c * 100 + 99], c % 2 ? -1 : 0);
 });
-test("the perfect computer wins every round it starts, and never loses to the other levels", () => {
+test("the perfect computer wins every round it starts, and hardly ever loses to easy", () => {
+  let lost = 0; // easy can stumble on a win when it starts: about one game in 2000
   for (let i = 0; i < 60; i++) for (const rival of ["easy", "medium"]) for (const starter of [0, 1]) {
     const s = newRound(starter);
     let moves = 0;
     while (s.winner === null && moves++ < 200) place(s, choose(s, s.turn ? rival : "perfect"));
     if (starter === 0) assert.ok(s.winner === 0 && moves <= 13);
-    if (rival === "easy") assert.notEqual(s.winner, 1);
+    if (rival === "easy") lost += s.winner === 1;
   }
+  assert.ok(lost <= 2, `${lost} lost`);
 });
 test("medium usually beats easy", () => {
   let wins = 0;
@@ -168,7 +170,7 @@ test("the hard computers see a win and a threat", () => {
 
 test("every language has the same wording", async () => {
   const shape = (v) => (typeof v === "string" ? (v.match(/\{\d\}/g) ?? []).sort().join() : Array.isArray(v) ? v.map(shape) : Object.fromEntries(Object.keys(v).sort().map((k) => [k, shape(v[k])])));
-  for (const id of Object.keys(GAMES)) {
+  for (const id of [...Object.keys(GAMES), "daily", "review"]) {
     const { TEXT } = await import(`../../site/boards/${id}/text.js`);
     for (const l of ["zh", "ja"]) assert.deepEqual(shape(TEXT[l]), shape(TEXT.en), `${id} ${l}`);
   }

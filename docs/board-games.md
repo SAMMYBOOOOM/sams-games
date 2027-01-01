@@ -1,6 +1,6 @@
 # The board games
 
-`/boards/` lists five games: xiangqi, shogi, Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Each can be played against the computer, by two people on one device, or online.
+`/boards/` lists seven games: chess, banqi, xiangqi, shogi, Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Each can be played against the computer, by two people on one device, or online.
 
 | File | What it does |
 | --- | --- |
@@ -10,8 +10,9 @@
 | `site/boards/GAME/rules.js` | The rules and the computer player, used by both the page and the server |
 | `site/boards/GAME/GAME.js` | Draws that game's board and handles taps |
 | `site/boards/GAME/text.js`, `art.js` | That game's own wording and pictures |
-| `site/boards/chess.js`, `chess-text.js` | What the xiangqi and shogi pages share: moving pieces, captured pieces, wording |
-| `site/boards/xiangqi/computer.js`, `shogi/computer.js` | How those computer players judge a position |
+| `site/boards/chess.js`, `play-chess.js`, `chess-text.js` | What the chess, xiangqi and shogi pages share: moving pieces, captured pieces, wording. Each game's `board.js` describes it to them |
+| `site/boards/GAME/computer.js` | For chess, xiangqi, shogi and banqi: how the computer judges a position |
+| `site/boards/daily/`, `review/`, `studies.js` | The daily puzzles and game reviews: see [nightly.md](nightly.md) |
 | `site/boards/search.js`, `thinker.js` | How they look ahead, and running that in the background |
 | `card-server/boards.mjs` | Online rooms, built on `rooms.mjs` |
 | `site/assets/lobby.js` | The open lobby, shared with the card room (see [open-lobby.md](open-lobby.md)) |
@@ -55,15 +56,27 @@ Both have the full rules. `card-server/test/chess.test.mjs` counts the ways to p
 - **Shogi:** the same position four times is a draw here. In official games it is replayed. 500 moves is a draw, and a king in the far rows can win by the 27-point rule.
 - **Clock:** 60 seconds a move, set by `moveTime` in each `rules.js`.
 
-**The computer** searches ahead: two moves on easy, three on medium, and on hard for 2 seconds (xiangqi) or 2.5 (shogi), which is often nine or ten in the opening on a PC and fewer on a phone. Easy and medium sometimes choose a slightly worse move. Change `LEVELS` in each `computer.js`. It is good enough for casual players, not for strong ones. It thinks in a web worker, so the page stays smooth. Only the page uses `computer.js`, so the server never needs it.
+**The computer** searches ahead: two moves on easy, three on medium, and on hard for 2 seconds (xiangqi) or 2.5 (shogi), which is often nine or ten in the opening on a PC and fewer on a phone. Easy and medium sometimes choose a slightly worse move. Change `LEVELS` in each `computer.js`. It is good enough for casual players, not for strong ones. It thinks in a web worker, so the page stays smooth. The server uses `computer.js` only for the nightly work.
+
+## Chess
+
+The full rules, with castling, en passant and a choice when promoting. The same position three times, or 50 moves each with no capture or pawn move, is a draw at once. In tournaments a player has to claim those. `card-server/test/western.test.mjs` compares the number of possible moves with published figures for five tricky positions.
+
+## Banqi
+
+The rules usually played in Taiwan, which differ from place to place. 50 moves in all with nothing turned over or taken is a draw.
+
+**What lies face down is secret.** The server keeps it in `secret` and never sends it, and the computer player isn't given it either. With two on one device or against the computer, the page itself has to hold it, so someone who reads the page's memory could look.
+
+**The computer** looks ahead at the pieces it can see, and averages what could be under a face-down one. Games between good players are often drawn. The clock gives 30 seconds a move.
 
 ## Online
 
 Two seats and a five-letter code. The game starts when the second player joins. If one leaves, the other keeps the room and someone new can join. A code typed on the wrong game's page opens the right one.
 
-The optional clock gives 15 seconds a move, or 60 in xiangqi and shogi, starting after the first move of a round. Running out loses the round. The server sends its own time with each message, so a phone that has been asleep still shows the time really left.
+The optional clock gives 15 seconds a move, 60 in chess, xiangqi and shogi, or 30 in banqi, starting after the first move of a round. Running out loses the round. The server sends its own time with each message, so a phone that has been asleep still shows the time really left.
 
-`deploy.sh` copies every `rules.js` to `/srv/site/` as well, because the room server imports them from there.
+`deploy.sh` copies every `rules.js` and `computer.js` to `/srv/site/` as well, because the room server imports them from there.
 
 ## Adding another board game
 

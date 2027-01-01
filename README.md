@@ -4,7 +4,8 @@ A free browser games site: https://sams-games.duckdns.org
 
 - **Puzzles:** 40 games from [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/), compiled to WebAssembly, with previews, touch controls and a night mode.
 - **Card room:** two online bluffing games for 2 to 6 players around a virtual table: a classic one with four themes, and Letters from the Deep, a fan version of Lovecraft Letter.
-- **Board games:** Xiangqi (Chinese chess) and shogi (Japanese chess), with the full rules; Endless Tic-Tac-Toe, where your fourth mark makes your oldest disappear; Matryoshka, where big dolls cover small ones; and Ultimate Tic-Tac-Toe, nine boards in one. Play the computer, someone beside you, or a friend online.
+- **Board games:** Chess, xiangqi (Chinese chess) and shogi (Japanese chess), with the full rules; banqi (dark chess); Endless Tic-Tac-Toe, where your fourth mark makes your oldest disappear; Matryoshka, where big dolls cover small ones; and Ultimate Tic-Tac-Toe, nine boards in one. Play the computer, someone beside you, or a friend online.
+- **Daily puzzles and game reviews:** every night the server makes new checkmate puzzles, and finds the biggest mistakes in the chess, xiangqi and shogi games played online.
 - **Open lobby:** hosts can make a room public, so anyone can join it without a code.
 
 The whole site is in English, Traditional Chinese and Japanese. There are no accounts, ads or tracking.
@@ -38,7 +39,7 @@ Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `ca
     node tests/check-cards.mjs https://sams-games.duckdns.org
     node tests/check-boards.mjs https://sams-games.duckdns.org
 
-More detail: [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [the open lobby](docs/open-lobby.md).
+More detail: [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [daily puzzles and game reviews](docs/nightly.md), [the open lobby](docs/open-lobby.md).
 
 ## Credits
 

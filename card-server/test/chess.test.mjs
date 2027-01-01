@@ -184,7 +184,7 @@ for (const [name, r, c] of [["xiangqi", xiangqi, xiangqiComputer], ["shogi", sho
       while (s.winner === null && s.count < 150) {
         const all = r.movesFrom(s, -1), m = all[Math.floor(Math.random() * all.length)];
         before.push(facts(p));
-        assert.ok(p.make(r.pack.length === 1 ? r.pack(m) : r.pack(m.from, m.to)));
+        assert.ok(p.make(r.pack(m)));
         assert.ok(r.play(s, m));
         assert.equal(facts(p), facts(new c.Position(s)));
       }

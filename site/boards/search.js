@@ -8,8 +8,10 @@
 //   check()                    whether the side to move is in check
 //   score()                    how good it looks for the side to move, in about hundredths of a pawn
 //   gain(m)                    above 0 for a capture or promotion, and more for better ones
-//   stuck()                    the value for the side to move of having no move: normally -1, a loss
-const WIN = 30000, SURE = 29000, FAR = 48;
+//   stuck()                    the value for the side to move of having no move: -1 for a loss, 0 for a draw
+//   mayPass()                  optional: false when giving up a move would mislead, as in chess endings
+export const WIN = 30000, SURE = 29000; // a score past SURE is a forced win
+const FAR = 48;
 const BITS = 18, SIZE = 1 << BITS, EXACT = 1, LOW = 2, HIGH = 3;
 const OUT = {};
 
@@ -73,7 +75,7 @@ export function search(pos, root, { depth: deepest, ms, noise = 0, calm = true }
       if (v > SURE) v -= ply; else if (v < -SURE) v += ply;
       if (known === EXACT || (known === LOW && v >= beta) || (known === HIGH && v <= alpha)) return v;
     }
-    if (mayPass && !check && depth >= 3 && Math.abs(beta) < SURE && pos.score() >= beta) {
+    if (mayPass && !check && pos.mayPass?.() !== false && depth >= 3 && Math.abs(beta) < SURE && pos.score() >= beta) {
       pos.pass();
       const v = -look(depth - 3, -beta, -beta + 1, ply + 1, false);
       pos.unpass();
@@ -115,7 +117,7 @@ export function search(pos, root, { depth: deepest, ms, noise = 0, calm = true }
   }
 
   const order = root.map((r) => ({ ...r, by: random() })).sort((a, b) => a.by - b.by);
-  let answer = order[0].m, reached = 0;
+  let answer = order[0].m, reached = 0, score = 0;
   path1[0] = pos.h1;
   path2[0] = pos.h2;
   try {
@@ -137,6 +139,7 @@ export function search(pos, root, { depth: deepest, ms, noise = 0, calm = true }
       }
       order.sort((a, b) => scores.get(b) - scores.get(a));
       reached = depth;
+      score = top;
       if (noise && top < SURE) {
         let high = -Infinity;
         for (const r of order) {
@@ -147,7 +150,7 @@ export function search(pos, root, { depth: deepest, ms, noise = 0, calm = true }
       if (Math.abs(top) > SURE || Date.now() > until) break; // decided
     }
   } catch (e) { if (e !== OUT) throw e; }
-  return { m: answer, depth: reached, nodes };
+  return { m: answer, score, depth: reached, nodes };
 }
 
 // Random numbers that are the same every time, for identifying positions.

@@ -1,0 +1,27 @@
+[Unit]
+Description=Sam's Games daily puzzles and game reviews
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node --max-old-space-size=200 /srv/card-server/nightly.mjs
+Environment=DATA_DIR=%S/cards ZONE=America/Chicago HOURS=3.5 PUZZLE_HOURS=2
+TimeoutStartSec=5h
+
+# Anything else the server has to do comes first.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+MemoryMax=300M
+
+# The same throwaway user and folder as cards.service.
+DynamicUser=yes
+User=cards
+StateDirectory=cards
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+TasksMax=32

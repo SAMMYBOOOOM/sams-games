@@ -15,7 +15,7 @@ setTimeout(() => { console.log("FAIL  gave up after 80 seconds"); process.exit(1
 const list = readFileSync(join(import.meta.dirname, "../site/puzzles/index.html"), "utf8");
 const games = [...list.matchAll(/href="play\/(\w+)\.html"/g)].map((m) => m[1]).filter((g) => !process.env.ONLY || process.env.ONLY.split(",").includes(g));
 // Names, and letters that mean the same in every language.
-const FINE = /Sam's Games|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
+const FINE = /Sam's Games|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
 const LEFT = `(() => { const out = new Set(), fine = ${FINE};
   const add = (t) => { if (/[A-Za-z]{2,}/.test(t.replace(fine, ""))) out.add(t.trim().replace(/\\s+/g, " ").slice(0, 90)); };
   const walk = document.createTreeWalker(document.body, 4);
@@ -110,11 +110,17 @@ for (const [l, home, room, puzzle, tag] of [["zh", "紙牌室", "紙牌室", "�
   await v.go("/boards/");
   const game = l === "zh" ? "無限井字棋" : "無限三目並べ";
   report((await v.run(text)).includes(game) && !(await v.run(LEFT)).length, `Board games in ${l}`, (await v.run(LEFT)).join(" | "));
-  for (const [id, name] of [["endless", game], ["matryoshka", l === "zh" ? "俄羅斯娃娃棋" : "マトリョーシカ"], ["ultimate", l === "zh" ? "終極井字棋" : "アルティメット三目並べ"], ["xiangqi", l === "zh" ? "象棋" : "シャンチー"], ["shogi", l === "zh" ? "日本將棋" : "将棋"]]) {
+  for (const [id, name] of [["endless", game], ["matryoshka", l === "zh" ? "俄羅斯娃娃棋" : "マトリョーシカ"], ["ultimate", l === "zh" ? "終極井字棋" : "アルティメット三目並べ"], ["xiangqi", l === "zh" ? "象棋" : "シャンチー"], ["shogi", l === "zh" ? "日本將棋" : "将棋"], ["chess", l === "zh" ? "西洋棋" : "チェス"], ["banqi", "暗棋"]]) {
     await v.go(`/boards/${id}/`);
     const menu = await v.run(LEFT);
     await v.run(`document.getElementById("local").click()`);
     report((await v.run("document.title")).includes(name) && !menu.length && !(await v.run(LEFT)).length, `${id} in ${l}`, [...menu, ...(await v.run(LEFT))].join(" | "));
+    await shoot(v, id + "-" + l);
+  }
+  for (const [id, name] of [["daily", l === "zh" ? "每日棋題" : "今日の詰め問題"], ["review", l === "zh" ? "對局檢討" : "対局の振り返り"]]) {
+    await v.go(`/boards/${id}/`);
+    await v.waitFor(`document.querySelectorAll("#app > *").length > 2`, 5000);
+    report((await v.run("document.title")).includes(name) && !(await v.run(LEFT)).length, `${id} in ${l}`, (await v.run(LEFT)).join(" | "));
     await shoot(v, id + "-" + l);
   }
   await v.go("/puzzles/doc/mines.html");
