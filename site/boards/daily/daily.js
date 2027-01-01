@@ -37,19 +37,21 @@ function begin() {
   helped = done = false;
   render();
 }
+const clack = () => Sound.play(state.last?.taken ? "take" : puzzle.game === "xiangqi" ? "stone" : "wood");
 const solver = () => puzzle.state.turn;
 const ui = {
   T, game: () => state, seat: () => solver(), marks: () => marks, hint(text) { message = text; marks = []; show(); },
   mine: () => !done && state.winner === null && state.turn === solver() && waiting === null,
   act(m) {
     const move = GAMES[puzzle.game].rules.pack(m);
-    if (!Object.hasOwn(node, move)) { message = T(puzzle.game === "shogi" ? "wrongShogi" : "wrong"); marks = []; return show(true); }
+    if (!Object.hasOwn(node, move)) { message = T(puzzle.game === "shogi" ? "wrongShogi" : "wrong"); marks = []; Sound.play("skip"); return show(true); }
     forward(move);
   },
 };
 function forward(move) {
   const { rules } = GAMES[puzzle.game], next = node[move], now = chosen;
   rules.play(state, rules.unpack(+move));
+  clack();
   marks = [];
   if (!next) return finish();
   message = helped ? "" : T("good");
@@ -57,6 +59,7 @@ function forward(move) {
     waiting = null;
     if (now !== chosen) return;
     rules.play(state, rules.unpack(next[0]));
+    clack();
     node = next[1];
     show();
     if (helped) waiting = setTimeout(() => { waiting = null; if (now === chosen) forward(Object.keys(node)[0]); }, 900);
@@ -67,6 +70,7 @@ function finish() {
   done = true;
   message = T(helped ? "shown" : "done");
   if (!helped) {
+    Sound.play("win", 300);
     const all = solved();
     all[data.day] = [...new Set([...(all[data.day] ?? []), puzzle.id])];
     store.set("solved", JSON.stringify(Object.fromEntries(Object.entries(all).sort().slice(-90))));

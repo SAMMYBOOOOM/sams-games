@@ -16,6 +16,8 @@
 //   guide(ui)         optional: pictures for "How to play"
 //   build(ui)         makes the elements of the board
 //   update(ui, still) brings them up to date with ui.game(). "still" means without movement
+//   sound             the sound of a move: a name from /assets/sound.js, or sound(state, before) which returns one or a list.
+//                     Without it, pieces sound like wood, and taking one is heard
 //   small(ui)         optional: a line of help under the status, or about how the round ended
 // ui has T (words), game() (the state), mine() (whether this device may move), seat() (which player
 // this device is, or null with two on one device), act(move), hint(text) to explain why something can't be
@@ -35,6 +37,7 @@ let level = null, solo = null; // a game on this device: { round, starter, score
 let room = null, code = codeFromLink(), notice = "", copied = false;
 let parts = null;    // the elements of the board on screen, kept so that only changes move
 let thinking = null, clock = null, asked = 0;
+let heard = null; // the last position a sound was made for
 let past = []; // a game on this device: how it was before each move, for taking them back
 const family = FAMILIES.find((f) => f.includes(def.id)) ?? [def.id];
 let ahead = Infinity; // how far this device's clock is ahead of the server's. Late messages make it look larger, so the smallest seen is right
@@ -119,7 +122,7 @@ function goHome(message = "") {
   if (room) { store.set("seat." + room.code, null); store.set("last", null); }
   clearTimeout(thinking);
   asked++;
-  mode = room = solo = null;
+  mode = room = solo = heard = null;
   code = "";
   notice = message;
   history.replaceState(null, "", location.pathname);
@@ -336,6 +339,20 @@ function nameOf(p) {
   return mode === "computer" ? T("robot") : room.seats[p].name;
 }
 
+// A move, a check, and how the round ended. Nothing is heard on joining or on coming back to a game.
+function listen(g) {
+  const place = JSON.stringify([g.marks, g.cells, g.dolls, g.board, g.count, g.heard]), old = heard;
+  heard = { game: room?.code ?? solo, round: g.round, place, winner: g.winner, turn: g.turn, state: structuredClone(g) };
+  if (!old || old.game !== heard.game) return;
+  const on = mode === "online", again = old.round !== g.round;
+  if (old.place !== place && !again) {
+    const made = typeof def.sound === "function" ? def.sound(g, old.state) : g.last?.taken ? "take" : def.sound ?? "wood";
+    [made].flat().forEach((name, i) => Sound.play(name, i * 260));
+  }
+  if (g.winner !== null && old.winner === null) return Sound.play(g.winner < 0 ? "turn" : me() === null || g.winner === me() ? "win" : "lose", 650);
+  if (g.check && old.place !== place) return Sound.play("check", 200);
+  if (on && g.winner === null && g.turn === me() && (old.turn !== g.turn || again)) Sound.play("turn", 450);
+}
 // Brings the board on screen up to date, moving only what changed. "still" skips the movement.
 function update(still = false) {
   if (!parts) return;
@@ -349,6 +366,7 @@ function update(still = false) {
     e.children[2].textContent = g.score[p];
   });
   def.update(ui, still);
+  listen(g);
   const words = over ? g.winner < 0 ? T("draw") : (me() === null ? T("wins", nameOf(g.winner)) : T(g.winner === me() ? "youWin" : "youLose"))
     : mode === "computer" && g.turn === 1 ? T("thinking") : me() === g.turn ? T("yourTurn") : T("turn", nameOf(g.turn));
   const ask = !over && g.ask, asking = ask && (ask.from === me() ? T("asked") : T(ask.what === "undo" ? "asksUndo" : "asksDraw", nameOf(ask.from)));

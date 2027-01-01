@@ -9,7 +9,7 @@ const { canPlace, canPlayIn, OPEN, SHARED } = rules;
 let board, smalls, cells, shown, won;
 
 runGame({
-  id: "ultimate", TEXT, levels: ["easy", "medium", "hard"], rules, badge: mark,
+  id: "ultimate", TEXT, sound: "pen", levels: ["easy", "medium", "hard"], rules, badge: mark,
   build(ui) {
     shown = Array(81).fill(-1);
     won = Array(9).fill(OPEN);

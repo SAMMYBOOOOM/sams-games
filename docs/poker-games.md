@@ -11,7 +11,7 @@
 | `site/poker/table.js` | The pages: menu, rooms, table, hand, results, "How to play" |
 | `site/poker/art.js`, `text.js`, `poker.css` | The card pictures, the wording and the look |
 | `site/poker/safecrackers/safecrackers.js`, `words.js` | Safecrackers' own menu, table, results and wording, since it has no turns |
-| `site/poker/lastcard/lastcard.js`, `art.js`, `words.js`, `lastcard.css` | Last Card's own menu, table, cards, wording and look, since people act out of turn |
+| `site/poker/lastcard/lastcard.js`, `effects.js`, `art.js`, `words.js`, `lastcard.css` | Last Card's own menu, table, cards, wording and look, since people act out of turn |
 | `card-server/poker.mjs` | Online rooms, built on `rooms.mjs` |
 
 ## Rules
@@ -56,6 +56,13 @@ Classic, Quick, House party and Merciless are ready-made sets (`PRESETS`). Where
 - If every card is in someone's hand and nobody can play, the lowest hand wins the round. The same happens after 150 turns for each player, since some mixes of rules could go on for ever.
 
 Online, the host sets the rules in the waiting room. The computers use the chosen level, and there can be a time limit for each turn. Hard's numbers (`WEIGHTS` in `computer.js`) came from playing many thousands of rounds. Luck matters a lot: alone against three medium players, hard wins about 30% of classic rounds instead of 25%.
+
+### Effects
+
+Each action is acted out before the next move: a stop sign on whoever is skipped, arrows for a reverse, a big number and flying cards for draw cards, and the new colour spreading over the table. `rules.js` lists what an action set off in `fx`, and how long each effect lasts in `LASTS`. The computers wait for that, online too. `effects.js` draws them in a layer above the page.
+
+- **Speed:** the button above the table gives normal (about a second each), fast (half) or off. Online, the computers always wait for the normal speed, as the players may have chosen differently.
+- Your own move is sent when the effects end. Jumping in, saying "Last card!" and catching someone go at once, because those are races.
 
 ## The computer
 

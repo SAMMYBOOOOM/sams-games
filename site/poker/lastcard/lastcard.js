@@ -3,16 +3,29 @@
 import { h, storage } from "/assets/client.js";
 import { runPoker } from "../table.js";
 import { PAINT, arrow, back, face, shape } from "./art.js";
+import { effects } from "./effects.js";
 import * as brain from "./computer.js";
 import * as rules from "./rules.js";
 
 const COLOURS = ["red", "yellow", "green", "blue"], store = storage("lastcard.");
 const load = () => { try { return JSON.parse(store.get("rules")) ?? {}; } catch { return {}; } };
 
-function live({ T, lang, act, render, nameOf, online }) {
+const SPEEDS = { normal: 1, fast: 0.5, off: 0 };
+
+function live({ T, lang, act: send, render, nameOf, online }) {
   const saved = load();
   let options = rules.clean(saved.options), size = saved.size >= rules.MIN && saved.size <= rules.MAX ? saved.size : 4;
   let choosing = null, shouting = false, old = null, opened = {}; // choosing: a card that still needs a colour or a player
+  const fx = effects({ T, nameOf }), motion = () => (store.get("motion") in SPEEDS ? store.get("motion") : "normal"), speed = () => SPEEDS[motion()];
+  let waiting = null; // a move made while the last card's effects are still going. It is sent when they end
+  // Jumping in and catching someone are races, so those go at once.
+  function act(m, race = false) {
+    clearTimeout(waiting?.timer);
+    waiting = null;
+    if (race || !fx.left()) return send(m);
+    waiting = { card: m.card, timer: setTimeout(() => { waiting = null; send(m); }, fx.left()) };
+    render();
+  }
   const title = (k) => T.list("o_" + k)[0], name = (c) => (rules.isWild(c) ? T("w" + rules.kindOf(c)) : T("card", T(COLOURS[rules.colourOf(c)]), rules.faceOf(c) < 10 ? rules.faceOf(c) : T("f" + rules.faceOf(c))));
   const few = (cards) => h("span", { class: "few", role: "img", "aria-label": cards.map(name).join(", "), svg: cards.map(face).join("") });
   const fold = (id, label, ...inside) => h("details", { id, open: !!opened[id], ontoggle: (e) => { opened[id] = e.target.open; } }, h("summary", {}, label), ...inside);
@@ -56,17 +69,17 @@ function live({ T, lang, act, render, nameOf, online }) {
   function tap(g, c) {
     if (!playable(g).includes(c)) return;
     const others = rules.alive(g).filter((p) => p !== g.you);
-    choosing = { card: c, colour: rules.isWild(c) ? null : undefined, to: rules.needsPlayer(g, g.hand, c) && others.length > 1 ? null : undefined };
+    choosing = { card: c, racing: !mine(g), colour: rules.isWild(c) ? null : undefined, to: rules.needsPlayer(g, g.hand, c) && others.length > 1 ? null : undefined };
     settle();
   }
   function settle(more = {}) {
     Object.assign(choosing, more);
     if (choosing.colour === null || choosing.to === null) return render();
-    const { card, colour, to } = choosing, call = shouting;
+    const { card, colour, to, racing } = choosing, call = shouting;
     choosing = null;
     shouting = false;
     render();
-    act({ act: "play", card, colour, to, call });
+    act({ act: "play", card, colour, to, call }, racing);
   }
   function picker(g) {
     const colour = choosing.colour === null;
@@ -77,13 +90,13 @@ function live({ T, lang, act, render, nameOf, online }) {
   }
   function hand(g, can) {
     const turn = mine(g), cards = g.hand, rows = Math.max(1, Math.ceil(cards.length / (cards.length > 27 ? 13 : 9))), each = Math.ceil(cards.length / rows);
-    return h("div", { class: "mine", role: "group", "aria-label": T("yourCards") }, Array.from({ length: rows }, (_, r) => h("div", { class: "cards", style: `--n: ${Math.max(each, 7)}` }, cards.slice(r * each, (r + 1) * each).map((c) => h("button", { type: "button", class: `card${can.includes(c) ? " can" : turn ? " cannot" : ""}${choosing?.card === c ? " chosen" : ""}`, "data-card": c, "aria-label": name(c), "aria-disabled": String(!can.includes(c)), svg: face(c), onclick: () => tap(g, c) })))));
+    return h("div", { class: "mine", role: "group", "aria-label": T("yourCards") }, Array.from({ length: rows }, (_, r) => h("div", { class: "cards", style: `--n: ${Math.max(each, 7)}` }, cards.slice(r * each, (r + 1) * each).map((c) => h("button", { type: "button", class: `card${can.includes(c) ? " can" : turn ? " cannot" : ""}${choosing?.card === c || waiting?.card === c ? " chosen" : ""}`, "data-card": c, "aria-label": name(c), "aria-disabled": String(!can.includes(c)), svg: face(c), onclick: () => tap(g, c) })))));
   }
   function buttons(g, can) {
     const turn = mine(g), risky = g.risk !== null && !rules.sameSide(g, g.risk, g.you) && !g.out[g.you], last = g.options.call > 0 && turn && g.hand.length === 2 && can.length > 0, drawing = turn && g.drawn === null && rules.mayDraw(g, g.hand);
     return h("div", { class: "row centre" },
-      g.risk === g.you ? h("button", { class: "main shout", id: "shout", onclick: () => act({ act: "call" }) }, T("shout")) : last && h("button", { id: "shout", class: shouting ? "main" : "", "aria-pressed": String(shouting), onclick: () => { shouting = !shouting; render(); } }, T(shouting ? "shouting" : "shout")),
-      risky && h("button", { class: "main shout", id: "catch", onclick: () => act({ act: "catch" }) }, T("catch", nameOf(g, g.risk))),
+      g.risk === g.you ? h("button", { class: "main shout", id: "shout", onclick: () => act({ act: "call" }, true) }, T("shout")) : last && h("button", { id: "shout", class: shouting ? "main" : "", "aria-pressed": String(shouting), onclick: () => { shouting = !shouting; render(); } }, T(shouting ? "shouting" : "shout")),
+      risky && h("button", { class: "main shout", id: "catch", onclick: () => act({ act: "catch" }, true) }, T("catch", nameOf(g, g.risk))),
       turn && rules.mayChallenge(g) && h("button", { id: "challenge", onclick: () => act({ act: "challenge" }) }, T("challenge")),
       turn && g.drawn !== null ? mayKeep(g) && h("button", { id: "keep", onclick: () => act({ act: "keep" }) }, T("keep")) : h("button", { id: "draw", class: drawing && !can.length ? "main" : "", disabled: !drawing, onclick: () => act({ act: "draw" }) }, turn && g.pending ? T("takeAll", g.pending.n) : T(g.options.until ? "drawOn" : "draw")));
   }
@@ -114,16 +127,20 @@ function live({ T, lang, act, render, nameOf, online }) {
   // A card just played comes from whoever played it, and new cards arrive in the hand.
   function drawn(g) {
     const was = old, turn = mine(g);
-    old = { moves: g.moves, round: g.round, top: g.top, hand: g.hand, turn };
+    old = { moves: g.moves, round: g.round, top: g.top, hand: g.hand, turn, fx: g.fx?.id, done: g.phase === "done" };
+    if (was && was.fx !== g.fx?.id) g.phase === "done" ? fx.stop() : fx.play(g, speed());
+    if (was && was.round !== g.round) Sound.play("deal");
+    else if (was && was.top !== g.top) Sound.play("card");
+    if (was && g.phase === "done" && !was.done) Sound.play(rules.sameSide(g, g.you, g.winner) ? "win" : "lose", 500);
     if (online()) {
       if (turn) document.title = "● " + document.title;
-      if (turn && was && !was.turn) navigator.vibrate?.(40);
+      if (turn && was && !was.turn) { navigator.vibrate?.(40); Sound.play("turn", fx.left() + 250); }
     }
     if (!was || g.phase === "done" || was.moves === g.moves || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ease = { duration: 300, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" }, fresh = was.round !== g.round;
     const top = document.querySelector("[data-top]"), from = g.by !== null && document.querySelector(`[data-place="${g.by}"]`);
     if (top && from && was.top !== g.top && !fresh) { const a = from.getBoundingClientRect(), b = top.getBoundingClientRect(); top.animate([{ transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px, ${a.y + a.height / 2 - b.y - b.height / 2}px) scale(.6)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], ease); }
-    [...document.querySelectorAll(".mine .card")].filter((c) => fresh || !was.hand.includes(+c.dataset.card)).forEach((c, i) => c.animate([{ transform: "translateY(-5rem)", opacity: 0 }, { transform: "none", opacity: 1 }], { ...ease, delay: Math.min(i, 12) * 35 }));
+    [...document.querySelectorAll(".mine .card")].filter((c) => fresh || !was.hand.includes(+c.dataset.card)).forEach((c, i) => c.animate([{ transform: "translateY(-5rem)", opacity: 0 }, { transform: "none", opacity: 1 }], { ...ease, delay: (g.fx?.list.some((x) => x.t === "take" && x.to === g.you) ? fx.left() * 0.6 : 0) + Math.min(i, 12) * 35 }));
   }
   const change = (x) => { options = x.options ?? options; size = x.size ?? size; store.set("rules", JSON.stringify({ options, size })); render(); };
   return {
@@ -131,7 +148,10 @@ function live({ T, lang, act, render, nameOf, online }) {
     wish: () => ({ mode: options, team: size }), // what a new room starts with
     about: () => T("sameRules"),
     waiting: (room, host, send) => { old = null; return h("div", {}, setup(room.mode, Math.max(room.team, room.seats.length), room.seats.length, (x) => send({ t: "setup", mode: x.options, team: x.size }), !host)); },
-    top: (g) => h("span", { class: "muted" }, [T("roundNo", g.round), g.options.goal !== "one" && T("v_goal_" + g.options.goal)].filter(Boolean).join(" · ")),
+    pace: (s) => rules.pace(s, speed()),
+    left: () => { fx.stop(); clearTimeout(waiting?.timer); waiting = old = null; },
+    top: (g) => [h("span", { class: "muted" }, [T("roundNo", g.round), g.options.goal !== "one" && T("v_goal_" + g.options.goal)].filter(Boolean).join(" · ")),
+      h("button", { id: "motion", onclick: () => { const all = Object.keys(SPEEDS); store.set("motion", all[(all.indexOf(motion()) + 1) % all.length]); if (!speed()) fx.stop(); render(); } }, T("motion", T("motion_" + motion())))],
     board, drawn,
     guide: () => [h("h3", {}, T("cardsHeading")), h("ul", { class: "samples kinds" }, [[10, 10], [11, 31], [12, 52], [80, 80], [81, 81], [13, 73], [14, 14], [82, 82], [83, 83], [84, 84], [85, 85]].map(([k, c]) => h("li", {}, few([c]), h("span", {}, T("g_" + k))))),
       h("h3", {}, T("optionsHeading")), h("ul", {}, Object.keys(rules.OPTIONS).filter((k) => T.list("o_" + k)[1]).map((k) => h("li", {}, h("strong", {}, title(k)), lang() === "en" ? ": " : "：", T.list("o_" + k)[1])))],

@@ -198,6 +198,34 @@ async function lastTouch() {
   }
   expect(asked && played, "last card: with a finger, a wild asks for a colour, can be cancelled, and is played");
 }
+// Every effect is acted out on a real table, says who it is about, and clears away by itself.
+async function lastEffects() {
+  const p = await person("Last effects", "en", "/poker/lastcard/");
+  await p.run(`document.querySelector('[data-choice="size:6"]').click()`);
+  await p.press("begin"); await sleep(600);
+  await p.run(`document.querySelector(".table").scrollIntoView()`);
+  const label = () => p.run(`${at("motion")}.textContent`);
+  expect((await label()) === "Effects: normal" && (await p.run(`document.querySelector(".centre").getBoundingClientRect().bottom <= innerHeight`)), "last card effects: normal at first, and the table still fits one screen");
+  await p.run(`(async () => { const { effects } = await import("/poker/lastcard/effects.js"), { default: words } = await import("/poker/lastcard/words.js");
+    window.fx = effects({ T: (k) => words.en[k] ?? k, nameOf: (g, p) => "Computer " + p });
+    window.show = (...list) => fx.play({ fx: { id: 1, list }, people: Array(6).fill({}), out: Array(6).fill(false) }, 1); })()`);
+  const all = { skip: `{ t: "skip", to: [1] }`, reverse: `{ t: "reverse", dir: -1 }`, colour: `{ t: "colour", colour: 3 }`, plus: `{ t: "plus", n: 4, to: 2, colour: 0 }`, take: `{ t: "take", n: 4, to: 2 }`, swap: `{ t: "swap", p: 0, to: 3 }`, rotate: `{ t: "rotate", dir: 1 }`, shuffle: `{ t: "shuffle" }`, call: `{ t: "call", p: 4 }`, caught: `{ t: "caught", p: 5 }`, bluff: `{ t: "bluff", p: 1 }`, honest: `{ t: "honest", p: 1 }`, jump: `{ t: "jump", p: 2 }`, out: `{ t: "out", p: 3 }`, threw: `{ t: "threw", p: 1, n: 3 }` };
+  const missing = [];
+  for (const [t, x] of Object.entries(all)) {
+    await p.run(`show(${x})`);
+    await sleep(700); // well into it
+    if (!(await p.run(`document.querySelectorAll("#fx > *").length`)) || (await p.wide()) > 0) missing.push(t);
+    if (["skip", "reverse", "colour", "plus", "take", "call"].includes(t)) await p.shoot("last-fx-" + t);
+  }
+  expect(!missing.length, `last card effects: each one is drawn, and nothing is too wide ${missing}`);
+  await p.run(`show(${all.plus}, ${all.take})`);
+  const left = await p.run(`fx.left()`);
+  expect(left > 1500 && left < 2400 && (await p.waitFor(`fx.left() === 0 && !document.querySelector("#fx > *")`, 4000)), `last card effects: a draw four takes about two seconds and clears away (${Math.round(left)} ms)`);
+  await p.press("motion"); const fast = await label();
+  await p.press("motion"); const off = await label();
+  await p.go("/poker/lastcard/", at("begin")); await p.press("begin"); await sleep(300);
+  expect(fast === "Effects: fast" && off === "Effects: off" && (await label()) === off, "last card effects: the speed can be changed, and is remembered");
+}
 async function lastOnline() {
   const all = await Promise.all([0, 1].map((i) => person("Last online " + i, "en", "/poker/lastcard/"))), [a, b] = all;
   await a.run(`document.querySelector('[data-choice="set:party"]').click(); document.querySelector('[data-choice="size:3"]').click()`);
@@ -234,7 +262,7 @@ async function folder() {
   expect(await p.waitFor(`document.body.innerText.includes("Opener")`, 6000), "an open room is listed in the folder");
   await host.press("leave");
 }
-const parts = { computer: [computer("big2", "zh", "hard", 13), computer("doudizhu", "ja", "hard", 17)], safe: [safeAlone("basic", "zh"), safeAlone("advanced", "en"), safeAlone("master", "ja"), safeOnline], last: [lastAlone("classic", "en", 4, 1), lastAlone("party", "zh", 6, 1), lastAlone("merciless", "ja", 3, 1), lastAlone("quick", "en", 10, 1), lastTouch, lastOnline], online: [folder, online("big2", "doudizhu", 2, 4), online("doudizhu", "big2", 3, 3)] };
+const parts = { computer: [computer("big2", "zh", "hard", 13), computer("doudizhu", "ja", "hard", 17)], safe: [safeAlone("basic", "zh"), safeAlone("advanced", "en"), safeAlone("master", "ja"), safeOnline], last: [lastAlone("classic", "en", 4, 1), lastAlone("party", "zh", 6, 1), lastAlone("merciless", "ja", 3, 1), lastAlone("quick", "en", 10, 1), lastTouch, lastEffects, lastOnline], online: [folder, online("big2", "doudizhu", 2, 4), online("doudizhu", "big2", 3, 3)] };
 await Promise.all((parts[process.env.ONLY] ?? Object.values(parts).flat()).map((f) => f().catch((e) => { console.log("FAIL  " + e.message); problems.push(e.message); })));
 console.log(problems.length ? "\n" + problems.join("\n") : "\nNo problems");
 await browser.close();

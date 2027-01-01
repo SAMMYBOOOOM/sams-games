@@ -100,7 +100,13 @@ function live({ T, lang, act, render, nameOf, cardName, online }) {
     waiting: (room, host, send) => h("div", {}, setup(room.mode, Math.max(room.team, room.seats.length), (x) => send({ t: "setup", ...x }), !host)),
     top: (g) => h("div", { class: "tally" }, h("span", { class: "muted" }, T("heist", g.heist)), counter(T("vaults", g.vaults), g.vaults, 3, OPEN, LOCK), h("span", { class: "red" }, counter(T("alarms", g.alarms, g.limit), g.alarms, g.limit, BELL, BELL))),
     board,
-    drawn(g) { old = { heist: g.heist, board: g.board.length }; },
+    drawn(g) {
+      const chips = JSON.stringify(g.chips), done = g.phase === "done";
+      if (old && old.heist !== g.heist) Sound.play("deal");
+      else if (old && old.board !== g.board.length) Sound.play("card");
+      else if (old && old.chips !== chips) Sound.play("chip");
+      if (old && done && !old.done) Sound.play(g.result.ok ? "win" : "lose", 500);
+      old = { chips, done, heist: g.heist, board: g.board.length }; },
     guide: () => ["o", "p"].map((kind) => [h("h3", {}, T(kind === "o" ? "obstacles" : "helpers")), h("ul", {}, Array.from({ length: 10 }, (_, i) => h("li", {}, h("strong", {}, card(kind, i + 1)[0]), " ", card(kind, i + 1)[1])))]),
   };
 }

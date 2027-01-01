@@ -12,7 +12,7 @@ const quiet = matchMedia("(prefers-reduced-motion: reduce)");
 let board, cells, trays, shown, count, picked = null; // picked: { size } from the tray, or { from }
 
 runGame({
-  id: "matryoshka", TEXT, levels: ["easy", "medium", "hard"], rules, badge: (p) => doll(p, 2),
+  id: "matryoshka", TEXT, sound: "doll", levels: ["easy", "medium", "hard"], rules, badge: (p) => doll(p, 2),
   build(ui) {
     shown = Array(9).fill("");
     count = null;

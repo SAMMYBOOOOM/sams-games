@@ -7,6 +7,7 @@ Night mode is the default. The button at the top right switches to day mode, and
 | `site.css` | Page colours and layout, for every page |
 | `game.css` | Restyles the puzzle pages |
 | `theme.js` | The night/day button |
+| `sound.js` | The sounds and their switch |
 | `touch.js` | Touch controls |
 | `board.js` | Board colours for each puzzle, and fitting the board to the page |
 
@@ -15,6 +16,14 @@ Night mode is the default. The button at the top right switches to day mode, and
 `touch.js` turns taps, holds and drags into the mouse buttons the puzzles expect, and adds the mode buttons, keypads and zoom under the board. The button names for each puzzle are in `MODES`, and the one-line help is in `HINTS`. The controls only appear on touch screens.
 
 Most puzzles never need a drag, so sliding a finger scrolls the page or the zoomed board and never plays a move. Puzzles that are played by dragging are listed in `DRAGS`. When zoomed they need two fingers, or the Move button. Pinching the board zooms it in every puzzle. The hold time is 200 ms, or 350 ms in the dragging puzzles.
+
+## Sounds
+
+`sound.js` makes every sound in the browser, so there are no sound files or licences. Sam chose this version over recordings on 1 January 2027. A page calls `Sound.play("card")` with a name from `MADE`.
+
+- The switch is beside the night/day button on every page except the puzzles, which have no sounds. The choice is remembered for the whole site. Sound is on at first.
+- Browsers allow no sound until the page has been touched.
+- Board games: `listen()` in `shell.js` notices moves, checks and results. A game sets `sound` if it shouldn't sound like wood. Big 2 and Dou Dizhu are in `table.js`, and the other games in their own scripts.
 
 ## Languages
 

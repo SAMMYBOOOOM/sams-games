@@ -104,13 +104,18 @@ function receive(m) {
     if (act) waitingActs.push(act);
     if (act && !stage) perform();
     else render();
+    if (!act && before && g && before.log.at(-1)?.id !== g.log.at(-1)?.id) Sound.play(before.round !== g.round ? "deal" : "card"); // nothing is acted out
     if (!stage) announce();
   }
 }
 
+let heardEnd = true; // whether the end of this round has been heard, or was already there on arriving
 function announce() {
   const g = room?.game, myTurn = !!g && g.turn === room.you && (g.phase === "play" || g.phase === "keep");
-  if (myTurn && !wasMyTurn && navigator.vibrate) navigator.vibrate(60);
+  if (myTurn && !wasMyTurn) { navigator.vibrate?.(60); Sound.play("turn"); }
+  const over = g?.result ?? null;
+  if (over && !heardEnd) Sound.play(over.winners.includes(room.you) ? "win" : "lose", 200);
+  heardEnd = !!over;
   if (myTurn !== wasMyTurn) { wasMyTurn = myTurn; title(); }
 }
 
@@ -161,6 +166,7 @@ const boxOf = (e) => { const r = e?.getBoundingClientRect(); return r && { x: r.
 // Flies a face-down card between two places. The faces only show once it has arrived.
 async function fly(from, to, delay = 0) {
   if (skipping || still.matches || !from || !to) return;
+  if (!delay) Sound.play("card");
   if (delay) await wait(delay);
   if (skipping) return;
   const card = h("div", { class: "flying" }, h("span", { class: "back" }));
@@ -217,6 +223,7 @@ async function perform() {
       Object.assign(s, { deck: after.deck + seats.length + 1, hand: [], log: [], turn: null });
       if (fresh) render(); else paint();
       tell(events[0]);
+      Sound.play("shuffle");
       await wait(500);
       await Promise.all(seats.map((i, n) => fly(deck(), boxOf(handOf(i)), n * 130)));
       s.deck -= seats.length;
@@ -259,6 +266,7 @@ async function perform() {
         if (e.p === you) s.hand = [];
         tell(e, "bad", e.cards.length ? e.cards : s.spot);
         placeOf(e.p)?.classList.add("hit");
+        Sound.play("skip");
         await wait(1800);
       } else if (e.t === "discard") {
         p.cards--;

@@ -7,6 +7,7 @@ window.WORDS = {
     "Sam's Games": ["Sam's Games", "Sam's Games"],
     // Page furniture
     "☀ Day": ["☀ 日間", "☀ 昼"], "☾ Night": ["☾ 夜間", "☾ 夜"],
+    "Turn sound off": ["關閉音效", "効果音をオフにする"], "Turn sound on": ["開啟音效", "効果音をオンにする"],
     "Switch to day mode": ["切換到日間模式", "昼モードに切り替える"], "Switch to night mode": ["切換到夜間模式", "夜モードに切り替える"],
     "Puzzles": ["益智遊戲", "パズル"], "Card room": ["紙牌室", "カードルーム"],
     "Puzzles by Simon Tatham": ["Simon Tatham 的益智遊戲", "Simon Tatham のパズル集"],

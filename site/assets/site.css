@@ -72,3 +72,7 @@ a.folder:hover { border-color: var(--accent); }
   #lang { max-width: 6rem; padding: .35rem .2rem; font-size: .92rem; }
   .bar-buttons { gap: .35rem; }
 }
+
+/* The sound switch, added by sound.js */
+.bar #sound { display: grid; place-items: center; min-width: 2.5rem; padding: .3rem .5rem; }
+#sound svg { display: block; width: 1.35rem; height: 1.35rem; }

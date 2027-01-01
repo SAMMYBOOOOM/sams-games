@@ -9,7 +9,7 @@ const { canPlace, leaving } = rules;
 let board, cells, shown;
 
 runGame({
-  id: "endless", TEXT, levels: ["easy", "medium", "perfect"], warm: rules.solve, badge: mark,
+  id: "endless", TEXT, sound: "pen", levels: ["easy", "medium", "perfect"], warm: rules.solve, badge: mark,
   rules: { ...rules, choose: (s, level) => ({ cell: rules.choose(s, level) }) },
   build(ui) {
     shown = Array(9).fill(null);

@@ -85,6 +85,7 @@ function goHome(why = "") {
   clearTimeout(thinking);
   asked++;
   mode = room = solo = before = null;
+  live?.left?.();
   picked.clear();
   code = "";
   notice = why;
@@ -137,7 +138,7 @@ function others() {
         const m = p && brain.choose(rules.view(state, p));
         if (m && rules.act(state, p, m)) { render(); return others(); }
       }
-    }, rules.pace ? 650 * rules.pace(state) : Math.min(650, 1950 / (solo.people.length - 1)));
+    }, rules.pace ? 650 * (live.pace ?? rules.pace)(state) : Math.min(650, 1950 / (solo.people.length - 1)));
     return;
   }
   if (state.winner !== null || state.turn === 0) return;
@@ -344,6 +345,11 @@ function move(g) {
   before = { round: g.round, gone: g.gone.length, again: g.again, phase: g.phase, over: g.winner !== null };
   if (!old || g.turn === g.you !== old.mine) shownHints = -1;
   before.mine = g.turn === g.you;
+  const dealt = !old || old.round !== g.round || old.again !== g.again, played = !dealt && g.gone.length > old.gone;
+  if (dealt) { if (old || solo) Sound.play("deal"); }
+  else if (played) Sound.play(["bomb", "rocket"].includes(g.table?.kind.type) ? "boom" : "card");
+  if (old && g.winner !== null && !old.over) Sound.play((id === "doudizhu" ? (g.winner === g.landlord) === (g.you === g.landlord) : g.winner === g.you) ? "win" : "lose", 600);
+  else if (old && mode === "online" && before.mine && !old.mine && g.winner === null) Sound.play("turn", 300);
   if (still.matches) return;
   const slideIn = { duration: 300, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" };
   if (!old || old.round !== g.round || old.again !== g.again) return app.querySelectorAll(".mine .card").forEach((c, i) => c.animate([{ transform: "translateY(-9rem) rotate(-8deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { ...slideIn, delay: i * 28 }));

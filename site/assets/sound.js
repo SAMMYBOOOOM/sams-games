@@ -1,0 +1,129 @@
+// The sounds, and one switch for all of them, which the whole site shares. They are made here as they
+// are needed, so there are no files to download. Load it in <head> after theme.js, and call
+// Sound.play("card") with a name from MADE. The puzzles by Simon Tatham have no sounds.
+(function () {
+  var on = true;
+  try { on = localStorage.getItem("sound") !== "off"; } catch (e) {}
+  var ctx = null, out = null, now = 0, latest = {};
+
+  // --- Making a sound --------------------------------------------------------------------------------
+  // Each part starts t seconds from now and lasts d seconds.
+  function fade(t, d, loud, rise) {
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now + t);
+    g.gain.linearRampToValueAtTime(loud, now + t + (rise || 0.004));
+    g.gain.exponentialRampToValueAtTime(0.0001, now + t + d);
+    g.connect(out);
+    return g;
+  }
+  function tone(t, from, d, loud, type, to) {
+    var o = ctx.createOscillator();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(from, now + t);
+    o.frequency.exponentialRampToValueAtTime(to || from, now + t + d);
+    o.connect(fade(t, d, loud));
+    o.start(now + t);
+    o.stop(now + t + d);
+  }
+  function noise(t, d, from, loud, q, to, type, rise) {
+    var b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * d), ctx.sampleRate), x = b.getChannelData(0);
+    for (var i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+    s.buffer = b;
+    f.type = type || "bandpass";
+    f.Q.value = q || 1;
+    f.frequency.setValueAtTime(from, now + t);
+    f.frequency.exponentialRampToValueAtTime(to || from, now + t + d);
+    s.connect(f);
+    f.connect(fade(t, d, loud, rise));
+    s.start(now + t);
+  }
+  function times(n, f) { for (var i = 0; i < n; i++) f(i); }
+
+  var MADE = {
+    // Cards
+    card: function () { noise(0, 0.07, 2600, 0.7, 0.8, 1200); tone(0.01, 170, 0.06, 0.3); },
+    deal: function () { times(7, function (i) { noise(i * 0.085, 0.06, 3200 + i * 90, 0.5, 0.8, 1700); }); },
+    shuffle: function () { times(22, function (i) { noise(i * 0.03, 0.035, 2400 + Math.random() * 1500, 0.4, 1); }); noise(0.75, 0.18, 1500, 0.5, 0.7, 3200); },
+    chip: function () { tone(0, 2900, 0.07, 0.25, "triangle"); tone(0.045, 3500, 0.09, 0.25, "triangle"); noise(0, 0.02, 5000, 0.4); },
+    // Last Card
+    skip: function () { tone(0, 320, 0.13, 0.4, "square", 170); tone(0.15, 210, 0.24, 0.4, "square", 95); },
+    reverse: function () { tone(0, 260, 0.28, 0.35, "triangle", 950); tone(0.28, 950, 0.3, 0.35, "triangle", 260); noise(0, 0.55, 900, 0.25, 2, 2600); },
+    plus: function () { tone(0, 110, 0.3, 0.8, "sine", 45); noise(0, 0.13, 900, 0.6, 0.7, 250); times(4, function (i) { noise(0.28 + i * 0.1, 0.06, 3000, 0.5, 0.8, 1600); }); },
+    wild: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(i * 0.07, f, 0.28, 0.25, "triangle"); }); },
+    // Boards
+    wood: function () { tone(0, 420, 0.07, 0.6, "triangle", 230); noise(0, 0.03, 1700, 0.7); },
+    stone: function () { tone(0, 1250, 0.06, 0.45, "triangle", 900); noise(0, 0.018, 4200, 0.7); },
+    take: function () { tone(0, 260, 0.12, 0.8, "triangle", 120); noise(0, 0.05, 1100, 0.8); tone(0.08, 420, 0.07, 0.4, "triangle", 240); },
+    check: function () { tone(0, 740, 0.18, 0.35, "triangle"); tone(0.14, 988, 0.3, 0.35, "triangle"); },
+    pen: function () { noise(0, 0.12, 3400, 0.35, 2, 4600, "bandpass", 0.03); noise(0.15, 0.13, 4300, 0.35, 2, 3000, "bandpass", 0.03); },
+    doll: function () { tone(0, 300, 0.13, 0.6, "sine", 170); tone(0.02, 610, 0.08, 0.25, "triangle", 430); noise(0, 0.03, 900, 0.5); },
+    // Sea Battle
+    splash: function () { noise(0, 0.1, 500, 0.6, 0.8, 1400); noise(0.06, 0.55, 2400, 0.5, 0.6, 600, "bandpass", 0.05); tone(0.1, 300, 0.12, 0.2, "sine", 700); },
+    boom: function () { noise(0, 0.8, 1500, 1, 0.5, 70, "lowpass"); tone(0, 120, 0.6, 0.9, "sine", 32); },
+    sink: function () { MADE.boom(); noise(0.5, 1.1, 900, 0.4, 0.6, 180, "bandpass", 0.15); times(7, function (i) { tone(0.8 + i * 0.13, 180 + Math.random() * 160, 0.1, 0.25, "sine", 420 + Math.random() * 250); }); },
+    sonar: function () { tone(0, 1150, 1, 0.35); tone(0.45, 1150, 0.8, 0.1); },
+    // Every game
+    turn: function () { tone(0, 660, 0.12, 0.3); tone(0.1, 880, 0.22, 0.3); },
+    win: function () { [523, 659, 784].forEach(function (f, i) { tone(i * 0.11, f, 0.16, 0.3, "triangle"); }); [1047, 784, 1319].forEach(function (f) { tone(0.35, f, 0.65, 0.18, "triangle"); }); },
+    lose: function () { [392, 349, 294, 220].forEach(function (f, i) { tone(i * 0.17, f, i > 2 ? 0.6 : 0.2, 0.3, "triangle"); }); },
+  };
+
+  function make(name) {
+    try { now = ctx.currentTime; MADE[name](); } catch (e) {} // a sound must never stop a game
+  }
+  function play(name, after) { // after: milliseconds to wait
+    if (!on || !MADE[name]) return;
+    if (after > 0) { setTimeout(function () { play(name); }, after); return; }
+    var time = Date.now();
+    if (time - (latest[name] || 0) < 40) return; // the same thing twice at once
+    latest[name] = time;
+    window.dispatchEvent(new CustomEvent("sound", { detail: name })); // for the tests
+    // Browsers allow sound only once someone has touched the page. Before that it would wait and come late.
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    if (!wake()) return;
+    if (ctx.state === "running") make(name);
+    else ctx.resume().then(function () { if (Date.now() - time < 1000) make(name); }, function () {});
+  }
+  function wake() {
+    var Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return false;
+    if (!ctx) {
+      ctx = new Audio();
+      out = ctx.createDynamicsCompressor(); // keeps several at once from crackling
+      out.connect(ctx.destination);
+    }
+    return true;
+  }
+  // A phone can take a moment to start its audio, so that begins with the first touch, before any sound.
+  ["pointerup", "keydown"].forEach(function (type) {
+    window.addEventListener(type, function () { if (on && wake() && ctx.state !== "running") ctx.resume().catch(function () {}); }, true);
+  });
+
+  // --- The switch ------------------------------------------------------------------------------------
+  var HORN = '<path d="M3 9v6h4l5 4V5L7 9Z" fill="currentColor"/>', LINES = ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  function label(button) {
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + HORN + '<path d="' + (on ? "M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" : "M16 9.500l5 5M21 9.500l-5 5") + '"' + LINES + "</svg>";
+    button.setAttribute("aria-label", on ? "Turn sound off" : "Turn sound on"); // lang.js translates it
+  }
+  function labels() { document.querySelectorAll("#sound").forEach(label); }
+  document.addEventListener("DOMContentLoaded", function () {
+    var theme = document.querySelector("[data-theme-toggle]");
+    if (!theme) return;
+    var button = document.createElement("button");
+    button.type = "button";
+    button.id = "sound";
+    label(button);
+    button.addEventListener("click", function () {
+      on = !on;
+      try { localStorage.setItem("sound", on ? "on" : "off"); } catch (e) {}
+      if (!on && ctx) ctx.suspend();
+      labels();
+      play("turn");
+    });
+    theme.before(button);
+  });
+  window.addEventListener("storage", function (e) { if (e.key === "sound") { on = e.newValue !== "off"; labels(); } }); // changed in another tab
+
+  window.Sound = { play: play, names: Object.keys(MADE), get on() { return on; } };
+})();

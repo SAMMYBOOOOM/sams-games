@@ -23,7 +23,7 @@ function guide({ T }) {
   }))]);
 }
 runGame({
-  id: "banqi", TEXT, levels: ["easy", "medium", "hard"], kind: "chess", pause: 500,
+  id: "banqi", TEXT, sound: "stone", levels: ["easy", "medium", "hard"], kind: "chess", pause: 500,
   // The computer player isn't given what is face down.
   rules: { ...rules, choose: (s, level) => think("banqi", { ...s, secret: null }, level) },
   warm: () => warm("banqi"),

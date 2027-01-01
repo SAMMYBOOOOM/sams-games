@@ -286,3 +286,33 @@ test("online: what the room adds never replaces something the game itself sends"
     for (const p of all) rooms.handle(p, { t: "leave" });
   }
 });
+test("effects: what each action sets off, in order, and how long the computers wait for it", () => {
+  const list = (s) => s.fx.list.map(({ t, ...x }) => [t, x]);
+  const s = game(["rs r+2 rr w w4 r1 r2", BIG, BIG.replaceAll("b", "g"), "y1 y2 y3"], "r7", { challenge: false }), id = s.fx.id;
+  go(s, 0, "rs");
+  assert.deepEqual([s.fx.id, list(s)], [id + 1, [["skip", { to: [1] }]]]);
+  assert.ok(!go(s, 1, "b1")); // refused, so nothing changes
+  assert.equal(s.fx.id, id + 1);
+  s.turn = 0; go(s, 0, "r+2");
+  assert.deepEqual(list(s), [["plus", { n: 2, to: 1 }], ["take", { to: 1, n: 2 }]]);
+  assert.ok(r.pace(s) * 650 > r.fxTime(s) && r.pace(s, 0) === 1.7 && r.pace(s, 0.5) < r.pace(s));
+  s.turn = 0; go(s, 0, "rr");
+  assert.deepEqual(list(s), [["reverse", { dir: -1 }]]);
+  s.turn = 0; go(s, 0, "w", { colour: 2 });
+  assert.deepEqual(list(s), [["colour", { colour: 2 }]]);
+  s.turn = 0; go(s, 0, "w4", { colour: 0 });
+  assert.deepEqual(list(s), [["plus", { n: 4, to: 3, colour: 0 }], ["take", { to: 3, n: 4 }]]);
+  s.turn = 0; go(s, 0, "r1");
+  assert.deepEqual(list(s), [["call", { p: 0 }]]);
+  const t = game(["r1 r2", BIG, BIG], "r7");
+  go(t, 0, "r1", { call: false });
+  assert.deepEqual(list(t), []);
+  does(t, 1, "catch");
+  assert.deepEqual(list(t), [["caught", { p: 0 }], ["take", { to: 0, n: 2 }]]);
+  const u = game(["w4 r1 r2", BIG], "r7");
+  go(u, 0, "w4", { colour: 1 });
+  does(u, 1, "challenge"); // they had red cards
+  assert.deepEqual(list(u), [["bluff", { p: 0 }], ["take", { to: 0, n: 4 }]]);
+  delete u.fx; // a game saved before there were effects
+  assert.ok(r.pace(u) > 0 && does(u, 1, "draw") && u.fx.id === 1);
+});

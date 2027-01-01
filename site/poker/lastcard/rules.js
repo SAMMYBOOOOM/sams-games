@@ -47,8 +47,9 @@ const mixed = (cards) => shuffled(cards.length).map((i) => cards[i]);
 // --- A game ------------------------------------------------------------------------------------------------
 // risk: who has one card, hasn't said so, and can be caught. pending: cards the next player must take.
 // did: what last happened to each player. news: the last thing worth telling everyone.
+// fx: what the last action set off, in order, for the page to act out. Its id goes up with every action.
 export function newGame(n, options) {
-  const s = { n, options: clean(options), round: 0, moves: 0, first: shuffled(n)[0], score: Array(n).fill(0), over: null };
+  const s = { n, options: clean(options), round: 0, moves: 0, first: shuffled(n)[0], score: Array(n).fill(0), over: null, fx: { id: 0, list: [] } };
   deal(s);
   return s;
 }
@@ -83,6 +84,7 @@ export const mayChallenge = (s) => !!s.pending?.open;
 export const needsPlayer = (s, hand, c) => (faceOf(c) === SWAP || (s.options.seven && faceOf(c) === 7)) && !empties(hand, c);
 
 // --- Playing ------------------------------------------------------------------------------------------------
+const show = (s, t, more = {}) => { s.fx.list.push({ t, ...more }); };
 const tell = (s, t, p, more = {}) => { s.news = { t, p, at: s.moves, ...more }; };
 function give(s, p, n) { // returns how many there were to give
   let got = 0;
@@ -102,6 +104,7 @@ function drop(s, p) { // the mercy rule
   s.hands[p] = [];
   s.did[p] = null;
   tell(s, "out", p);
+  show(s, "out", { p });
   const left = alive(s);
   if (left.every((x) => sameSide(s, x, left[0]))) finish(s, left[0]);
 }
@@ -112,7 +115,8 @@ function goTo(s, p) {
   s.did[p] = null;
 }
 function take(s, p, n) { // takes cards and misses the turn
-  const got = give(s, p, n);
+  const from = s.fx.list.length, got = give(s, p, n);
+  s.fx.list.splice(from, 0, { t: "take", to: p, n: got }); // before they drop out
   if (!s.out[p]) s.did[p] = { t: "took", n: got };
   s.pending = null;
   goTo(s, after(s, p));
@@ -140,15 +144,17 @@ function play(s, p, m) {
   const open = kindOf(c) === FOUR && s.options.challenge && !s.pending, bluff = bluffs(s, hand, c), jumped = s.turn !== p, was = s.colour;
   turned(s);
   goTo(s, p);
-  if (jumped) tell(s, "jumped", p);
+  if (jumped) { tell(s, "jumped", p); show(s, "jump", { p }); }
   const gone = face === ALL ? hand.filter((x) => x !== c && colourOf(x) === colourOf(c)) : [];
   s.hands[p] = hand.filter((x) => x !== c && !gone.includes(x));
   s.pile.push(...gone, c);
   Object.assign(s, { top: c, by: p, colour: isWild(c) ? m.colour : colourOf(c), stuck: 0 });
-  if (gone.length) tell(s, "threw", p, { n: gone.length });
+  if (gone.length) { tell(s, "threw", p, { n: gone.length }); show(s, "threw", { p, n: gone.length }); }
   const draws = drawsOf(c);
   if (draws) s.pending = { n: (s.pending?.n ?? 0) + draws, by: p, open, bluff, was };
   const next = after(s, p);
+  if (draws) show(s, "plus", { n: s.pending.n, to: next, ...(isWild(c) && { colour: m.colour }) });
+  else if (isWild(c)) show(s, "colour", { colour: m.colour });
   if (!s.hands[p].length) { // the next player still takes their cards, and they count
     if (draws) give(s, next, s.pending.n);
     if (s.phase === "play") finish(s, p);
@@ -159,28 +165,31 @@ function play(s, p, m) {
     [s.hands[p], s.hands[to]] = [s.hands[to], s.hands[p]];
     moved = true;
     tell(s, "swapped", p, { to });
+    show(s, "swap", { p, to });
   } else if (face === 0 && s.options.seven) {
     const order = alive(s), old = order.map((x) => s.hands[x]);
     order.forEach((x, i) => { s.hands[after(s, x)] = old[i]; });
     moved = true;
     tell(s, "rotated", p);
+    show(s, "rotate", { dir: s.dir });
   } else if (face === SHUFFLE) {
     const cards = mixed(s.hands.flat()), order = alive(s);
     for (const x of order) s.hands[x] = [];
     for (let x = next; cards.length; x = after(s, x)) s.hands[x].push(cards.pop());
     moved = true;
     tell(s, "shuffled", p);
+    show(s, "shuffle");
   }
   if (moved) { s.said = s.hands.map((h) => h.length === 1); s.lacks.fill(null); s.did.fill(null); }
-  else if (s.hands[p].length === 1) { s.said[p] = m.call === true || !s.options.call; if (!s.said[p]) s.risk = p; }
+  else if (s.hands[p].length === 1) { s.said[p] = m.call === true || !s.options.call; if (!s.said[p]) s.risk = p; else if (m.call === true) show(s, "call", { p }); }
   else s.said[p] = false;
 
   if (draws) {
     goTo(s, next);
     if (s.options.stack === "no" && !open) take(s, next, s.pending.n); // nothing to decide
-  } else if (face === SKIP_ALL) { for (const x of others) s.did[x] = { t: "skipped" }; } else {
+  } else if (face === SKIP_ALL) { for (const x of others) s.did[x] = { t: "skipped" }; show(s, "skip", { to: others }); } else {
     if (face === REVERSE) s.dir = -s.dir;
-    if (face === SKIP || (face === REVERSE && others.length === 1)) { s.did[next] = { t: "skipped" }; goTo(s, after(s, next)); } else goTo(s, after(s, p));
+    if (face === SKIP || (face === REVERSE && others.length === 1)) { s.did[next] = { t: "skipped" }; show(s, "skip", { to: [next] }); goTo(s, after(s, next)); } else { if (face === REVERSE) show(s, "reverse", { dir: s.dir }); goTo(s, after(s, p)); }
   }
   return true;
 }
@@ -196,6 +205,7 @@ function draw(s, p) {
     n++;
     last = s.hands[p].at(-1);
   } while (s.options.until && !s.out[p] && !(fits(s, last) && mayEnd(s, s.hands[p], last)));
+  if (n) show(s, "drew", { to: p, n });
   if (s.phase !== "play") return true;
   if (!n && ++s.stuck >= alive(s).length) { // every card is in someone's hand and nobody can go on
     finish(s, lowest(s));
@@ -213,13 +223,22 @@ function challenge(s, p) {
   const { n, by, bluff } = s.pending;
   turned(s);
   tell(s, bluff ? "bluff" : "honest", p, { to: by, n: bluff ? n : n + 2 });
+  show(s, bluff ? "bluff" : "honest", { p: by });
   if (!bluff) { take(s, p, n + 2); return true; }
   s.pending = null;
-  const got = give(s, by, n);
+  const from = s.fx.list.length, got = give(s, by, n);
+  s.fx.list.splice(from, 0, { t: "take", to: by, n: got });
   if (!s.out[by]) s.did[by] = { t: "took", n: got };
   return true; // and the challenger plays as usual
 }
 export function act(s, p, m) {
+  const was = s.fx;
+  s.fx = { id: (was?.id ?? 0) + 1, list: [] }; // games saved before there were effects have none
+  if (perform(s, p, m)) return true;
+  s.fx = was;
+  return false;
+}
+function perform(s, p, m) {
   if (m.act === "next") {
     if (s.phase !== "done") return false;
     if (s.over) Object.assign(s, { over: null, round: 0, score: s.score.map(() => 0), first: s.winner });
@@ -243,13 +262,17 @@ export function act(s, p, m) {
     if (s.risk !== p) return false;
     s.risk = null;
     s.said[p] = true;
+    show(s, "call", { p });
     return true;
   }
   if (m.act === "catch") {
     const who = s.risk;
     if (who === null || sameSide(s, who, p)) return false;
     s.risk = null;
-    s.did[who] = { t: "took", n: give(s, who, s.options.call) };
+    show(s, "caught", { p: who });
+    const from = s.fx.list.length, got = give(s, who, s.options.call);
+    s.fx.list.splice(from, 0, { t: "take", to: who, n: got });
+    s.did[who] = { t: "took", n: got };
     tell(s, "caught", p, { to: who, n: s.options.call });
     return true;
   }
@@ -264,4 +287,13 @@ export function view(s, at) {
 // --- For the page and the server ---------------------------------------------------------------------------
 export const waiting = (s) => (s.phase === "play" ? [s.turn] : []); // who the time limit is for
 export const moment = (s) => `${s.round}.${s.moves}`;               // it starts again when this changes
-export const pace = (s) => (s.risk !== null ? 3.6 : 1.7);               // computers are slower than usual, above all while someone can be caught
+// How long each effect lasts, in milliseconds, at normal speed. Cards that fly follow each other.
+const LASTS = { skip: 1000, reverse: 1000, colour: 900, plus: 950, swap: 1000, rotate: 1000, shuffle: 1300, call: 900, caught: 900, bluff: 1100, honest: 1100, jump: 700, out: 900, threw: 400, take: 400 };
+export const MOST = 10, LEAD = 250, EACH = 110; // cards drawn in one flight; while the played card lands; between two flying cards
+const flight = (n) => Math.min(n, MOST) * EACH;
+export const lasts = (x) => (x.t === "drew" ? (x.n > 1 ? flight(x.n) : 0) : LASTS[x.t] + (x.t === "take" || x.t === "threw" ? flight(x.n) : 0));
+export const fxTime = (s) => { const ms = (s.fx?.list ?? []).reduce((n, x) => n + lasts(x), 0); return ms && ms + LEAD; };
+// Computers are slower than usual, above all while someone can be caught, and let the effects finish.
+// speed: 1, or less for quicker effects, or 0 for none.
+export const pace = (s, speed = 1) => Math.max(s.risk !== null ? 3.6 : 1.7, (fxTime(s) * speed + 650) / 650);
+export const beat = (s) => s.fx?.id; // the computers' wait starts again when this changes

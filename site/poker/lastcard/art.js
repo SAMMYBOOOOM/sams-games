@@ -34,3 +34,5 @@ export const back = frame("#3a2d63", `<g fill="none" stroke="#b9a5ef" stroke-wid
 const inner = (svg) => svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
 export const arrow = (dir) => `<svg viewBox="-14 -14 28 28" aria-hidden="true"><g${dir > 0 ? ` transform="scale(-1 1)"` : ""}><path d="M-9 -4A10 10 0 1 1 -8 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M-13 1L-7.500 9L-3 1Z" fill="currentColor"/></g></svg>`;
 export const picture = () => `<svg viewBox="0 0 98 98" aria-hidden="true"><rect width="98" height="98" rx="8" fill="#4b3a7c"/>${[3, 47, 20 + REVERSE, FOUR].map((c, i) => `<g transform="rotate(${(i - 1.5) * 15} 49 118) translate(26 20) scale(.77)">${inner(face(c))}</g>`).join("")}</svg>`;
+// A large sign on its own, for the effects
+export const signOf = (face) => `<svg viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15.500" fill="#fdfcf7"/>${SIGNS[face]("#d3262e", "#fdfcf7")}</svg>`;

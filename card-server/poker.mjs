@@ -151,9 +151,10 @@ export class PokerRooms extends Rooms {
       return !seat || seat.gone ? soon : Math.min(late(p), this.sockets.has(seat) ? Infinity : Math.max(soon, (seat.awaySince ?? this.now()) + away));
     };
     const at = Math.min(...[...g.places.keys()].filter((p) => !looked.includes(p)).map(due)), old = this.waits.get(room.code);
-    if (at === Infinity || (old && old.g === g && old.at <= at)) return; // other people's messages must not put it off
+    const beat = game.beat?.(g.state); // after anything happens in Last Card, its effects are shown before a computer acts
+    if (at === Infinity || (old && old.g === g && old.beat === beat && old.at <= at)) return; // other people's messages must not put it off
     clearTimeout(old?.timer);
-    this.waits.set(room.code, { g, at, timer: setTimeout(() => {
+    this.waits.set(room.code, { g, at, beat, timer: setTimeout(() => {
       this.waits.delete(room.code);
       if (!here()) return;
       const now = this.now(), { rules, brain } = GAMES[room.kind];

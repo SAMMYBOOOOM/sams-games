@@ -39,6 +39,11 @@ Test the poker games, with the computer and online. `ONLY=computer`, `ONLY=onlin
     node tests/check-poker.mjs
     node tests/check-poker.mjs https://sams-games.duckdns.org
 
+Check the sounds: that each one makes a noise, that the games play the right ones, and that the switch covers the whole site. It can't tell whether they sound nice. Run it on its own:
+
+    node tests/check-sounds.mjs
+    node tests/check-sounds.mjs https://sams-games.duckdns.org
+
 Check that no English is left on any page, menu or settings box in the other languages:
 
     node tests/check-languages.mjs
