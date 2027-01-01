@@ -1,7 +1,7 @@
-// WebSocket front door for the card rooms and board games. Caddy passes /cards/ws and /boards/ws to this.
+// WebSocket front door for the card rooms and board games. Caddy passes /cards/ws, /boards/ws and /poker/ws to this.
 //   PORT           default 8090, on this machine only
 //   STATE_FILE     where rooms are saved, so a restart does not end a game
-//   BOARDS_FILE    the same for the board games
+//   BOARDS_FILE    the same for the board games, and POKER_FILE for Big 2 and Dou Dizhu
 //   DATA_DIR       where finished games and the daily puzzles are kept (archive.mjs)
 //   ALLOW_ORIGIN   the sites allowed to connect, with commas between, for example https://sams-games.duckdns.org
 import http from "node:http";
@@ -10,6 +10,7 @@ import { WebSocketServer } from "ws";
 import { Archive, api } from "./archive.mjs";
 import { BoardRooms } from "./boards.mjs";
 import { RuleError } from "./game.mjs";
+import { PokerRooms } from "./poker.mjs";
 import { Rooms } from "./rooms.mjs";
 
 const LIMITS = { connections: 500, perAddress: 20, burst: 30, perSecond: 5, joinsPerMinute: 30 };
@@ -79,13 +80,15 @@ export function attach(server, places, { origin = null, limits = {} } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cards = new Rooms({ file: process.env.STATE_FILE ?? null }), archive = process.env.DATA_DIR ? new Archive(process.env.DATA_DIR) : null, boards = new BoardRooms({ file: process.env.BOARDS_FILE ?? null, archive });
+  const poker = new PokerRooms({ file: process.env.POKER_FILE ?? null });
   const answer = archive ? api(archive) : () => false;
   const server = http.createServer((req, res) => answer(req, res) || res.writeHead(req.url === "/cards/health" ? 200 : 404).end(req.url === "/cards/health" ? "ok" : ""));
-  const front = attach(server, { "/cards/ws": cards, "/boards/ws": boards }, { origin: process.env.ALLOW_ORIGIN ?? null });
+  const front = attach(server, { "/cards/ws": cards, "/boards/ws": boards, "/poker/ws": poker }, { origin: process.env.ALLOW_ORIGIN ?? null });
   server.listen(Number(process.env.PORT ?? 8090), "127.0.0.1", () => console.log("Card rooms ready"));
   for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => {
     cards.save();
     boards.save();
+    poker.save();
     front.close();
     server.close();
     process.exit(0);

@@ -20,7 +20,7 @@ If a port times out from outside but works on the server itself, check the secur
 
 ## Card rooms
 
-The `cards` service runs `/srv/card-server` on port 8090, which only the server itself can reach. Caddy passes `/cards/ws`, `/boards/ws` and `/boards/api/` to it. Rooms are saved in `/var/lib/cards/`, as `rooms.json` and `boards.json`. It also reads the board game rules from `/srv/site/`.
+The `cards` service runs `/srv/card-server` on port 8090, which only the server itself can reach. Caddy passes `/cards/ws`, `/boards/ws`, `/poker/ws` and `/boards/api/` to it. Rooms are saved in `/var/lib/cards/`, as `rooms.json`, `boards.json` and `poker.json`. It also reads the board and poker game rules from `/srv/site/`.
 
 `nightly.timer` starts `nightly.service` at 2 am US Central time to make puzzles and review games: see [nightly.md](nightly.md).
 

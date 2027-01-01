@@ -1,0 +1,62 @@
+/* Big 2 and Dou Dizhu. Panels, buttons and inputs come from /assets/rooms.css. */
+.table { max-width: 38rem; margin: 0 auto; }
+.table .oneline { flex-wrap: nowrap; margin-bottom: .4rem; }
+.table .oneline button { padding: .2rem .8rem; min-height: 2.3rem; }
+.face { display: block; width: 100%; height: auto; }
+.felt { padding: .5rem; color: #f3f6ef; background: radial-gradient(circle at 50% 35%, #2c8a5e, #17573c 75%); border: 3px solid #5b3a1e; border-radius: 1.1rem; box-shadow: inset 0 0 1.6rem #0007; }
+.seats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .4rem; }
+.seat { position: relative; display: grid; align-content: start; justify-items: center; gap: .1rem; min-width: 0; padding: .3rem; text-align: center; background: #0004; border: 2px solid transparent; border-radius: .7rem; line-height: 1.25; }
+.seat.turn { border-color: #ffd166; box-shadow: 0 0 0 1px #ffd166; }
+.seat b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat small { opacity: .85; }
+.seat.boss .role { padding: 0 .5rem; border-radius: 1rem; background: #ffd166; color: #2b2005; font-weight: 700; opacity: 1; }
+.count { display: flex; align-items: center; gap: .35rem; font-size: .9rem; }
+.count > span { width: 1.15rem; }
+.count .last { color: #ffd166; }
+.said { min-height: 1.3rem; font-weight: 700; color: #ffe9a8; }
+.middle { display: grid; align-content: center; justify-items: center; min-height: 9.2rem; padding-top: .4rem; }
+.extra { display: flex; align-items: center; gap: .6rem; }
+.extra .few { --w: 1.5rem; --step: 1.25rem; }
+.laid { display: grid; justify-items: center; align-content: center; gap: .25rem; min-height: 6.6rem; }
+.laid .few { --w: 3.5rem; --step: 1.6rem; }
+.few { display: inline-flex; max-width: 100%; }
+.few .face { flex: none; width: var(--w, 1.9rem); margin-right: calc(var(--step, 1.1rem) - var(--w, 1.9rem)); filter: drop-shadow(-1px 1px 1px #0005); }
+.few .face:last-child { margin-right: 0; }
+.clock { height: .35rem; margin: .35rem 0; border-radius: 1rem; background: var(--raised); overflow: hidden; }
+.clock div { height: 100%; background: var(--accent); transform-origin: left; }
+.say { min-height: 2.9rem; text-align: center; line-height: 1.35; }
+.say p { margin: 0; }
+.say small { color: var(--muted); }
+.me { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 2.3rem; }
+.me .seat { display: flex; align-items: center; gap: .5rem; padding: .1rem .6rem; background: var(--panel); }
+.me .said { min-height: 0; color: var(--accent); }
+main .me #sort { min-height: 2.2rem; padding: .1rem .7rem; font-size: .9rem; }
+
+/* The hand. Each card covers most of the one before it, and the finger can slide along them. */
+.mine { padding-top: .9rem; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.cards { --w: min(4.6rem, 19%); display: flex; }
+.cards + .cards { margin-top: -1.5rem; }
+main .card { position: relative; flex: 0 1 calc((100% - var(--w)) / (var(--n) - 1)); min-width: 0; min-height: 0; padding: 0; border: 0; background: none; overflow: visible; transition: transform .12s; -webkit-tap-highlight-color: transparent; }
+.cards .card:last-child { flex: none; width: var(--w); }
+.card .face { pointer-events: none; filter: drop-shadow(-1px 1px 2px #0006); }
+.cards { container-type: inline-size; }
+.card .face { width: min(4.6rem, 19cqw); }
+main .card[aria-pressed=true] { transform: translateY(-.85rem); }
+.card.sweep .face { filter: brightness(.82); }
+.centre { justify-content: center; margin: .6rem 0 1rem; flex-wrap: nowrap; }
+.centre button { flex: 1; max-width: 11rem; }
+.centre .bid { padding-inline: .4rem; }
+#play.ready { box-shadow: 0 0 0 3px #ffd16655; }
+
+.results { padding: .5rem .2rem; }
+.results table { width: 100%; border-collapse: collapse; }
+.results th, .results td { padding: .2rem .4rem; text-align: right; font-variant-numeric: tabular-nums; }
+.results tr > :first-child { text-align: left; }
+.results .won > * { color: #ffe08a; }
+.results .left td { padding-top: 0; }
+.results small { font-weight: 400; }
+.sitting { margin: 0 0 1rem; padding-left: 1.2rem; }
+.samples { padding-left: 1.6rem; }
+.samples li { padding: .35rem 0; }
+.samples li > span:first-child { display: block; }
+.samples .few { --w: 2.3rem; --step: 1.35rem; }

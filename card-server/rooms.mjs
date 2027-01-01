@@ -1,5 +1,5 @@
 // Rooms: who is sitting where, reconnecting, and saving to disk. The rules live in game.mjs.
-// Rooms is the card room. boards.mjs builds the board game rooms on top of it.
+// Rooms is the card room. boards.mjs and poker.mjs build theirs on top of it.
 import { randomBytes, randomInt } from "node:crypto";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import * as deep from "./deep.mjs";
@@ -24,6 +24,8 @@ export class Rooms {
 
   // --- What differs between the card room and the board games ------------------------------------------
   get maxSeats() { return MAX_PLAYERS; }
+  seatsIn() { return this.maxSeats; } // for one room, where games differ
+  removed(room, seat) { rulesOf(room).removePlayer(room.match, room.seats.indexOf(seat)); } // someone left during a match
   settings(m) { return { kind: "classic", theme: THEMES.includes(m.theme) ? m.theme : THEMES[0], order: "random" }; }
   taken(code) { return this.rooms.has(code); }
   arrived() {}
@@ -35,8 +37,8 @@ export class Rooms {
   // and whose host is there.
   list() {
     const hostOf = (r) => r.seats.find((s) => s.token === r.host);
-    return [...this.rooms.values()].filter((r) => r.open && !r.match && r.seats.length < this.maxSeats && this.sockets.has(hostOf(r))).slice(-LIST_MAX).reverse()
-      .map((r) => ({ code: r.code, host: hostOf(r).name, players: r.seats.length, max: this.maxSeats, ...this.listed(r) }));
+    return [...this.rooms.values()].filter((r) => r.open && !r.match && r.seats.length < this.seatsIn(r) && this.sockets.has(hostOf(r))).slice(-LIST_MAX).reverse()
+      .map((r) => ({ code: r.code, host: hostOf(r).name, players: r.seats.length, max: this.seatsIn(r), ...this.listed(r) }));
   }
   // Several changes close together are sent as one, and only if the list is different.
   listSoon() {
@@ -133,7 +135,7 @@ export class Rooms {
       }
       if (m.t === "join") {
         const room = this.find(m.code), name = this.name(m.name);
-        if (room.seats.length >= this.maxSeats) fail("room_full");
+        if (room.seats.length >= this.seatsIn(room)) fail("room_full");
         if (room.match) fail("already_started");
         if (room.seats.some((s) => s.name.toLowerCase() === name.toLowerCase())) fail("name_taken");
         return void this.sit(room, name, conn);
@@ -223,7 +225,7 @@ export class Rooms {
     }
     if (room.match) {
       seat.gone = true;
-      rulesOf(room).removePlayer(room.match, room.seats.indexOf(seat));
+      this.removed(room, seat);
     } else room.seats = room.seats.filter((s) => s !== seat);
     const left = room.seats.filter((s) => !s.gone);
     if (!left.length) {

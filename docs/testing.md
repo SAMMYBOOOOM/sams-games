@@ -34,6 +34,11 @@ Test the board games against the computer, with two on one device, and online, a
     node tests/check-boards.mjs
     node tests/check-boards.mjs https://sams-games.duckdns.org
 
+Test Big 2 and Dou Dizhu, against the computer and online. `ONLY=computer` or `ONLY=online` runs half:
+
+    node tests/check-poker.mjs
+    node tests/check-poker.mjs https://sams-games.duckdns.org
+
 Check that no English is left on any page, menu or settings box in the other languages:
 
     node tests/check-languages.mjs

@@ -1,6 +1,6 @@
 # The board games
 
-`/boards/` has seven games: chess, xiangqi, banqi, shogi, Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Banqi has no tile of its own: it is a tab on the xiangqi page (`FAMILIES` in `text.js`). Each can be played against the computer, by two people on one device, or online.
+`/boards/` has seven games: chess, xiangqi, banqi, shogi, Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Some share one tile and have tabs (`FAMILIES` in `text.js`): banqi is with xiangqi, and the three Tic-Tac-Toe games are together. Each can be played against the computer, by two people on one device, or online.
 
 | File | What it does |
 | --- | --- |
@@ -93,6 +93,6 @@ The optional clock gives 15 seconds a move, 30 in banqi, or the time chosen for 
 ## Adding another board game
 
 1. Make a folder in `site/boards/` with `index.html`, `rules.js`, `text.js`, `art.js` and the page's script. The top of `shell.js` lists what a game provides.
-2. Add its title to `TITLES` in `site/boards/text.js`, a tile to `site/boards/index.html`, and its name and description to `site/assets/words.js`.
+2. Add its title to `TITLES` in `site/boards/text.js`, a tile to `site/boards/index.html` or a place in `FAMILIES`, and its name and description to `site/assets/words.js`.
 3. Add its rules to `GAMES` in `card-server/boards.mjs`. Rooms, the clock and the open lobby then work.
 4. Add it to `tests/check-boards.mjs` and `tests/check-languages.mjs`.

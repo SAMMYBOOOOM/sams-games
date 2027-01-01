@@ -109,7 +109,7 @@ for (const [l, home, room, puzzle, tag] of [["zh", "紙牌室", "紙牌室", "�
   report((await v.run("document.querySelector('#app h1').textContent")) === room && (await v.run("document.documentElement.lang")) === tag && !(await v.run(LEFT)).length, `Card room in ${l}`, (await v.run(LEFT)).join(" | "));
   await v.go("/boards/");
   const game = l === "zh" ? "無限井字棋" : "無限三目並べ";
-  report((await v.run(text)).includes(game) && !(await v.run(LEFT)).length, `Board games in ${l}`, (await v.run(LEFT)).join(" | "));
+  report((await v.run(text)).includes(l === "zh" ? "井字棋" : "三目並べ") && !(await v.run(LEFT)).length, `Board games in ${l}`, (await v.run(LEFT)).join(" | "));
   for (const [id, name] of [["endless", game], ["matryoshka", l === "zh" ? "俄羅斯娃娃棋" : "マトリョーシカ"], ["ultimate", l === "zh" ? "終極井字棋" : "アルティメット三目並べ"], ["xiangqi", l === "zh" ? "象棋" : "シャンチー"], ["shogi", l === "zh" ? "日本將棋" : "将棋"], ["chess", l === "zh" ? "西洋棋" : "チェス"], ["banqi", "暗棋"]]) {
     await v.go(`/boards/${id}/`);
     const menu = await v.run(LEFT);
@@ -121,6 +121,16 @@ for (const [l, home, room, puzzle, tag] of [["zh", "紙牌室", "紙牌室", "�
     await v.go(`/boards/${id}/`);
     await v.waitFor(`document.querySelectorAll("#app > *").length > 2`, 5000);
     report((await v.run("document.title")).includes(name) && !(await v.run(LEFT)).length, `${id} in ${l}`, (await v.run(LEFT)).join(" | "));
+    await shoot(v, id + "-" + l);
+  }
+  await v.go("/poker/");
+  report((await v.run(text)).includes(l === "zh" ? "大老二" : "ビッグ2") && !(await v.run(LEFT)).length, `Poker games in ${l}`, (await v.run(LEFT)).join(" | "));
+  for (const [id, name] of [["big2", l === "zh" ? "大老二" : "ビッグ2"], ["doudizhu", l === "zh" ? "鬥地主" : "闘地主"]]) {
+    await v.go(`/poker/${id}/`);
+    await v.run(`document.getElementById("guide").open = true`);
+    const menu = await v.run(LEFT);
+    await v.run(`document.getElementById("easy").click()`);
+    report((await v.run("document.title")).includes(name) && !menu.length && !(await v.run(LEFT)).length, `${id} in ${l}`, [...menu, ...(await v.run(LEFT))].join(" | "));
     await shoot(v, id + "-" + l);
   }
   await v.go("/puzzles/doc/mines.html");

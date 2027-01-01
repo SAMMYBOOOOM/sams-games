@@ -1,6 +1,4 @@
 /* All the board games. Panels, buttons and inputs come from /assets/rooms.css. */
-.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-.levels button { padding: .4rem; }
 .game { max-width: 27rem; margin: 0 auto; }
 
 .players { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .6rem 0; }
@@ -171,11 +169,6 @@ div.chess.xiangqi > button.take::after, div.chess.banqi > button.take::after { b
 #custom { margin-top: .8rem; }
 #custom[hidden], .game button[hidden] { display: none; }
 main input[type=number] { width: 100%; min-height: 2.8rem; padding: .4rem .8rem; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: .6rem; }
-
-/* Two games in one place, as xiangqi and banqi */
-.family { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .3rem; max-width: 34rem; margin: .8rem 0; padding: .3rem; background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; }
-.family a { display: grid; place-items: center; min-height: 2.6rem; padding: .3rem .5rem; border-radius: .6rem; color: var(--text); text-align: center; text-decoration: none; line-height: 1.25; }
-.family a[aria-current] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 
 /* "How to play": each piece with a small board of where it can go */
 .moves h3 { margin: 1rem 0 .3rem; }

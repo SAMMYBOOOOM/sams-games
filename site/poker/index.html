@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poker games - Sam's Games</title>
+<script src="/assets/words.js"></script>
+<script src="/assets/lang.js"></script>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/rooms.css">
+</head>
+<body>
+<div class="bar"><nav><a href="/">Sam's Games</a> / <span>Poker games</span></nav><button type="button" data-theme-toggle>Theme</button></div>
+<main class="wrap">
+<h1>Poker games</h1>
+<ul class="tiles">
+<li><a href="/poker/big2/"><div class="shot" id="big2"></div><strong>Big 2</strong><span>Four players race to empty their hands. Twos are the highest.</span></a></li>
+<li><a href="/poker/doudizhu/"><div class="shot" id="doudizhu"></div><strong>Dou Dizhu (Fight the Landlord)</strong><span>Two against one, with bombs and a rocket.</span></a></li>
+</ul>
+<div id="open"></div>
+</main>
+<script type="module">
+import { PICTURES } from "/poker/art.js";
+import { TITLES } from "/poker/text.js";
+import { openLobby } from "/assets/lobby.js";
+for (const [id, picture] of Object.entries(PICTURES)) document.getElementById(id).innerHTML = picture();
+const lobby = openLobby("/poker/ws", {
+  describe: (r) => TITLES[r.kind][I18N.lang],
+  join(r) { // the game's own page takes them in, or asks for a name first
+    sessionStorage.setItem("poker.enter", r.code);
+    location.href = `/poker/${r.kind}/#${r.code}`;
+  },
+});
+document.getElementById("open").append(lobby.element);
+lobby.start();
+</script>
+</body>
+</html>

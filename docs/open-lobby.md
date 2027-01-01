@@ -2,7 +2,7 @@
 
 Rooms are private until the host ticks "Show this room in the open lobby". Then anyone can join from a list, without a code.
 
-- **Where:** the card room lists card games, each board game's page lists rooms for that game, and `/boards/` lists rooms for all the board games.
+- **Where:** the card room lists card games, each board game's page lists rooms for that game, and `/boards/` lists rooms for all the board games. Big 2, Dou Dizhu and `/poker/` list the rooms for both poker games.
 - **What is shown:** the host's name, the game, and how many players there are. Never a private room.
 - **When:** only while the room can be joined. It leaves the list when it is full, has started, or the host's phone is asleep or offline, and comes back when that changes.
 - The switch stays as the host left it, so after a card match the room is listed again once it is back in the lobby.

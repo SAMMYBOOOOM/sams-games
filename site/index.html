@@ -24,6 +24,11 @@
 <h2>Card room</h2>
 <p>An online card game for 2 to 6 friends</p>
 </a>
+<a class="folder" href="/poker/">
+<div class="stack" id="pokerart"></div>
+<h2>Poker games</h2>
+<p>Big 2 and Dou Dizhu, with friends or the computer</p>
+</a>
 <a class="folder" href="/boards/">
 <div class="stack" id="boardart"></div>
 <h2>Board games</h2>
@@ -34,6 +39,8 @@
 <script type="module">
 import { art } from "/cards/art.js";
 document.getElementById("cardart").innerHTML = [["court", 9], ["fox", 7], ["space", 1], ["tea", 6]].map(([t, c]) => art(t, c)).join("");
+import { fan } from "/poker/art.js";
+document.getElementById("pokerart").innerHTML = [fan([44, 46, 48, 51]), fan([12, 13, 14, 15]), fan([52, 53]), fan([27, 31, 35, 39, 43])].join("");
 import { MENU_PICTURE, smallDolls } from "/boards/matryoshka/art.js";
 import { chessPicture } from "/boards/chess/art.js";
 import { shogiPicture } from "/boards/shogi/art.js";
