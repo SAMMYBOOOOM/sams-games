@@ -15,6 +15,7 @@ As of 1 January 2027. This is the overview; each part has its own page in this f
 | Card room | Online bluffing games for 2 to 6: a classic one with four themes, and Letters from the Deep | [card-game.md](card-game.md) |
 | Board games | Chess, xiangqi, shogi, banqi, and three kinds of Tic-Tac-Toe (Endless, Ultimate, Matryoshka), and Sea Battle (a fan version of Battleship) with Salvo and Ship Powers, with clocks, undo and hints | [board-games.md](board-games.md) |
 | Poker games | Big 2, Dou Dizhu, Safecrackers, and Last Card (a fan version of UNO) | [poker-games.md](poker-games.md) |
+| Sit. Stay. Hide. | Find the Schnauzers hidden in a picture, in colour or as a colouring book. Classic, a picture of the day, a race with tricks, hide and seek, or together. 24 new pictures every night | [schnauzer.md](schnauzer.md) |
 | The 2 A.M. Ghost | A fan version of Mysterium for 1 to 7: read a silent ghost's pictures. Three ways to play, a new case each day, and about 320 new pictures every night | [ghost.md](ghost.md) |
 | Arcade | Rowdy Blocks, a real-time fan game based on Tetris, with 26 powers and 11 events: alone, against computers or eight bosses, two on one keyboard, or 2 to 6 online | [arcade.md](arcade.md) |
 | Hold Till Dawn | A fan game in the spirit of BoxHead for 1 to 4: hold out until dawn, and build between the waves. 24 weapons, 14 final forms, 34 enemies and bosses, 21 things to build, 8 kinds of place, and medals with hats. One night, endless, a roguelite road, daily and weekly challenges, computers, two on one PC, or online, where people can join in the middle | [dawn.md](dawn.md) |
@@ -22,7 +23,7 @@ As of 1 January 2027. This is the overview; each part has its own page in this f
 | Game review | After an online game, the server finds each player's biggest mistakes overnight | [nightly.md](nightly.md) |
 | Open lobby | Hosts can make a room public, so anyone can join without a code | [open-lobby.md](open-lobby.md) |
 | Languages | English, Traditional Chinese and Japanese everywhere | [look.md](look.md) |
-| Sounds | Made in the browser for every game except the puzzles, with one switch for the whole site | [look.md](look.md) |
+| Sounds | Made in the browser for every game except the puzzles, with real barks in Sit. Stay. Hide., with one switch for the whole site | [look.md](look.md) |
 
 Fan versions of published games have their own names, pictures and wording, and a credit in the README.
 
@@ -36,7 +37,7 @@ Oracle can reclaim a free server that sits idle. For ours, idle means under 20% 
 | During the nightly work | About 24% by our own programs. Another 28% was time the machine waited for Oracle |
 
 - **Oracle holds the machine at 25%.** One busy program and two gave the same 25%, and with two each did only 38% as much. So the night's jobs run one after the other, never together.
-- The rule needs about 72 busy minutes a day. The pictures for The 2 A.M. Ghost take about an hour and a half, the puzzles at least 2 hours more, and the maps for Hold Till Dawn an hour after that.
+- The rule needs about 72 busy minutes a day. The pictures for The 2 A.M. Ghost take about an hour and a half, the puzzles at least 2 hours more, the maps for Hold Till Dawn an hour after that, and the pictures for Sit. Stay. Hide. 40 minutes.
 - 24% is not far above 20%, and it isn't known whether Oracle counts the waiting time. **Check it:** on the instance's page in the Oracle website, look at **CPU utilization** under **Metrics** after a week.
 - That measurement was 10 minutes into the work, on one night. There is no full week of figures yet.
 - If Oracle sends a warning email, raise the hours as [server.md](server.md) says, or move to another host.
@@ -52,4 +53,5 @@ How to go about the next change, and what is worth improving, is in [developing.
 - **Held keys:** count the time from the press itself. A stall just before a key press was once counted as holding it, and the piece flew to the wall.
 - **Fairness can be measured.** Thousands of rounds between computers showed one power winning 88% of the time, which nobody would have guessed from its description.
 - **Look at the screen, not only the test results.** Every phone test passed while the sideways board was too small to play on.
+- **A canvas remembers its settings.** In Sit. Stay. Hide. the fading confetti left the brush see-through, so after the first find the picture was dim and left trails. Every test passed, and the screenshots showed it, but nobody noticed until Sam did. Set what a frame needs at its start, and compare a played picture with a clean one.
 - **Browser tests** are heavy. Run at most two at once, and the unit tests on their own.

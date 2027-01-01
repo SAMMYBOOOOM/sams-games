@@ -1,9 +1,10 @@
-// WebSocket front door for the card rooms and board games. Caddy passes /cards/ws, /boards/ws, /poker/ws, /arcade/ws, /dawn/ws and /ghost/ws to this.
+// WebSocket front door for the card rooms and board games. Caddy passes /cards/ws, /boards/ws, /poker/ws, /arcade/ws, /dawn/ws, /ghost/ws and /schnauzer/ws to this.
 //   PORT           default 8090, on this machine only
 //   STATE_FILE     where rooms are saved, so a restart does not end a game
 //   BOARDS_FILE    the same for the board games, POKER_FILE for the poker games and ARCADE_FILE for the arcade
 //   GHOST_FILE     the same for The 2 A.M. Ghost, and DREAMS_DIR for the folder its pictures are in (dreams.mjs)
 //   DAWN_FILE      the same for Hold Till Dawn, and STREETS_DIR for the folder its nightly maps are in (forge.mjs)
+//   SCHNAUZER_FILE  the same for Sit. Stay. Hide., and PICTURES_DIR for the folder its nightly pictures are in (pictures.mjs)
 //   DATA_DIR       where finished games and the daily puzzles are kept (archive.mjs)
 //   ALLOW_ORIGIN   the sites allowed to connect, with commas between, for example https://sams-games.duckdns.org
 import http from "node:http";
@@ -16,8 +17,10 @@ import { DawnRooms, Streets } from "./dawn.mjs";
 import { Dreams } from "./dreams.mjs";
 import { RuleError } from "./game.mjs";
 import { GhostRooms } from "./ghost.mjs";
+import { Pictures } from "./pictures.mjs";
 import { PokerRooms } from "./poker.mjs";
 import { Rooms } from "./rooms.mjs";
+import { SchnauzerRooms } from "./schnauzer.mjs";
 
 const LIMITS = { connections: 500, perAddress: 20, burst: 30, perSecond: 5, joinsPerMinute: 30 };
 
@@ -91,10 +94,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const poker = new PokerRooms({ file: process.env.POKER_FILE ?? null }), arcade = new ArcadeRooms({ file: process.env.ARCADE_FILE ?? null });
   const ghost = new GhostRooms({ file: process.env.GHOST_FILE ?? null, dreams: new Dreams({ folder: process.env.DREAMS_DIR ?? null }) });
   const dawn = new DawnRooms({ file: process.env.DAWN_FILE ?? null, streets: new Streets(process.env.STREETS_DIR ?? null) });
+  const schnauzer = new SchnauzerRooms({ file: process.env.SCHNAUZER_FILE ?? null, pictures: new Pictures({ folder: process.env.PICTURES_DIR ?? null }) });
   const answer = archive ? api(archive) : () => false;
   const said = { "/cards/health": () => "ok", "/dawn/busy": () => String(dawn.running.size) }; // the second is for forge.mjs, which waits while anyone plays
   const server = http.createServer((req, res) => answer(req, res) || res.writeHead(Object.hasOwn(said, req.url) ? 200 : 404).end(Object.hasOwn(said, req.url) ? said[req.url]() : ""));
-  const front = attach(server, { "/cards/ws": cards, "/boards/ws": boards, "/poker/ws": poker, "/arcade/ws": arcade, "/dawn/ws": dawn, "/ghost/ws": ghost }, { origin: process.env.ALLOW_ORIGIN ?? null });
+  const front = attach(server, { "/cards/ws": cards, "/boards/ws": boards, "/poker/ws": poker, "/arcade/ws": arcade, "/dawn/ws": dawn, "/ghost/ws": ghost, "/schnauzer/ws": schnauzer }, { origin: process.env.ALLOW_ORIGIN ?? null });
   server.listen(Number(process.env.PORT ?? 8090), "127.0.0.1", () => console.log("Card rooms ready"));
   for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => {
     cards.save();
@@ -103,6 +107,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     arcade.save();
     ghost.save();
     dawn.save();
+    schnauzer.save();
     front.close();
     server.close();
     process.exit(0);

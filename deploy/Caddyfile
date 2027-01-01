@@ -13,6 +13,7 @@ sams-games.duckdns.org {
 	reverse_proxy /arcade/ws 127.0.0.1:8090
 	reverse_proxy /ghost/ws 127.0.0.1:8090
 	reverse_proxy /dawn/ws 127.0.0.1:8090
+	reverse_proxy /schnauzer/ws 127.0.0.1:8090
 	reverse_proxy /boards/api/* 127.0.0.1:8090
 
 	# The pictures for The 2 A.M. Ghost, painted each night. They never change, so browsers may keep them.
@@ -32,6 +33,15 @@ sams-games.duckdns.org {
 	handle /arcade/dawn/streets/* {
 		uri strip_prefix /arcade/dawn/streets
 		root * /var/lib/streets
+		file_server
+	}
+
+	# The night's pictures for Sit. Stay. Hide. The ones for playing together are only for the game server.
+	handle /schnauzer/tonight/* {
+		@party path */party.json*
+		respond @party 404
+		uri strip_prefix /schnauzer/tonight
+		root * /var/lib/schnauzer
 		file_server
 	}
 

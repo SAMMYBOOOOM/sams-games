@@ -15,7 +15,7 @@ giveUp(80);
 const list = readFileSync(join(import.meta.dirname, "../site/puzzles/index.html"), "utf8");
 const games = [...list.matchAll(/href="play\/(\w+)\.html"/g)].map((m) => m[1]).filter((g) => !process.env.ONLY || process.env.ONLY.split(",").includes(g));
 // Names, and letters that mean the same in every language.
-const FINE = /BoxHead|Sean Cooper|Chaos Wastes|Vermintide|\bRogue\b|Sam's Games|The Tetris Company|Tetris|Alexey Pajitnov|\bCPU\b|UNO|Battleship|Hasbro|Merle Robbins|Mattel|The Gang|John Cooper|Kory Heath|Kosmos|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Mysterium|Libellud|Oleksandr Nevskiy|Oleg Sidorenko|Art Institute of Chicago|Pearson Scott Foresman|Wikimedia Commons|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
+const FINE = /Happy|Sit\. Stay\. Hide\.|BoxHead|Sean Cooper|Chaos Wastes|Vermintide|\bRogue\b|Sam's Games|The Tetris Company|Tetris|Alexey Pajitnov|\bCPU\b|UNO|Battleship|Hasbro|Merle Robbins|Mattel|The Gang|John Cooper|Kory Heath|Kosmos|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Mysterium|Libellud|Oleksandr Nevskiy|Oleg Sidorenko|Art Institute of Chicago|Pearson Scott Foresman|Wikimedia Commons|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
 const LEFT = `(() => { const out = new Set(), fine = ${FINE};
   const add = (t) => { if (/[A-Za-z]{2,}/.test(t.replace(fine, ""))) out.add(t.trim().replace(/\\s+/g, " ").slice(0, 90)); };
   const walk = document.createTreeWalker(document.body, 4);
@@ -199,6 +199,11 @@ for (const [l, home, room, puzzle, tag] of [["zh", "紙牌室", "紙牌室", "�
   await v.run(`document.getElementById("guide").open = true`);
   report((await v.run("document.title")).includes(l === "zh" ? "凌晨兩點的鬼魂" : "丑三つ時の幽霊") && !(await v.run(LEFT)).length, `The 2 A.M. Ghost in ${l}`, (await v.run(LEFT)).join(" | "));
   await shoot(v, "ghost-" + l);
+  await v.go("/schnauzer/");
+  const shown = [];
+  for (const tab of ["classic", "daily", "race", "seek", "together"]) { await v.run(`document.getElementById("tab-${tab}").click(); document.querySelectorAll("details").forEach((d) => { d.open = true; })`); await new Promise((r) => setTimeout(r, 200)); shown.push(...(await v.run(LEFT))); }
+  await v.run(`document.getElementById("tab-classic").click(); document.getElementById("begin").click()`); await new Promise((r) => setTimeout(r, 900)); shown.push(...(await v.run(LEFT)));
+  report((await v.run("document.title")).includes(l === "zh" ? "雪納瑞躲貓貓" : "かくれシュナウザー") && !shown.length, `Sit. Stay. Hide. in ${l}`, [...new Set(shown)].join(" | "));
   await v.go("/puzzles/doc/mines.html");
   report(await v.run(`!!document.getElementById("rules-local") && document.getElementById("lang").value === "${l}"`), `Manual says it is in English, in ${l}`);
 }

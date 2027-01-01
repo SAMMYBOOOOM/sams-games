@@ -27,11 +27,11 @@ Each tab, such as Classic and Salvo, is a page with its own address. So that swi
 
 ## Sounds
 
-`sound.js` makes every sound in the browser, so there are no sound files or licences. Sam chose this version over recordings on 1 January 2027. A page calls `Sound.play("card")` with a name from `MADE`.
+`sound.js` makes every sound in the browser, so there are no licences to mind. Sam chose this version over recordings on 1 January 2027. The one exception is Happy, Sam's own dog, whose barks are four short files in `site/schnauzer/sounds/`. A page calls `Sound.play("card")` with a name from `MADE`.
 
 - The switch is beside the night/day button on every page except the puzzles, which have no sounds. The choice is remembered for the whole site. Sound is on at first.
 - Browsers allow no sound until the page has been touched.
-- Board games: `listen()` in `shell.js` notices moves, checks and results. A game sets `sound` if it shouldn't sound like wood. Big 2 and Dou Dizhu are in `table.js`, and the other games in their own scripts. Rowdy Blocks plays its sounds from `show()` and `tidings()` in `rowdy.js`, The 2 A.M. Ghost from `happened()` in `ghost.js`, and Hold Till Dawn from `tell()` in `dawn.js`.
+- Board games: `listen()` in `shell.js` notices moves, checks and results. A game sets `sound` if it shouldn't sound like wood. Big 2 and Dou Dizhu are in `table.js`, and the other games in their own scripts. Rowdy Blocks plays its sounds from `show()` and `tidings()` in `rowdy.js`, The 2 A.M. Ghost from `happened()` in `ghost.js`, Hold Till Dawn from `tell()` in `dawn.js`, and Sit. Stay. Hide. from `news()` in `schnauzer.js`.
 
 ## Languages
 
@@ -43,7 +43,7 @@ The menu beside the night/day button sets the language for the whole site, and t
 | `words.js` | Everything on the pages, menus, settings and status lines |
 | `rules.js` | How to play each puzzle |
 
-The card room keeps its own wording in `site/cards/text.js`, the board games in `site/boards/text.js` and each game's own `text.js`, the poker games in `site/poker/text.js`, Rowdy Blocks in `site/arcade/rowdy/words.js`, Hold Till Dawn in `site/arcade/dawn/words.js`, The 2 A.M. Ghost in `names.js` and `words.js` in `site/ghost/`, and the open lobby in `site/assets/lobby.js`. The full puzzle manual is only in English.
+The card room keeps its own wording in `site/cards/text.js`, the board games in `site/boards/text.js` and each game's own `text.js`, the poker games in `site/poker/text.js`, Rowdy Blocks in `site/arcade/rowdy/words.js`, Hold Till Dawn in `site/arcade/dawn/words.js`, The 2 A.M. Ghost in `names.js` and `words.js` in `site/ghost/`, Sit. Stay. Hide. in `site/schnauzer/words.js`, and the open lobby in `site/assets/lobby.js`. The full puzzle manual is only in English.
 
 ## Board colours
 

@@ -13,7 +13,7 @@ if (!base) {
   attach(local.server, { "/cards/ws": new Rooms() });
   base = local.base;
 }
-giveUp(75);
+giveUp(80);
 const browser = await launch(["--lang=en-US", "--mute-audio", "--autoplay-policy=no-user-gesture-required"]), problems = [];
 const expect = (ok, what) => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}`); if (!ok) problems.push(what); };
 // Everything played is listed in "heard", and "meter" measures what comes out.
@@ -35,7 +35,7 @@ async function person(name, path, ready) {
 // There are too many for one page in the time there is, so two pages do half each.
 async function noises() {
   const halves = await Promise.all([0, 1].map(half)), quiet = halves.flatMap((x) => x.quiet), all = halves[0].all;
-  expect(all === 75 && halves[0].n + halves[1].n === all && !quiet.length, `all ${all} sounds make a noise ${quiet}`);
+  expect(all === 79 && halves[0].n + halves[1].n === all && !quiet.length, `all ${all} sounds make a noise ${quiet}`);
 }
 async function half(which) {
   const p = await person("Noises", "/boards/", "window.Sound");
@@ -61,7 +61,7 @@ async function oneSwitch() {
   const label = () => p.run(`document.getElementById("sound").getAttribute("aria-label")`), wide = () => p.run("document.documentElement.scrollWidth - innerWidth");
   expect((await label()) === "Turn sound off", "sound is on at first");
   await p.press("sound");
-  for (const path of ["/cards/", "/boards/", "/boards/endless/", "/boards/daily/", "/poker/", "/poker/lastcard/", "/arcade/", "/arcade/rowdy/", "/arcade/dawn/"]) {
+  for (const path of ["/cards/", "/boards/", "/boards/endless/", "/boards/daily/", "/poker/", "/poker/lastcard/", "/arcade/", "/arcade/rowdy/", "/arcade/dawn/", "/schnauzer/"]) {
     await p.go(path, `document.getElementById("sound")`);
     const fits = (await wide()) <= 0 && (await p.run(`[...document.querySelectorAll(".bar-buttons > *")].every((b) => b.getBoundingClientRect().right <= innerWidth)`));
     if ((await label()) !== "Turn sound on" || !fits) expect(false, `${path}: the switch is off here too, and fits`);

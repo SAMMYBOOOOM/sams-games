@@ -1,5 +1,5 @@
 // The sounds, and one switch for all of them, which the whole site shares. They are made here as they
-// are needed, so there are no files to download. Load it in <head> after theme.js, and call
+// are needed, so there are no files to download, except for the barks of Sam's own dog Happy. Load it in <head> after theme.js, and call
 // Sound.play("card") with a name from MADE. The puzzles by Simon Tatham have no sounds.
 (function () {
   var on = true;
@@ -40,6 +40,21 @@
   }
   function pops(notes) { notes.forEach(function (f, i) { tone(i * 0.055, f, 0.13, 0.32, "triangle", f * 1.06); }); }
   function times(n, f) { for (var i = 0; i < n; i++) f(i); }
+
+  // Recorded sounds. They are fetched the first time, or before with Sound.ready().
+  var CLIPS = { bark1: "/schnauzer/sounds/bark1.mp3", bark2: "/schnauzer/sounds/bark2.mp3", bark3: "/schnauzer/sounds/bark3.mp3", growl: "/schnauzer/sounds/growl.mp3" }, clips = {};
+  function fetched(name) {
+    return clips[name] = clips[name] || fetch(CLIPS[name]).then(function (r) { if (!r.ok) throw new Error(name); return r.arrayBuffer(); }).then(function (data) { return new Promise(function (yes, no) { ctx.decodeAudioData(data, yes, no); }); }).catch(function () { delete clips[name]; return null; });
+  }
+  function clip(name, loud, speed) {
+    var asked = Date.now();
+    fetched(name).then(function (sound) {
+      if (!sound || !on || Date.now() - asked > 1000) return;
+      var s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = sound; s.playbackRate.value = speed; g.gain.value = loud;
+      s.connect(g); g.connect(out); s.start();
+    });
+  }
 
   var MADE = {
     // Cards
@@ -121,6 +136,11 @@
     bounce: function () { tone(0, 170, 0.22, 0.4, "triangle", 620); tone(0.03, 340, 0.18, 0.18, "sine", 980); noise(0, 0.03, 2400, 0.3); },
     chomp: function () { noise(0, 0.05, 900, 0.4, 1.3, 300); tone(0, 260, 0.06, 0.25, "square", 120); noise(0.07, 0.04, 1400, 0.3, 1.2, 500); },
     dash: function () { noise(0, 0.18, 900, 0.25, 1, 2800, "bandpass", 0.04); },
+    // Sit. Stay. Hide.
+    bark: function () { clip(["bark1", "bark2", "bark3"][Math.floor(Math.random() * 3)], 0.75, 0.94 + Math.random() * 0.2); },
+    growl: function () { clip("growl", 0.6, 0.95 + Math.random() * 0.1); },
+    sniff: function () { [0, 0.13, 0.26, 0.47].forEach(function (t) { noise(t, 0.1, 1500, 0.55, 1.1, 3400, "bandpass", 0.05); }); },
+    confetti: function () { noise(0, 0.05, 2200, 0.35, 0.8, 5200); [784, 1047, 1319].forEach(function (f, i) { tone(0.02 + i * 0.045, f, 0.1, 0.13, "triangle", f * 1.05); }); },
     // Every game
     turn: function () { tone(0, 660, 0.12, 0.3); tone(0.1, 880, 0.22, 0.3); },
     win: function () { [523, 659, 784].forEach(function (f, i) { tone(i * 0.11, f, 0.16, 0.3, "triangle"); }); [1047, 784, 1319].forEach(function (f) { tone(0.35, f, 0.65, 0.18, "triangle"); }); },
@@ -164,6 +184,13 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + HORN + '<path d="' + (on ? "M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" : "M16 9.500l5 5M21 9.500l-5 5") + '"' + LINES + "</svg>";
     button.setAttribute("aria-label", on ? "Turn sound off" : "Turn sound on"); // lang.js translates it
   }
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem("sound", on ? "on" : "off"); } catch (e) {}
+    if (!on && ctx) ctx.suspend();
+    labels();
+    play("turn");
+  }
   function labels() { document.querySelectorAll("#sound").forEach(label); }
   document.addEventListener("DOMContentLoaded", function () {
     var theme = document.querySelector("[data-theme-toggle]");
@@ -172,16 +199,10 @@
     button.type = "button";
     button.id = "sound";
     label(button);
-    button.addEventListener("click", function () {
-      on = !on;
-      try { localStorage.setItem("sound", on ? "on" : "off"); } catch (e) {}
-      if (!on && ctx) ctx.suspend();
-      labels();
-      play("turn");
-    });
+    button.addEventListener("click", toggle);
     theme.before(button);
   });
   window.addEventListener("storage", function (e) { if (e.key === "sound") { on = e.newValue !== "off"; labels(); } }); // changed in another tab
 
-  window.Sound = { play: play, names: Object.keys(MADE), get on() { return on; } };
+  window.Sound = { play: play, toggle: toggle, ready: function () { if (on && wake()) Object.keys(CLIPS).forEach(fetched); }, names: Object.keys(MADE), get on() { return on; } };
 })();

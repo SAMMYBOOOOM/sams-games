@@ -20,6 +20,11 @@
 <h2>Puzzles by Simon Tatham</h2>
 <p>40 logic and number puzzles to play on your own</p>
 </a>
+<a class="folder" href="/schnauzer/">
+<div class="stack" id="schnauzerart"></div>
+<h2>Sit. Stay. Hide.</h2>
+<p>Find the hidden Schnauzers, alone or with friends. New pictures every night.</p>
+</a>
 <a class="folder" href="/cards/">
 <div class="stack" id="cardart"></div>
 <h2>Card room</h2>
@@ -51,6 +56,8 @@
 // Tonight's pictures, or the starter set where there are none yet
 const dreams = (folder) => { document.getElementById("ghostart").innerHTML = [0, 1, 2, 3].map((i) => `<img src="${folder}s${i}.webp" alt="" width="240" height="360" style="width:100%;height:auto;border-radius:.4rem">`).join(""); };
 fetch("/ghost/pictures/latest.json").then((r) => r.json()).then((x) => dreams(`/ghost/pictures/${x.night}/`)).catch(() => dreams("/ghost/starter/"));
+import { PICTURES as HAPPY } from "/schnauzer/art.js";
+document.getElementById("schnauzerart").innerHTML = [HAPPY.classic(), HAPPY.seek(), HAPPY.race(), HAPPY.together()].join("");
 import { art } from "/cards/art.js";
 document.getElementById("cardart").innerHTML = [["court", 9], ["fox", 7], ["space", 1], ["tea", 6]].map(([t, c]) => art(t, c)).join("");
 import { PICTURES, fan } from "/poker/art.js";

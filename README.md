@@ -3,6 +3,7 @@
 A free browser games site: https://sams-games.duckdns.org
 
 - **Puzzles:** 40 games from [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/), compiled to WebAssembly, with previews, touch controls and a night mode.
+- **Sit. Stay. Hide.:** find the Schnauzers hidden in a busy picture, in colour or as a colouring book. Alone at your own pace, a picture of the day, together with friends, a race with tricks, or hide your own for the others to find. New pictures every night.
 - **Card room:** two online bluffing games for 2 to 6 players around a virtual table: a classic one with four themes, and Letters from the Deep, a fan version of Lovecraft Letter.
 - **The 2 A.M. Ghost:** a silent ghost sends strange pictures, and everyone works out what they mean before dawn. 1 to 7 players, alone or online, a fan version of Mysterium. The server paints some 300 new pictures every night, and there is a new case each day.
 - **Poker games:** Big 2 and Dou Dizhu (Fight the Landlord), against the computer or online with friends, with computer players in any empty seats; and Safecrackers, poker as a team, a fan version of The Gang; and Last Card, a fan version of UNO with a choice of house rules.
@@ -17,7 +18,7 @@ The whole site is in English, Traditional Chinese and Japanese. There are no acc
 
 | Folder | Contents |
 | --- | --- |
-| `site/` | Homepage, puzzle list, card room, poker games, board games, arcade, The 2 A.M. Ghost, styles and night mode |
+| `site/` | Homepage, puzzle list, card room, poker games, board games, arcade, The 2 A.M. Ghost, Sit. Stay. Hide., styles and night mode |
 | `card-server/` | The card game's rules and the room server for every online game (Node.js), with tests |
 | `painter/` | Paints the pictures for The 2 A.M. Ghost (Python), with the old drawings and paintings they are made from |
 | `scripts/` | Build the puzzles, take previews, set up a server, deploy |
@@ -47,14 +48,17 @@ Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `ca
     node tests/check-arcade.mjs https://sams-games.duckdns.org
     node tests/check-dawn.mjs https://sams-games.duckdns.org
     node tests/check-ghost.mjs https://sams-games.duckdns.org
+    node tests/check-schnauzer.mjs https://sams-games.duckdns.org
     node tests/check-tabs.mjs https://sams-games.duckdns.org
     node tests/check-sounds.mjs https://sams-games.duckdns.org
 
-More detail: [what has been done so far](docs/progress.md), [making the next change](docs/developing.md), [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [the poker games](docs/poker-games.md), [the arcade](docs/arcade.md), [Hold Till Dawn](docs/dawn.md), [The 2 A.M. Ghost](docs/ghost.md), [daily puzzles and game reviews](docs/nightly.md), [the open lobby](docs/open-lobby.md).
+More detail: [what has been done so far](docs/progress.md), [making the next change](docs/developing.md), [building and deploying](docs/deploying.md), [the server](docs/server.md), [testing](docs/testing.md), [look, night mode and touch controls](docs/look.md), [the card game](docs/card-game.md), [the board games](docs/board-games.md), [the poker games](docs/poker-games.md), [the arcade](docs/arcade.md), [Hold Till Dawn](docs/dawn.md), [The 2 A.M. Ghost](docs/ghost.md), [Sit. Stay. Hide.](docs/schnauzer.md), [daily puzzles and game reviews](docs/nightly.md), [the open lobby](docs/open-lobby.md).
 
 ## Credits
 
 Letters from the Deep is based on Lovecraft Letter, designed by Seiji Kanai (project lead Nicolas Bongiu, original art Vincent Dutrait), published by Alderac Entertainment Group in 2017. It is an unofficial fan version, not made or endorsed by them, with its own pictures and wording.
+
+Sit. Stay. Hide. is made in the spirit of the many hidden-cat picture games. Its pictures, dogs and wording are our own, drawn by the code in this repo. The barks are those of Happy, a real Schnauzer.
 
 The 2 A.M. Ghost is based on Mysterium, designed by Oleksandr Nevskiy and Oleg Sidorenko and published by Libellud. It is an unofficial fan version, not made or endorsed by them, with its own name, pictures, cards and wording. Its pictures are collages of public domain art from the Art Institute of Chicago and of engravings that Pearson Scott Foresman gave to Wikimedia Commons. Every one is listed in `painter/SOURCES.md`.
 

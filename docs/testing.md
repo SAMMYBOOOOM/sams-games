@@ -49,6 +49,11 @@ Play The 2 A.M. Ghost on a phone, on a PC as the ghost, tonight's case, every st
     node tests/check-ghost.mjs
     node tests/check-ghost.mjs https://sams-games.duckdns.org
 
+Play Sit. Stay. Hide. with real touches: sliding, pinching and every clumsy touch must cost nothing. Then whole pictures, a race, hide and seek with the computer and with one phone, and all three ways online. `mouse` zooms and drags with a real wheel after finding some, and compares the picture with the same moment painted on a clean sheet. `ONLY=menus`, `touch`, `mouse`, `classic`, `race`, `seek`, `pass` or `online` runs a part, and two can run side by side:
+
+    node tests/check-schnauzer.mjs
+    node tests/check-schnauzer.mjs https://sams-games.duckdns.org
+
 Play Rowdy Blocks with the keyboard, with the keys on a phone's screen, two on one keyboard, and online. `ONLY=menus`, `keys`, `phone`, `modes` or `online` runs a part. They don't need each other, so they can run side by side:
 
     node tests/check-arcade.mjs
@@ -91,8 +96,8 @@ Two lanes side by side, then the two that must run alone. In Git Bash, from this
     SITE=https://sams-games.duckdns.org; OUT=$(mktemp -d)
     run() { local n=$1; shift; "$@" > "$OUT/$n.txt" 2>&1; echo "$n: exit $?, $(grep -c ^PASS "$OUT/$n.txt") passed"; }
     part() { run "$1-$2" env ONLY=$2 node tests/check-$1.mjs $SITE; }
-    (for p in menus,looks road,phone; do part dawn $p; done; for p in menus phone online; do part arcade $p; done; for p in menus,daily investigator,events; do part ghost $p; done; for p in computer online safe last; do part poker $p; done; run cards node tests/check-cards.mjs $SITE) &
-    (for p in keys,same online; do part dawn $p; done; for p in keys modes; do part arcade $p; done; for p in ghost online; do part ghost $p; done; for p in endless new chess more extras; do part boards $p; done; run sea node tests/check-sea.mjs $SITE
+    (for p in menus,looks road,phone; do part dawn $p; done; for p in menus phone online; do part arcade $p; done; for p in menus,daily investigator,events; do part ghost $p; done; for p in menus classic online; do part schnauzer $p; done; for p in computer online safe last; do part poker $p; done; run cards node tests/check-cards.mjs $SITE) &
+    (for p in keys,same online; do part dawn $p; done; for p in keys modes; do part arcade $p; done; for p in ghost online; do part ghost $p; done; for p in touch mouse race seek pass; do part schnauzer $p; done; for p in endless new chess more extras; do part boards $p; done; run sea node tests/check-sea.mjs $SITE
      for p in arcade dawn site; do run languages-$p env ONLY=$p node tests/check-languages.mjs ${SITE:-site}; done) &
     wait; run sounds node tests/check-sounds.mjs $SITE; run tabs node tests/check-tabs.mjs $SITE; grep ^FAIL "$OUT"/*.txt
 
@@ -133,6 +138,7 @@ Known causes:
 | "With a finger, a wild asks for a colour" failed in `check-poker.mjs` | No wild came up in 100 seconds, in 2 of 3 games measured on the live site. It now deals again until the first hand has one: 35 of 35 games finished |
 | `check-poker.mjs` gives up after 150 seconds with `ONLY=last` | **Probably** a long online round. Three took 10, 36 and 68 seconds, and a few go over 100 |
 | `reading 'state'` in `check-boards.mjs` with `ONLY=more` | **Probably** a busy PC: making the puzzles has a time limit, and a game was left with none. It happened once beside another suite, and passed alone and live |
+| A test with two pages stops for good at a touch, after about 30 seconds | The browser marks the page behind as hidden and stops giving it touches. An empty page does the same. `Emulation.setFocusEmulationEnabled` prevents it, as in `check-schnauzer.mjs` |
 | "the game can be played to the end" failed in `check-ghost.mjs`, live only | A game alone took 39 to 83 seconds in 17 live games, all finished, and the test allowed 70. It now allows 120 |
 | "shogi puzzles" failed in `npm test` after 25 seconds | A slow processor: the search stops after 25 seconds. With every core busy the PC drops to about 28% of its base speed, and then too few puzzles are found. At full speed they take 1 to 5 seconds. `npm test` now runs 4 files at once. The same goes for the chess and xiangqi puzzles and "the night's work" |
 | "its lobby connects once it is shown" failed in `check-tabs.mjs`, live only | **Not explained.** Once in 9 runs on 1 January. 60 of 60 connections made the same way opened in under 0.2 seconds. The test now prints what the lobby showed |

@@ -21,6 +21,7 @@ window.WORDS = {
     "Tic-Tac-Toe": ["井字棋", "三目並べ"], "Three new twists: Endless, Ultimate and Matryoshka.": ["三種新玩法：無限井字棋、終極井字棋和俄羅斯娃娃棋。", "3つの新しい遊び方：無限三目並べ、アルティメット、マトリョーシカ。"],
     "Sea Battle": ["海戰棋", "海戦ゲーム"], "Sea Battle: Salvo": ["海戰棋：齊射", "海戦ゲーム：一斉射撃"], "Sea Battle: Ship Powers": ["海戰棋：艦艇技能", "海戦ゲーム：艦の特技"],
     "Find and sink the hidden fleet. Salvo and Ship Powers are in here too.": ["找出並擊沉藏起來的艦隊，還有齊射和艦艇技能兩種玩法。", "隠れた艦隊を見つけて沈めましょう。一斉射撃と艦の特技もあります。"],
+    "Sit. Stay. Hide.": ["雪納瑞躲貓貓", "かくれシュナウザー"], "Find the hidden Schnauzers, alone or with friends. New pictures every night.": ["找出躲起來的雪納瑞，可以自己玩，也可以和朋友一起玩。每晚都有新圖片。", "かくれたシュナウザーをさがします。1人でも友だちとでも。毎晩、新しい絵ができます。"],
     "The 2 A.M. Ghost": ["凌晨兩點的鬼魂", "丑三つ時の幽霊"], "Read a silent ghost's strange dreams, with friends or alone. New pictures every night.": ["解讀沉默鬼魂送來的怪夢，可以和朋友一起玩，也可以自己玩。每晚都有新圖片。", "口をきかない幽霊の不思議な夢を読み解きます。友だちとでも一人でも。絵は毎晩新しくなります。"],
     "Arcade": ["電玩街機", "アーケード"], "Hold out against the night together, or battle with falling monsters. New maps every night.": ["一起撐過黑夜，或用從天而降的怪獸對戰。每晚都有新地圖。", "みんなで夜をしのぐか、落ちてくるモンスターで対戦。マップは毎晩新しくなります。"],
     "Hold Till Dawn": ["守到天亮", "夜明けまで"], "Build, shoot and survive the night, alone or as a crew of four. One night, Endless, Road to Dawn and the challenges are all in here.": ["獨自一人或四人一隊，建造、射擊，撐過黑夜。一個晚上、無盡模式、黎明之路和挑戰都在裡面。", "ひとりでも4人でも、守りを固めて夜を生き残る。ひと晩、エンドレス、夜明けへの道、チャレンジがすべて入っています。"],

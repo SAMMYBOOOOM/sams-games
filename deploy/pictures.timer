@@ -1,0 +1,12 @@
+[Unit]
+Description=Make new pictures for Sit. Stay. Hide. after 2 am, US Central time
+
+[Timer]
+# Just after forge.timer, so that pictures.service finds the other three at work and waits for them.
+OnCalendar=*-*-* 02:06:00 America/Chicago
+AccuracySec=1s
+# If the server was off then, start when it is back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

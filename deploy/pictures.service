@@ -1,0 +1,34 @@
+[Unit]
+Description=Sam's Games new pictures for Sit. Stay. Hide.
+# The other three come first. Oracle holds the whole machine at 25%, so two jobs at once would
+# only slow each other down.
+After=painter.service nightly.service forge.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node --max-old-space-size=200 /srv/card-server/pictures.mjs
+# How long to look for good pictures. The server's day then ends near 7:20 am.
+Environment=MINUTES=40 PICTURES_DIR=/var/lib/schnauzer ZONE=America/Chicago
+TimeoutStartSec=3h
+
+# Anything else the server has to do comes first.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+MemoryMax=300M
+
+# The painter's user, which here can write only to /var/lib/schnauzer. Caddy reads the pictures there.
+User=painter
+StateDirectory=schnauzer
+StateDirectoryMode=0755
+UMask=0022
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+TasksMax=32
+# It needs no network at all.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
