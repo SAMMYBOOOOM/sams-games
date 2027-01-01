@@ -6,12 +6,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { serve } from "../scripts/serve.mjs";
-import { GAME_READY, launch } from "./browser.mjs";
+import { GAME_READY, giveUp, launch } from "./browser.mjs";
 
 const args = process.argv.slice(2), shots = args.find((a) => a.startsWith("--shots="))?.slice(8);
 const target = args.find((a) => !a.startsWith("--")) ?? "https://sams-games.duckdns.org";
 const base = (target.includes("://") ? target : (await serve(target)).base).replace(/\/$/, "");
-setTimeout(() => { console.log("FAIL  gave up after 80 seconds"); process.exit(1); }, 80000).unref();
+giveUp(80);
 const list = readFileSync(join(import.meta.dirname, "../site/puzzles/index.html"), "utf8");
 const games = [...list.matchAll(/href="play\/(\w+)\.html"/g)].map((m) => m[1]).filter((g) => !process.env.ONLY || process.env.ONLY.split(",").includes(g));
 // Names, and letters that mean the same in every language.
@@ -96,7 +96,7 @@ async function arcade() {
     report((await v.run("document.body.innerText")).includes(name) && !(await v.run(LEFT)).length, `Arcade in ${l}`, (await v.run(LEFT)).join(" | "));
     await shoot(v, "arcade-" + l);
     await v.go("/arcade/rowdy/");
-    for (const tab of ["computer", "solo", "ladder", "same", "online"]) {
+    for (const tab of ["computer", "online", "ladder", "daily", "solo", "same"]) {
       await v.run(`document.querySelector("[data-tab=${tab}]").click(); document.querySelector(".changekit")?.click(); document.querySelectorAll("details").forEach((d) => { d.open = true; }); document.querySelectorAll("kbd").forEach((k) => k.remove()); 0`); // the names of keys stay as they are
       await look(tab);
       await shoot(v, `rowdy-${tab}-${l}`);
@@ -124,18 +124,19 @@ async function dawn() {
     await v.go("/arcade/dawn/");
     await v.waitFor("!!window.Dawn && Dawn.tonight.maps.length > 0", 8000);
     await v.run(choose(l));
-    for (const tab of ["alone", "same", "online", "challenge", "guide"]) { await v.run(`document.querySelector("[data-tab=${tab}]").click(); document.querySelectorAll("details").forEach((d) => { d.open = true; }); 0`); await look(tab); await shoot(v, `dawn-${tab}-${l}`); }
-    await v.run(`document.querySelector("[data-tab=alone]").click(); document.querySelector("[data-mode=night]").click(); document.getElementById("start").click(); 0`);
+    await v.run(`localStorage.setItem("dawn.medals", JSON.stringify(Object.fromEntries(Object.keys(Dawn.data.MEDALS).map((k) => [k, "2027-01-01"])))); 0`);
+    for (const tab of ["night", "endless", "road", "challenge", "online", "same", "medals", "guide"]) { await v.run(`document.querySelector("[data-tab=${tab}]").click(); document.querySelectorAll("details").forEach((d) => { d.open = true; }); 0`); await look(tab); await shoot(v, `dawn-${tab}-${l}`); }
+    await v.run(`document.querySelector("[data-tab=night]").click(); document.getElementById("start").click(); 0`);
     const played = await v.waitFor("Dawn.game?.W.t > .2", 8000);
-    await v.run(`(() => { const g = Dawn.game, W = g.W, D = Dawn.data, P = W.crew[0]; W.until = W.t + 99; P.scrap = 200; P.offers.push([["perk", "vigour"], ["mod", "fire", "pistol"], ["relic", "dice"]]); W.next = { theme: "siege", twist: ["volatile"], boss: "butcher", fresh: [] }; })()`);
+    await v.run(`(() => { const g = Dawn.game, W = g.W, D = Dawn.data, P = W.crew[0]; W.until = W.t + 99; P.scrap = 200; P.offers.push([["perk", "vigour"], ["mod", "fire", "pistol"], ["final", "dragon", "shotgun"]]); W.next = { theme: "siege", twist: ["volatile"], boss: "butcher", fresh: [] }; })()`);
     await new Promise((r) => setTimeout(r, 300)); await look("the break"); await shoot(v, "dawn-break-" + l);
     await v.run(`document.getElementById("padbuild").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); 0`); await new Promise((r) => setTimeout(r, 150)); await look("building"); await v.run(`document.getElementById("donebuilding").click(); 0`);
     // Everything that can be announced, a few at a time
-    await v.run(`(() => { const W = Dawn.game.W, D = Dawn.data; W.phase = "wave"; W.hour = 3; W.left = 9; W.queue = [{ at: 1e9 }]; W.eventAt = W.jobAt = W.trainAt = 1e9; W.twist = Object.keys(D.TWISTS); window.todo = [...D.GUNS.map((k) => ["unlock", k]), ...D.ENEMIES.map((k) => ["new", k]), ...D.BOSSES.flatMap((k) => [["bossComes", k], ["boss", k]]), ...Object.keys(D.EVENTS).map((k) => ["event", k]), ...[...D.JOBS, "rush"].map((k) => ["job", k]), ...Object.keys(D.THEMES).map((k) => ["wave", 4, k]), ...D.DROP_KINDS.concat("ammo", "battery").map((k) => ["pick", 0, k, 9, 9, 1]), ["clear", 3], ["jobDone", "hold"], ["jobOver", "hold"], ["train", 9], ["up", 0, 1], ["up", 1, -1], ...["down", "dead", "joined", "left"].map((k) => ["say", k, 1]), ["say", "gone", "小明"], ["say", "spare", 1], ...["stolen", "robbed", "dark", "power", "overdrive", "guest", "rises", "wind", "grabbed"].map((k) => ["say", k, 0])]; })()`);
+    await v.run(`(() => { const W = Dawn.game.W, D = Dawn.data; W.phase = "wave"; W.hour = 3; W.left = 9; W.queue = [{ at: 1e9 }]; W.eventAt = W.jobAt = W.trainAt = 1e9; W.twist = Object.keys(D.TWISTS); window.todo = [...D.GUNS.map((k) => ["unlock", k]), ...D.ENEMIES.map((k) => ["new", k]), ...D.BOSSES.flatMap((k) => [["bossComes", k], ["boss", k]]), ...Object.keys(D.EVENTS).map((k) => ["event", k]), ...[...D.JOBS, "rush"].map((k) => ["job", k]), ...Object.keys(D.THEMES).map((k) => ["wave", 4, k]), ...D.DROP_KINDS.concat("ammo", "battery").map((k) => ["pick", 0, k, 9, 9, 1]), ["clear", 3], ["jobDone", "hold"], ["jobOver", "hold"], ["train", 9], ["up", 0, 1], ["up", 1, -1], ...["down", "dead", "joined", "left"].map((k) => ["say", k, 1]), ["say", "gone", "小明"], ["say", "spare", 1], ...["stolen", "robbed", "dark", "power", "overdrive", "guest", "rises", "wind", "grabbed", "dog"].map((k) => ["say", k, 0]), ["early", 9], ...D.FINALS.map((k) => ["final", 0, k])]; })()`);
     while (await v.run("todo.length")) { await v.run("Dawn.game.W.fx.push(...todo.splice(0, 4)); Dawn.go(1); 0"); await look("a message"); }
     await shoot(v, "dawn-wave-" + l);
     await v.run(`(() => { const W = Dawn.game.W; W.over = "won"; W.phase = "won"; })()`); const result = await v.waitFor(`!!document.querySelector(".results")`, 5000); await look("the result");
-    await v.run(`document.getElementById("menu").click(); document.querySelector("[data-mode=road]").click(); document.getElementById("start").click(); 0`);
+    await v.run(`document.getElementById("menu").click(); document.querySelector("[data-tab=road]").click(); document.getElementById("start").click(); 0`);
     const road = await v.waitFor("!!document.querySelector('[data-way]')", 8000); await look("the road"); await shoot(v, "dawn-road-" + l);
     await v.run(`(() => { Dawn.game.W.road.rows[0][0].forEach((e) => { e.k = "market"; }); document.querySelector("[data-way]").click(); })()`); const market = await v.waitFor(`!!document.getElementById("leavestop")`, 5000); await look("the market");
     report(played && result && road && market && (await v.run("document.title")).includes(name) && !left.size, `Hold Till Dawn in ${l}`, [...left].join(" | "));

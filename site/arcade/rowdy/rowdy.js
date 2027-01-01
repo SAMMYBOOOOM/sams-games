@@ -27,9 +27,9 @@ const controls = { wait: 150, each: 35, pads: "auto", slides: true, ...read("con
 let keys = Object.fromEntries(Object.entries(KEYS).map(([who, list]) => [who, { ...list, ...read("keys." + who, {}) }]));
 const padsOn = () => controls.pads === "on" || (controls.pads === "auto" && touch.matches);
 
-const TABS = ["computer", "solo", "ladder", "same", "online"];
+const TABS = ["computer", "online", "ladder", "daily", "solo", "same"], TAB_PICTURES = { computer: "battle", online: "rowdy" };
 const asked = new URLSearchParams(location.search).get("play");
-let tab = TABS.includes(asked) ? asked : asked === "daily" ? "solo" : TABS.includes(store.get("tab")) ? store.get("tab") : "computer";
+let tab = [asked, store.get("tab")].find((t) => TABS.includes(t)) ?? "computer";
 let picking = null, changing = null, notice = "", copied = "", opened = {};
 // The game being played. mode: what kind, M: the match, you: the place of whoever is at this page.
 let game = null, room = null, code = codeFromLink();
@@ -487,10 +487,13 @@ const SCREENS = {
   computer: () => [h("div", { class: "panel" }, h("h2", {}, T("style")), rulesPanel(setup.options, (x) => { setup.options = R.clean({ ...setup.options, ...x }); keep(); render(); }, { players: setup.rivals + 1 }),
     radio("level", T("level"), LEVELS.map((l) => [l, T(l)]), setup.level, (v) => { setup.level = v; keep(); render(); }), radio("rivals", T("rivals"), [1, 2, 3, 4, 5].map((n) => [n, String(n)]), setup.rivals, (v) => { setup.rivals = v; keep(); render(); }), startButton("start", startComputer)),
   setup.options.powers ? kitPanel("one") : h("p", { class: "muted" }, T("noPowers"))],
+  daily: () => {
+    const day = read("daily." + today(), null);
+    return [h("div", { class: "panel daily" }, h("div", { class: "portrait", svg: PICTURES.daily() }), h("div", {}, h("h2", {}, `${T("daily")} · ${today()}`), h("p", { class: "muted" }, T("dailyAbout")), h("div", { class: "row kitrow" }, dailyKit().map((k) => h("span", { class: "chip " + R.POWERS[k].group, title: powerAbout(k) }, h("i", { svg: icon(k) }), powerName(k)))), day !== null && h("p", { id: "dailybest" }, T("dailyBest", day)), h("div", { class: "row" }, startButton("daily", startDaily, T("play")), day !== null && h("button", { type: "button", onclick: () => copy(`${T("dailyShare", today(), day)}\n${location.origin}/arcade/rowdy/?play=daily`, "daily") }, T(copied === "daily" ? "shared" : "share")))))];
+  },
   solo: () => {
-    const best = (g) => { const v = read("best." + g, null); return v === null ? T("noBest") : T("best", g === "race" ? clock(v, 2) : v); }, day = read("daily." + today(), null);
-    return [h("div", { class: "panel daily" }, h("div", { class: "portrait", svg: PICTURES.daily() }), h("div", {}, h("h2", {}, `${T("daily")} · ${today()}`), h("p", { class: "muted" }, T("dailyAbout")), h("div", { class: "row kitrow" }, dailyKit().map((k) => h("span", { class: "chip " + R.POWERS[k].group, title: powerAbout(k) }, h("i", { svg: icon(k) }), powerName(k)))), day !== null && h("p", { id: "dailybest" }, T("dailyBest", day)), h("div", { class: "row" }, startButton("daily", startDaily, T("play")), day !== null && h("button", { type: "button", onclick: () => copy(`${T("dailyShare", today(), day)}\n${location.origin}/arcade/rowdy/?play=daily`, "daily") }, T(copied === "daily" ? "shared" : "share"))))),
-      h("div", { class: "solos" }, ["endless", "race", "timed"].map((g) => h("div", { class: "panel" }, h("h2", {}, T(g)[0]), h("p", { class: "muted" }, T(g)[1]), h("p", {}, best(g)), startButton(g, () => startSolo(g))))), check("solopowers", T("soloPowers"), setup.soloPowers !== false, (v) => { setup.soloPowers = v; keep(); render(); }), setup.soloPowers !== false && kitPanel("solo", T("yourPowers"), true)];
+    const best = (g) => { const v = read("best." + g, null); return v === null ? T("noBest") : T("best", g === "race" ? clock(v, 2) : v); };
+    return [h("div", { class: "solos" }, ["endless", "race", "timed"].map((g) => h("div", { class: "panel" }, h("h2", {}, T(g)[0]), h("p", { class: "muted" }, T(g)[1]), h("p", {}, best(g)), startButton(g, () => startSolo(g))))), check("solopowers", T("soloPowers"), setup.soloPowers !== false, (v) => { setup.soloPowers = v; keep(); render(); }), setup.soloPowers !== false && kitPanel("solo", T("yourPowers"), true)];
   },
   ladder: () => { const won = read("ladder", 0); return [h("p", { class: "muted" }, T("ladderAbout")), h("ol", { class: "ladder" }, BOSSES.map((b, n) => h("li", { class: `panel${n > won ? " shut" : ""}${n < won ? " beaten" : ""}`, "data-boss": b.id }, h("div", { class: "portrait", svg: bossPicture(n) }), h("div", {}, h("strong", {}, `${n + 1}. ${bossName(b)}`), h("small", {}, `${T(b.level)} · ${BOSS_WORDS[lang][b.id][1]}`), h("span", { class: "row kitrow" }, (b.powers ?? kits.one).map((k) => h("span", { class: "chip " + R.POWERS[k].group, title: powerAbout(k) }, h("i", { svg: icon(k) }), powerName(k))))), n > won ? h("small", { class: "muted" }, T("beat", bossName(BOSSES[n - 1]))) : h("button", { type: "button", class: n === won ? "main" : "", id: "boss-" + b.id, onclick: () => startBoss(n) }, n < won ? `★ ${T("fight")}` : T("fight"))))), kitPanel("one")]; },
   same: () => [h("div", { class: "panel" }, h("p", { class: "muted" }, T("sameAbout")), rulesPanel(setup.options, (x) => { setup.options = R.clean({ ...setup.options, ...x }); keep(); render(); }), startButton("start", startSame)), setup.options.powers && [kitPanel("one", `${T("p1")} · ${T("powers")}`), kitPanel("two", `${T("p2")} · ${T("powers")}`)]],
@@ -501,7 +504,7 @@ const SCREENS = {
 function menu() {
   const last = store.get("last");
   return [h("h1", {}, T("title")), h("p", { class: "muted" }, T("intro")), last && store.get("seat." + last) && h("p", {}, h("button", { id: "back", class: "main", onclick: () => { code = last; net.connect({ t: "rejoin", code: last, token: store.get("seat." + last) }); } }, T("back", last))),
-    h("div", { class: "tabs", role: "tablist" }, TABS.map((t) => h("button", { type: "button", role: "tab", "aria-selected": String(t === tab), "data-tab": t, onclick: () => { tab = t; picking = null; notice = ""; store.set("tab", t); render(); } }, T("tab" + t[0].toUpperCase() + t.slice(1))))), ...SCREENS[tab]().flat(2).filter(Boolean), settings()].filter(Boolean);
+    h("div", { class: "family plays", role: "tablist" }, TABS.map((t) => h("button", { type: "button", role: "tab", "aria-selected": String(t === tab), "data-tab": t, onclick: () => { tab = t; picking = null; notice = ""; store.set("tab", t); render(); } }, h("span", { class: "picture", svg: PICTURES[TAB_PICTURES[t] ?? t]() }), h("strong", {}, T("tab" + t[0].toUpperCase() + t.slice(1))), h("small", {}, T("t_" + t))))), ...SCREENS[tab]().flat(2).filter(Boolean), settings()].filter(Boolean);
 }
 function waitingRoom() {
   const host = room.host === room.you, send = (x) => net.send({ t: "setup", ...x }), least = room.seats.length, ready = Math.max(room.size, least) > 1;

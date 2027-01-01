@@ -25,7 +25,9 @@ test("poker hands, from weak to strong", () => {
 });
 test("the hand score agrees with trying every five cards", () => {
   for (let i = 0; i < 1500; i++) {
-    const all = [...new Set(Array.from({ length: 9 }, () => Math.floor(Math.random() * 53)))].slice(0, 7), best = r.bestFive(all);
+    const all = []; // seven different cards
+    while (all.length < 7) { const card = Math.floor(Math.random() * 53); if (!all.includes(card)) all.push(card); }
+    const best = r.bestFive(all);
     assert.equal(r.score(best), r.score(all), all.join());
   }
 });

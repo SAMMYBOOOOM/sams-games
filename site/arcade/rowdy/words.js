@@ -42,7 +42,7 @@ export const BOSS_WORDS = {
 export const TEXT = {
   en: {
     title: "Rowdy Blocks", intro: "Fill rows with falling jelly monsters, and make trouble for everyone else. Best with a keyboard, and on a phone there are keys on the screen.",
-    tabComputer: "Against the computer", tabSolo: "On your own", tabLadder: "Boss ladder", tabSame: "Two on one keyboard", tabOnline: "Online",
+    tabComputer: "Against the computer", tabSolo: "On your own", tabLadder: "Boss ladder", tabSame: "Two on one keyboard", tabOnline: "Online", tabDaily: "Daily challenge", t_computer: "Powers and surprises, up to six at once", t_online: "2 to 6 players at the same time", t_ladder: "Eight bosses, each with a trick of its own", t_daily: "Two minutes, and new pieces every day", t_solo: "Endless, a race to 40 rows, or two minutes", t_same: "Side by side on one screen",
     style: "How to play", battle: ["Battle", "Powers and events. The last one standing wins."], casual: ["Casual", "The most points in 3 minutes. Filling up only costs points, and anyone far behind gets help."], pro: ["Competitive", "No powers, no luck. Everyone has the same pieces."], rope: ["Tug of war", "Every row pulls the rope your way. For two sides."], own: "Your own rules",
     level: "Computer's level", easy: "Easy", medium: "Medium", hard: "Hard", wild: "Wild", rivals: "Computer players", size: "Players in all",
     more: "Change the rules", goal: "Who wins", goal_last: "Last one standing", goal_points: "Most points", goal_rope: "Tug of war", pieces: "Pieces", pieces_mixed: "All sizes", pieces_four: "Only fours", pieces_giant: "Huge", wins: "Rounds to win", minutes: "Minutes", powers: "Powers", events: "Events", teams: "Two teams (4 or 6 players)", help: "Help anyone who is far behind",
@@ -68,7 +68,7 @@ export const TEXT = {
   },
   zh: {
     title: "亂鬥方塊", intro: "用落下的果凍小怪獸填滿橫列，還能給其他人找麻煩。最適合用鍵盤玩，手機上則有螢幕按鍵。",
-    tabComputer: "對戰電腦", tabSolo: "自己玩", tabLadder: "魔王天梯", tabSame: "兩人共用鍵盤", tabOnline: "線上",
+    tabComputer: "對戰電腦", tabSolo: "自己玩", tabLadder: "魔王天梯", tabSame: "兩人共用鍵盤", tabOnline: "線上", tabDaily: "每日挑戰", t_computer: "技能和驚喜，最多六人混戰", t_online: "2 到 6 人同時對戰", t_ladder: "八位魔王，各有各的招數", t_daily: "兩分鐘，每天都有新的方塊", t_solo: "無盡、競速 40 列，或兩分鐘", t_same: "同一個螢幕，並肩對戰",
     style: "玩法", battle: ["亂鬥", "有技能也有事件，撐到最後的人獲勝。"], casual: ["休閒", "3 分鐘內得分最高者獲勝。堆滿只會扣分，落後太多的人會得到幫助。"], pro: ["競技", "沒有技能，不靠運氣，每個人拿到的方塊都一樣。"], rope: ["拔河", "每消一列就把繩子往自己這邊拉。分成兩邊對戰。"], own: "自訂規則",
     level: "電腦等級", easy: "簡單", medium: "普通", hard: "困難", wild: "狂暴", rivals: "電腦玩家", size: "總人數",
     more: "更改規則", goal: "獲勝條件", goal_last: "撐到最後", goal_points: "得分最高", goal_rope: "拔河", pieces: "方塊", pieces_mixed: "各種大小", pieces_four: "只有四格", pieces_giant: "超大", wins: "獲勝所需局數", minutes: "分鐘", powers: "技能", events: "事件", teams: "分成兩隊（4 或 6 人）", help: "幫助落後太多的人",
@@ -94,7 +94,7 @@ export const TEXT = {
   },
   ja: {
     title: "ブロック乱闘", intro: "落ちてくるゼリーモンスターで段をうめて、みんなのじゃまをしよう。キーボードがおすすめ。スマホでは画面のボタンで遊べます。",
-    tabComputer: "コンピューターと対戦", tabSolo: "ひとりで", tabLadder: "ボスの階段", tabSame: "1つのキーボードで2人", tabOnline: "オンライン",
+    tabComputer: "コンピューターと対戦", tabSolo: "ひとりで", tabLadder: "ボスの階段", tabSame: "1つのキーボードで2人", tabOnline: "オンライン", tabDaily: "今日のチャレンジ", t_computer: "ワザとハプニング。最大6人の乱闘", t_online: "2～6人で同時に対戦", t_ladder: "8人のボスが、それぞれの得意技で待つ", t_daily: "2分間の勝負。ブロックは毎日変わる", t_solo: "エンドレス、40段レース、2分間", t_same: "ひとつの画面で並んで対戦",
     style: "遊び方", battle: ["乱闘", "ワザもイベントもあり。最後まで残った人の勝ち。"], casual: ["カジュアル", "3分間で得点がいちばん多い人の勝ち。上まで積んでも減点だけ。大きく負けている人には助けが入る。"], pro: ["真剣勝負", "ワザも運もなし。みんな同じブロック。"], rope: ["つなひき", "段を消すたびに、つなを自分の側へ引く。2つの側に分かれて対戦。"], own: "自分のルール",
     level: "コンピューターの強さ", easy: "やさしい", medium: "ふつう", hard: "むずかしい", wild: "ワイルド", rivals: "コンピューターの人数", size: "全部で何人",
     more: "ルールを変える", goal: "勝ちの条件", goal_last: "最後まで残る", goal_points: "最多得点", goal_rope: "つなひき", pieces: "ブロック", pieces_mixed: "いろいろ", pieces_four: "4マスだけ", pieces_giant: "巨大", wins: "勝つのに必要なラウンド", minutes: "分", powers: "ワザ", events: "イベント", teams: "2チームに分かれる（4人か6人）", help: "大きく負けている人を助ける",

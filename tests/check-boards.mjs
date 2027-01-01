@@ -13,7 +13,7 @@ import { GAMES, makePuzzles } from "../card-server/puzzles.mjs";
 import { review } from "../card-server/review.mjs";
 import { attach } from "../card-server/server.mjs";
 import { serve } from "../scripts/serve.mjs";
-import { launch, sleep } from "./browser.mjs";
+import { giveUp, launch, sleep } from "./browser.mjs";
 
 const args = process.argv.slice(2), shots = args.find((a) => a.startsWith("--shots="))?.slice(8);
 let base = args.find((a) => !a.startsWith("--"));
@@ -26,7 +26,7 @@ if (!base) {
   attach(local.server, { "/boards/ws": new BoardRooms({ archive }) });
   base = local.base;
 }
-setTimeout(() => { console.log("FAIL  gave up after 80 seconds"); process.exit(1); }, 80000).unref();
+giveUp(80);
 const browser = await launch(["--lang=en-US"]), problems = [], PATH = "/boards/endless/";
 const expect = (ok, what) => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}`); if (!ok) problems.push(what); };
 const at = (id) => `document.getElementById("${id}")`;

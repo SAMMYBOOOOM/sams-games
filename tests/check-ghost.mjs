@@ -10,7 +10,7 @@ import { attach } from "../card-server/server.mjs";
 import { serve } from "../scripts/serve.mjs";
 import { EVENTS } from "../site/ghost/rules.js";
 import { TEXT } from "../site/ghost/words.js";
-import { launch, sleep } from "./browser.mjs";
+import { giveUp, launch, sleep } from "./browser.mjs";
 
 const args = process.argv.slice(2), shots = args.find((a) => a.startsWith("--shots="))?.slice(8), only = process.env.ONLY;
 let base = args.find((a) => !a.startsWith("--")), rooms = null;
@@ -20,7 +20,7 @@ if (!base) {
   base = local.base;
 }
 const limit = rooms ? 110 : 170; // seconds. Live, the computers take their normal time to think
-setTimeout(() => { console.log(`FAIL  gave up after ${limit} seconds`); process.exit(1); }, limit * 1000).unref();
+giveUp(limit);
 const browser = await launch(["--lang=en-US"]), problems = [];
 const expect = (ok, what, more = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}${ok ? "" : ` ${more}`}`); if (!ok) problems.push(what); };
 // Keeps what the page is sent, and looks for anything it shouldn't have. step() does one thing by pressing what is on the page.

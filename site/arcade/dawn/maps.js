@@ -13,7 +13,7 @@ export function random(seed, state = (seed ^ 0x9e3779b9) >>> 0) { // the same se
 }
 export const NAMES = [14, 6]; // how many first words there are, and last words for each place
 
-const SIZES = { station: [46, 32], hospital: [46, 34], subway: [54, 28], mall: [48, 36], harbour: [50, 32], roofs: [48, 34] };
+const SIZES = { station: [46, 32], hospital: [46, 34], subway: [54, 28], mall: [48, 36], harbour: [50, 32], roofs: [48, 34], funfair: [50, 34], graveyard: [48, 34] };
 
 export function makeMap(place, seed) {
   const R = random(seed), [w, h] = SIZES[place].map((n) => n + 2 * Math.floor(R() * 3) - 2), g = Array.from({ length: h }, () => Array(w).fill(".")), things = [], gates = [];
@@ -118,6 +118,31 @@ export function makeMap(place, seed) {
       scatter(int(8, 12), [[1, 1], [2, 1], [1, 2]], (x, y, a, b) => low("vent", x, y, a, b));
       scatter(int(2, 3), [[1, 1]], (x, y) => low("vend", x, y, 1, 1));
       scatter(int(1, 2), [[3, 2], [2, 2]], (x, y, a, b) => fill(x, y, a, b, "~"));
+    },
+    funfair() { // rows of stalls, two rides, and a duck pond
+      fill(1, 1, w - 2, h - 2, "."); fill(1, cy - 1, w - 2, 3, ","); fill(cx - 1, 1, 3, h - 2, ",");
+      const far = int(10, 12);
+      for (const [x, y] of [[cx - far - 2, cy - int(1, 2)], [cx + far, cy - int(1, 2)]]) if (free(x, y, 3, 3, 0)) low("ride", x, y, 3, 3);
+      for (const y of [3, h - 6]) for (let x = 3 + int(0, 2); x < w - 6; x += int(6, 7)) { const a = int(3, 4); if (free(x, y, a, 2, 1) && !chance(0.15)) { tall("stall", x, y, a, 2); thing("sign", x, y + 1, a, 1); } }
+      scatter(int(4, 6), [[3, 2], [2, 2]], (x, y, a, b) => { tall("stall", x, y, a, b); thing("sign", x, y + b - 1, a, 1); }, 2);
+      scatter(int(2, 3), [[5, 3], [4, 3], [3, 3]], (x, y, a, b) => fill(x, y, a, b, "~"));
+      scatter(int(5, 7), [[3, 1], [1, 3], [4, 1]], (x, y, a, b) => low("rail", x, y, a, b));
+      scatter(int(6, 9), [[1, 1], [2, 1]], (x, y, a, b) => low("crate", x, y, a, b));
+      scatter(int(3, 4), [[1, 1]], (x, y) => low("vend", x, y, 1, 1));
+      scatter(int(3, 5), [[2, 1], [1, 2]], (x, y, a, b) => low("bench", x, y, a, b));
+    },
+    graveyard() { // rows of graves, hedges, crypts and a chapel
+      fill(1, 1, w - 2, h - 2, "."); fill(1, cy - 1, w - 2, 2, ","); fill(cx - 1, 1, 2, h - 2, ",");
+      const left = chance(0.5), top = chance(0.5), sx = left ? 3 : w - 14, sy = top ? 3 : h - 11;
+      roomAt(sx, sy, 11, 8, 3); for (const x of [sx + 2, sx + 6]) for (const y of [sy + 2, sy + 4]) low("bench", x, y, 3, 1);
+      for (const [x0, y0] of [[left ? w - 16 : 4, 4], [left ? w - 16 : 4, h - 10], [left ? 4 : w - 16, top ? h - 10 : 4]]) { const n = int(4, 5); for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) { const x = x0 + i * 2 + (j % 2), y = y0 + j * 3; if (!chance(0.14) && free(x, y, 1, 1, 0) && ".,_".includes(at(x, y + 1))) low("grave", x, y, 1, 1); } }
+      scatter(int(4, 6), [[3, 2], [2, 2]], (x, y, a, b) => tall("crypt", x, y, a, b), 2);
+      scatter(int(8, 11), [[4, 1], [1, 4], [5, 1], [1, 3]], (x, y, a, b) => tall("hedge", x, y, a, b));
+      scatter(int(9, 13), [[1, 1]], (x, y) => tall("tree", x, y, 1, 1), 2);
+      scatter(int(4, 6), [[1, 1]], (x, y) => low("grave", x, y, 1, 1));
+      scatter(int(2, 3), [[3, 2], [4, 3]], (x, y, a, b) => fill(x, y, a, b, "~"));
+      scatter(1, [[1, 1]], (x, y) => low("cabinet", x, y, 1, 1));
+      scatter(int(2, 4), [[1, 1], [2, 1]], (x, y, a, b) => low("crate", x, y, a, b));
     },
   })[place]();
 

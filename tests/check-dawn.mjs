@@ -1,14 +1,14 @@
 // Plays Hold Till Dawn in real browser pages: with keys and a mouse, with thumbs on a phone, two on one PC, along
 // the road, and online with someone who joins in the middle of a game. It also looks at every menu.
 //   node tests/check-dawn.mjs [https://sams-games.duckdns.org] [--shots=FOLDER]
-// ONLY=menus, keys, phone, same, road or online runs one part. The parts don't need each other.
+// ONLY=menus, keys, phone, same, road, looks or online runs one part. The parts don't need each other.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ArcadeRooms } from "../card-server/arcade.mjs";
 import { DawnRooms } from "../card-server/dawn.mjs";
 import { attach } from "../card-server/server.mjs";
 import { serve } from "../scripts/serve.mjs";
-import { launch, sleep } from "./browser.mjs";
+import { giveUp, launch, sleep } from "./browser.mjs";
 
 const args = process.argv.slice(2), shots = args.find((a) => a.startsWith("--shots="))?.slice(8), only = process.env.ONLY;
 let base = args.find((a) => !a.startsWith("--"));
@@ -17,7 +17,7 @@ if (!base) {
   attach(local.server, { "/dawn/ws": new DawnRooms(), "/arcade/ws": new ArcadeRooms() });
   base = local.base;
 }
-setTimeout(() => { console.log("FAIL  gave up after 110 seconds"); process.exit(1); }, 110000).unref();
+giveUp(110);
 const browser = await launch(["--lang=en-US", "--disable-gpu"]), problems = [];
 const expect = (ok, what) => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}`); if (!ok) problems.push(what); };
 const code = (k) => ({ Space: 32, Tab: 9, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ControlRight: 17, ShiftRight: 16, Enter: 13, Quote: 222, Semicolon: 186, Comma: 188 })[k] ?? k.at(-1).charCodeAt(0);
@@ -48,12 +48,18 @@ const QUIET = "W.queue = [{ at: 1e9, k: 'walker', g: 0 }]; W.foes = []; W.d.foes
 const parts = {
   async menus() {
     const p = await person("menus", "/arcade/dawn/");
-    for (const tab of ["alone", "same", "online", "challenge", "guide"]) { await p.click(`[data-tab=${tab}]`); expect(await p.run(`document.querySelector("[data-tab=${tab}]").getAttribute("aria-selected") === "true" && document.querySelectorAll(".panel").length > 2 && document.documentElement.scrollWidth <= innerWidth`), `menu: ${tab}`); await p.shoot("menu-" + tab); }
+    for (const tab of ["night", "endless", "road", "challenge", "online", "same", "medals", "guide"]) { await p.click(`[data-tab=${tab}]`); expect(await p.run(`document.querySelector("[data-tab=${tab}]").getAttribute("aria-selected") === "true" && document.querySelectorAll(".panel").length > 1 && [...document.querySelectorAll(".plays [data-tab]")].every((b) => b.querySelector("svg") && !/undefined/.test(b.textContent)) && document.documentElement.scrollWidth <= innerWidth`), `menu: ${tab}`); await p.shoot("menu-" + tab); }
     await p.run(`document.querySelectorAll("details").forEach((d) => { d.open = true; })`);
-    expect(await p.run(`document.querySelectorAll(".almanac li").length`) > 180 && await p.run(`[...document.querySelectorAll(".almanac li")].every((li) => li.textContent.trim().length > 4 && !/undefined/.test(li.textContent))`), "the guide explains everything there is");
+    const all = await p.run("(({ PLAIN, FINALS, MODS, KINDS, ENEMIES, BOSSES, TRAIT_KINDS, PERKS, RELICS, TWISTS, EVENTS, DROP_KINDS }) => [PLAIN, FINALS, MODS, KINDS, ENEMIES, BOSSES, TRAIT_KINDS, PERKS, RELICS, TWISTS, EVENTS, DROP_KINDS].reduce((n, l) => n + (l.length ?? Object.keys(l).length), 0))(Dawn.data)"), shown = await p.run(`document.querySelectorAll(".almanac li").length`);
+    expect(shown >= all && await p.run(`[...document.querySelectorAll(".almanac li")].every((li) => li.textContent.trim().length > 4 && !/undefined/.test(li.textContent))`), `the guide explains everything there is (${shown} of ${all})`);
     await p.shoot("guide");
-    await p.click("[data-tab=alone]");
-    for (const mode of ["endless", "road", "night"]) { await p.click(`[data-mode=${mode}]`); expect(await p.run(`document.querySelector("[data-mode=${mode}]").getAttribute("aria-checked")`) === "true", `a way to play: ${mode}`); }
+    await p.click("[data-tab=night]");
+    // A medal, the hat that comes with it, and a game with it on
+    expect(!(await p.run(`!!document.querySelector(".hats")`)), "no hats before the first medal");
+    await p.run(`localStorage.setItem("dawn.medals", JSON.stringify({ first: "2027-01-01", dawn: "2027-01-01" })); 0`); await p.click("[data-tab=medals]");
+    expect(await p.run(`document.querySelectorAll("[data-medal]").length === 20 && document.querySelectorAll("[data-medal].have").length === 2`), "twenty medals, and the ones that were won"); await p.shoot("medals");
+    const hat = await p.run(`document.querySelectorAll("[data-hat]")[1].dataset.hat`); await p.click(`[data-hat=${hat}]`); await p.click("[data-tab=endless]"); await p.click("#start");
+    expect(await p.W(`P.hat === "${hat}" && W.mode === "endless"`), "the hat is worn in the game"); await p.key("KeyP"); await p.waitFor("!!document.getElementById('menu')", 3000); await p.click("#menu"); await p.click("[data-tab=night]");
     await p.click("[data-role=spark]");
     expect(await p.run(`document.querySelector("[data-role=spark]").getAttribute("aria-checked")`) === "true" && await p.run(`document.querySelectorAll(".roles [data-role]").length`) === 8, "eight roles to choose from");
     await p.run(`document.getElementById("controls").open = true`); await sleep(50);
@@ -116,6 +122,28 @@ const parts = {
     await p.click("#stay"); await sleep(150); expect(await p.W("W.phase === 'break' && !W.over"), "and the crew can keep going");
     await p.key("KeyP"); await sleep(80); await p.click("#menu"); expect(await p.run(`!!document.getElementById("best") && /\\d/.test(document.getElementById("best").textContent)`), "the best result is remembered");
     const heard = await p.run("[...new Set(heard)]"); expect(["hammer", "siren", "card", "dash", "tick", "win"].every((k) => heard.includes(k)), "the right sounds: " + heard.join(" "));
+  },
+  // Everything there is, drawn at once in every place, and the things that came with it
+  async looks() {
+    const p = await person("looks", "/arcade/dawn/?play=night");
+    for (const place of await p.run("Dawn.data.PLACES")) {
+      await p.click(`[data-choice='place:${place}']`); await p.click("[data-choice='size:4']"); await p.click("#start"); await p.waitFor("Dawn.game?.W.t > .2", 8000);
+      await p.W(`(${QUIET.replace(/; /g, ", ")}, W.phase = "wave", W.hour = 3, W.crew.forEach((C, i) => { C.hp = C.max = 99999; C.kit = Dawn.data.FINALS.slice(i * 4, i * 4 + 4); C.kit.forEach((k) => { C.ammo[k] = 50; }); C.gun = C.kit[0] ?? "pistol"; }), 0)`);
+      await p.W(`([...Dawn.data.FOE_KINDS].forEach((k, i) => Dawn.rules.spawn(W, k, P.x - 7 + (i % 10) * 1.5, P.y - 3.5 + Math.floor(i / 10) * 1.6)), W.foes.forEach((z) => { z.hp = z.max = 99999; }), W.pet = { x: P.x + 1, y: P.y + 1, a: 0, cool: 0 }, 0)`);
+      await p.W(`(W.zones.push(...["tar", "ride", "laneh", "lanev", "gas", "acid", "fire", "ice", "smoke"].map((k, i) => ({ k, x: P.x - 5 + i, y: P.y + 3, r: 1.4, at: W.t, to: W.t + 6, by: 0, dps: 0, hit: [] }))), 0)`);
+      await p.W(`(W.fx.push(["lob", P.x, P.y, P.x + 4, P.y - 2], ["spring", P.x, P.y], ["hatch", 0, P.x, P.y, P.x + 3, P.y], ["fuse", P.x, P.y], ["bells", P.x, P.y], ["bite", P.x, P.y], ["ride", P.x, P.y], ["final", 0, "dragon"], ["early", 9]), 0)`);
+      await sleep(900); await p.shoot("place-" + place); await sleep(900);
+      expect(await p.W("W.t > 1.2 && W.map.place") === place, `${place}: everything in it can be drawn`);
+      await p.key("KeyP"); await p.waitFor("!!document.getElementById('menu')", 3000); await p.click("#menu");
+    }
+    // What is in someone's hands stays there when a weapon comes out of the rack
+    await p.click("[data-choice='place:station']"); await p.click("#start"); await p.waitFor("Dawn.game?.W.t > .2", 8000);
+    const gun = await p.W("P.gun"); await p.W(`(W.arsenal.push("shotgun"), P.kit.push("shotgun"), P.ammo.shotgun = 20, W.fx.push(["unlock", "shotgun"]), 0)`); await sleep(300);
+    expect(await p.W("P.gun") === gun && await p.run(`!!document.querySelector(".gun.fresh") && /Press \\d to use it/.test(document.querySelector(".toast.arm").textContent) && document.querySelector(".toast.arm").offsetWidth > 200`), "a new weapon waits, and says which key it is on"); await p.shoot("newgun");
+    await p.key("Digit" + (await p.W("P.kit.indexOf('shotgun')") + 2)); await sleep(150); expect(await p.W("P.gun") === "shotgun" && !(await p.run(`!!document.querySelector(".gun.fresh")`)), "until its key is pressed");
+    await p.key("KeyG"); await sleep(100); expect(await p.W("P.gun") === gun, "G goes back to the weapon before");
+    await p.W("(P.mods.shotgun = ['fire', 'big'], P.offers.push([['final', 'dragon', 'shotgun'], ['perk', 'legs'], ['perk', 'eye']]), 0)"); await sleep(300); await p.shoot("finalcard"); await p.key("KeyZ"); await sleep(200);
+    expect(await p.W("P.kit.includes('dragon') && !P.kit.includes('shotgun')") && await p.run(`"smith" in JSON.parse(localStorage.getItem("dawn.medals"))`), "a weapon takes its final form, with a medal"); await p.shoot("final");
   },
   async phone() {
     await Promise.all([[[393, 760], "up"], [[360, 640], "small"], [[800, 360], "side"]].map(async ([size, n]) => {

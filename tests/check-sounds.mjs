@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Rooms } from "../card-server/rooms.mjs";
 import { attach } from "../card-server/server.mjs";
 import { serve } from "../scripts/serve.mjs";
-import { launch, sleep } from "./browser.mjs";
+import { giveUp, launch, sleep } from "./browser.mjs";
 
 let base = process.argv.slice(2).find((a) => !a.startsWith("--"));
 if (!base) {
@@ -13,7 +13,7 @@ if (!base) {
   attach(local.server, { "/cards/ws": new Rooms() });
   base = local.base;
 }
-setTimeout(() => { console.log("FAIL  gave up after 75 seconds"); process.exit(1); }, 75000).unref();
+giveUp(75);
 const browser = await launch(["--lang=en-US", "--mute-audio", "--autoplay-policy=no-user-gesture-required"]), problems = [];
 const expect = (ok, what) => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}`); if (!ok) problems.push(what); };
 // Everything played is listed in "heard", and "meter" measures what comes out.
@@ -35,7 +35,7 @@ async function person(name, path, ready) {
 // There are too many for one page in the time there is, so two pages do half each.
 async function noises() {
   const halves = await Promise.all([0, 1].map(half)), quiet = halves.flatMap((x) => x.quiet), all = halves[0].all;
-  expect(all === 73 && halves[0].n + halves[1].n === all && !quiet.length, `all ${all} sounds make a noise ${quiet}`);
+  expect(all === 75 && halves[0].n + halves[1].n === all && !quiet.length, `all ${all} sounds make a noise ${quiet}`);
 }
 async function half(which) {
   const p = await person("Noises", "/boards/", "window.Sound");

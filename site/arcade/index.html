@@ -15,23 +15,9 @@
 <div class="bar"><nav><a href="/">Sam's Games</a> / <span>Arcade</span></nav><button type="button" data-theme-toggle>Theme</button></div>
 <main class="wrap">
 <h1>Arcade</h1>
-<h2>Hold Till Dawn</h2>
-<p class="muted">Build, shoot and survive the night as a crew. 24 weapons, 28 kinds of enemies, and new maps every night.</p>
 <ul class="tiles">
-<li><a href="/arcade/dawn/?play=night"><div class="shot" id="dawn-night"></div><strong>One night</strong><span>Alone or with computers, until the sun comes up.</span></a></li>
-<li><a href="/arcade/dawn/?play=online"><div class="shot" id="dawn-online"></div><strong>Online crew</strong><span>Up to 4 players. Come in at any time.</span></a></li>
-<li><a href="/arcade/dawn/?play=road"><div class="shot" id="dawn-road"></div><strong>Road to Dawn</strong><span>Cross the city, with new weapons, relics and curses every time.</span></a></li>
-<li><a href="/arcade/dawn/?play=endless"><div class="shot" id="dawn-endless"></div><strong>Endless</strong><span>The sun never comes up.</span></a></li>
-<li><a href="/arcade/dawn/?play=challenge"><div class="shot" id="dawn-daily"></div><strong>Daily and weekly challenges</strong><span>The same night for everyone.</span></a></li>
-</ul>
-<h2>Rowdy Blocks</h2>
-<p class="muted">Falling jelly monsters, with 26 powers to choose from. A fan game based on Tetris.</p>
-<ul class="tiles">
-<li><a href="/arcade/rowdy/?play=computer"><div class="shot" id="battle"></div><strong>Battle</strong><span>Fight the computer, with powers and surprises.</span></a></li>
-<li><a href="/arcade/rowdy/?play=online"><div class="shot" id="rowdy"></div><strong>Online battle</strong><span>2 to 6 players at the same time.</span></a></li>
-<li><a href="/arcade/rowdy/?play=ladder"><div class="shot" id="ladder"></div><strong>Boss ladder</strong><span>Eight bosses, each with a trick of their own.</span></a></li>
-<li><a href="/arcade/rowdy/?play=daily"><div class="shot" id="daily"></div><strong>Daily challenge</strong><span>Two minutes, and new pieces every day.</span></a></li>
-<li><a href="/arcade/rowdy/?play=solo"><div class="shot" id="solo"></div><strong>On your own</strong><span>Endless, a race to 40 rows, or two minutes.</span></a></li>
+<li><a href="/arcade/dawn/"><div class="shot" id="dawn"></div><strong>Hold Till Dawn</strong><span>Build, shoot and survive the night, alone or as a crew of four. One night, Endless, Road to Dawn and the challenges are all in here.</span></a></li>
+<li><a href="/arcade/rowdy/"><div class="shot" id="rowdy"></div><strong>Rowdy Blocks</strong><span>Falling jelly monsters, with 26 powers to choose from. Battles, the boss ladder and the daily challenge are in here. A fan game based on Tetris.</span></a></li>
 </ul>
 <div id="open"></div>
 </main>
@@ -41,8 +27,8 @@ import { describe as dawnRoom } from "/arcade/dawn/words.js";
 import { PICTURES } from "/arcade/rowdy/art.js";
 import { TITLES } from "/arcade/rowdy/words.js";
 import { openLobby } from "/assets/lobby.js";
-for (const [id, picture] of Object.entries(PICTURES)) document.getElementById(id).innerHTML = picture();
-for (const [id, picture] of Object.entries(DAWN)) document.getElementById("dawn-" + id).innerHTML = picture();
+document.getElementById("dawn").innerHTML = DAWN.night();
+document.getElementById("rowdy").innerHTML = PICTURES.rowdy();
 const lobby = openLobby(["/dawn/ws", "/arcade/ws"], {
   describe: (r) => (r.kind === "dawn" ? dawnRoom(r, I18N.lang) : TITLES[r.kind][I18N.lang]),
   join(r) { // the game's own page takes them in, or asks for a name first

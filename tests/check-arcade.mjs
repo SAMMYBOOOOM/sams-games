@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { ArcadeRooms } from "../card-server/arcade.mjs";
 import { attach } from "../card-server/server.mjs";
 import { serve } from "../scripts/serve.mjs";
-import { launch, sleep } from "./browser.mjs";
+import { giveUp, launch, sleep } from "./browser.mjs";
 
 const args = process.argv.slice(2), shots = args.find((a) => a.startsWith("--shots="))?.slice(8), only = process.env.ONLY;
 let base = args.find((a) => !a.startsWith("--"));
@@ -16,7 +16,7 @@ if (!base) {
   attach(local.server, { "/arcade/ws": new ArcadeRooms() });
   base = local.base;
 }
-setTimeout(() => { console.log("FAIL  gave up after 110 seconds"); process.exit(1); }, 110000).unref();
+giveUp(110);
 const browser = await launch(["--lang=en-US", "--disable-gpu"]), problems = [];
 const expect = (ok, what) => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}`); if (!ok) problems.push(what); };
 const CODES = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Space: 32, KeyC: 67, KeyZ: 90, KeyP: 80, Enter: 13, KeyA: 65, KeyD: 68, KeyW: 87, KeyX: 88, Digit1: 49, Digit2: 50, Digit3: 51 };
@@ -49,7 +49,7 @@ async function person(name, path, { phone = false, size = phone ? [393, 760] : [
 const parts = {
   async menus() {
     const p = await person("menus", "/arcade/rowdy/");
-    for (const tab of ["computer", "solo", "ladder", "same", "online"]) { await p.click(`[data-tab=${tab}]`); expect(await p.run(`document.querySelector("[data-tab=${tab}]").getAttribute("aria-selected") === "true" && document.querySelectorAll(".panel").length > 2 && document.documentElement.scrollWidth <= innerWidth`), `menu: ${tab}`); await p.shoot("menu-" + tab); }
+    for (const tab of ["computer", "online", "ladder", "daily", "solo", "same"]) { await p.click(`[data-tab=${tab}]`); expect(await p.run(`document.querySelector("[data-tab=${tab}]").getAttribute("aria-selected") === "true" && document.querySelectorAll(".panel").length >= ${["daily", "solo"].includes(tab) ? 1 : 2} && document.documentElement.scrollWidth <= innerWidth`), `menu: ${tab}`); await p.shoot("menu-" + tab); }
     await p.click("[data-tab=computer]");
     await p.click(".changekit");
     expect(await p.run(`document.querySelectorAll(".kit button.card").length`) === 26, "26 powers to choose from");
@@ -72,7 +72,7 @@ const parts = {
     await p.key("KeyX");
     expect(await p.me("P.pieces") === 2, "and the new key works");
     const phone = await person("phone menus", "/arcade/rowdy/", { phone: true });
-    for (const tab of ["computer", "solo", "ladder", "same", "online"]) { await phone.click(`[data-tab=${tab}]`); expect(await phone.run(`document.documentElement.scrollWidth <= innerWidth`), `menu on a phone: ${tab}`); }
+    for (const tab of ["computer", "online", "ladder", "daily", "solo", "same"]) { await phone.click(`[data-tab=${tab}]`); expect(await phone.run(`document.documentElement.scrollWidth <= innerWidth`), `menu on a phone: ${tab}`); }
   },
   async keys() {
     const p = await person("keys", "/arcade/rowdy/?play=computer");
@@ -130,7 +130,7 @@ const parts = {
     expect(await p.waitFor("Rowdy.game.M.round === 2 && document.querySelector('.veil').hidden", 2000), "and another begins");
     await p.key("Escape");
     await p.click("#menu");
-    expect(await p.run("!Rowdy.game && !!document.querySelector('.tabs')"), "back to the menu");
+    expect(await p.run("!Rowdy.game && !!document.querySelector('.plays')"), "back to the menu");
   },
   async phone() {
     for (const [size, rivals] of [[[393, 760], 1], [[360, 640], 2], [[412, 780], 5], [[360, 640], 5], [[915, 412], 1], [[800, 360], 1]]) {
@@ -179,7 +179,7 @@ const parts = {
     }
   },
   async modes() {
-    const p = await person("modes", "/arcade/rowdy/?play=solo", { lang: "zh" });
+    const p = await person("modes", "/arcade/rowdy/?play=daily", { lang: "zh" });
     await p.click("#daily");
     await p.soon();
     const first = await p.me("P.q.join()");
@@ -191,7 +191,7 @@ const parts = {
     expect(await p.me("P.q.join()") === first, "the same pieces each time");
     await p.key("Escape"); await p.click("#menu");
     expect(await p.run("document.getElementById('dailybest').textContent.includes('777')"), "the best result is kept");
-    await p.click("#race"); await p.soon(); await sleep(100);
+    await p.click("[data-tab=solo]"); await p.click("#race"); await p.soon(); await sleep(100);
     await p.run("Rowdy.game.M.players[0].rows = 40");
     expect(await p.waitFor("/40/.test(document.querySelector('.veil h2')?.textContent)", 2000), "the race ends at 40 rows");
     await p.click("#menu");
@@ -251,7 +251,7 @@ const parts = {
     await b.touch(".pad.drop"); await sleep(600);
     expect(await b.me("P.pieces") > n && await view(a, 1) === await view(b, 1), "and moves still count");
     await b.click("#leave");
-    expect(await b.waitFor("!Rowdy.game && !!document.querySelector('.tabs')", 5000), "leaving goes back to the menu");
+    expect(await b.waitFor("!Rowdy.game && !!document.querySelector('.plays')", 5000), "leaving goes back to the menu");
     const then = await a.run("Rowdy.game.M.players[1].pieces");
     expect(await a.waitFor(`Rowdy.game.M.players[1].pieces > ${then}`, 9000), "a computer plays on for someone who left");
   },

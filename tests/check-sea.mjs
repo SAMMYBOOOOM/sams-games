@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { BoardRooms } from "../card-server/boards.mjs";
 import { attach } from "../card-server/server.mjs";
 import { serve } from "../scripts/serve.mjs";
-import { launch, sleep } from "./browser.mjs";
+import { giveUp, launch, sleep } from "./browser.mjs";
 
 const args = process.argv.slice(2), shots = args.find((a) => a.startsWith("--shots="))?.slice(8);
 let base = args.find((a) => !a.startsWith("--"));
@@ -15,7 +15,7 @@ if (!base) {
   attach(local.server, { "/boards/ws": new BoardRooms() });
   base = local.base;
 }
-setTimeout(() => { console.log("FAIL  gave up after 85 seconds"); process.exit(1); }, 85000).unref();
+giveUp(85);
 const browser = await launch(["--lang=en-US"]), problems = [];
 const expect = (ok, what) => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}`); if (!ok) problems.push(what); };
 const at = (id) => `document.getElementById("${id}")`, over = `${at("next")}?.style.visibility === ""`;

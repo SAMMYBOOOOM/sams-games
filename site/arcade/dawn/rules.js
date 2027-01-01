@@ -2,7 +2,7 @@
 // W is a whole game and can be saved as JSON. step(W, dt) moves it on by dt seconds, and act(W, p, m) is
 // something player p does. W.fx lists what happened, for pictures and sounds: whoever shows it empties it.
 // What can be worked out again (the grid, paths) is in W.d, which isn't saved.
-import { BASE, BOSSES, BREAK, BUILDS, CLASH, DEEPEST, DROP_KINDS, DROPS, ENEMIES, EVENTS, FOES, GOALS, HOURS, JOBS, KINDS, LEVELS, MODES, MODS, MOST, MOST_BUILT, PERKS, PLACES, POWER, RELICS, ROLES, ROLE_KINDS, SAYINGS, SLOTS, THEMES, TRAITS, TRAIT_KINDS, TWISTS, WEAPONS, GUNS, modFits } from "./data.js";
+import { BASE, BOSSES, BREAK, BUILDS, CLASH, DEEPEST, DROP_KINDS, DROPS, ENEMIES, EVENTS, FINAL_FROM, FOES, GOALS, HOURS, JOBS, KINDS, LEVELS, MODES, MODS, MOST, MOST_BUILT, PERKS, PLACES, POWER, RELICS, ROLES, ROLE_KINDS, SAYINGS, SLOTS, THEMES, TRAITS, TRAIT_KINDS, TWISTS, WEAPONS, GUNS, HATS, PLAIN, finalOf, modFits } from "./data.js";
 import { TILE, goodMap, random } from "./maps.js";
 
 const TAU = Math.PI * 2, { min, max, abs, hypot, atan2, cos, sin, floor, sign, round } = Math, rnd = Math.random;
@@ -60,20 +60,20 @@ export function newGame(options, people, { seed = floor(rnd() * 2 ** 31), tonigh
   }
   return W;
 }
-function newPerson(W, { name = null, role = null, bot = false }) {
+function newPerson(W, { name = null, role = null, bot = false, hat = null }) {
   const taken = W.crew.map((p) => p.role), which = typeof role === "string" && Object.hasOwn(ROLES, role) ? role : ROLE_KINDS.filter((r) => !taken.includes(r))[floor(rnd() * (ROLE_KINDS.length - taken.length))] ?? "engineer", g = ROLES[which].gun;
-  const P = { name: bot ? BOT_NAMES.filter((n) => !W.crew.some((p) => p.name === n))[floor(rnd() * 4)] : name, bot: !!bot, role: which, x: 0, y: 0, vx: 0, vy: 0, a: 0, d: 5, hp: 100, max: 100, gun: g, kit: [g], ammo: {}, mods: {}, perks: {}, relics: [], scrap: 40, debt: 0, offers: [], picked: 0, kills: 0, dealt: 0, saves: 0, ready: false, cool: 0, spun: 0, roll: 0, rollAt: 0, skillAt: 0, good: {}, bubble: 0, down: 0, dead: false, held: 0, carry: false, hurtAt: -9, in: { x: 0, y: 0, a: 0, d: 5, fire: false, use: false } };
+  const P = { name: bot ? BOT_NAMES.filter((n) => !W.crew.some((p) => p.name === n))[floor(rnd() * 4)] : name, bot: !!bot, role: which, hat: HATS.includes(hat) ? hat : null, finals: [], x: 0, y: 0, vx: 0, vy: 0, a: 0, d: 5, hp: 100, max: 100, gun: g, kit: [g], ammo: {}, mods: {}, perks: {}, relics: [], scrap: 40, debt: 0, offers: [], picked: 0, kills: 0, dealt: 0, saves: 0, ready: false, cool: 0, spun: 0, roll: 0, rollAt: 0, skillAt: 0, good: {}, bubble: 0, down: 0, dead: false, held: 0, carry: false, hurtAt: -9, in: { x: 0, y: 0, a: 0, d: 5, fire: false, use: false } };
   refresh(W, P);
   P.hp = P.max;
   for (const k of P.kit) P.ammo[k] = mostAmmo(P, k);
   return P;
 }
 // Someone who comes in the middle: a computer's place if there is one, or a new place with gear as good as the others'.
-export function comeIn(W, { name, role }) {
+export function comeIn(W, { name, role, hat = null }) {
   const at = W.crew.findIndex((P) => P.bot);
-  if (at >= 0) { const P = W.crew[at]; Object.assign(P, { name, bot: false, ready: false }); say(W, "joined", at); return at; }
+  if (at >= 0) { const P = W.crew[at]; Object.assign(P, { name, bot: false, ready: false, hat: HATS.includes(hat) ? hat : null }); say(W, "joined", at); return at; }
   if (W.crew.length >= MOST) return -1;
-  const P = newPerson(W, { name, role }), n = W.crew.length, mean = (f) => (n ? W.crew.reduce((a, p) => a + f(p), 0) / n : 0);
+  const P = newPerson(W, { name, role, hat }), n = W.crew.length, mean = (f) => (n ? W.crew.reduce((a, p) => a + f(p), 0) / n : 0);
   P.scrap = max(40, round(mean((p) => p.scrap)));
   W.crew.push(P);
   for (const g of W.arsenal) if (g !== "pistol") give(W, P, g, true);
@@ -126,9 +126,9 @@ export { standing };
 // --- The place ---------------------------------------------------------------------------------------------------------------
 // Works out the grid and everything else that isn't saved. Also used by a page that plays online.
 export function derive(W) {
-  const { w, h, rows } = W.map, n = w * h, code = new Uint8Array(n), d = { w, h, code, occ: new Array(n).fill(null), field: new Int16Array(n), low: new Int16Array(n), heads: new Int32Array(n), next: new Int32Array(2048), fieldAt: -9, lamps: [], rails: [], spots: [], foes: new Map(), routes: new Map() };
+  const { w, h, rows } = W.map, n = w * h, code = new Uint8Array(n), d = { w, h, code, occ: new Array(n).fill(null), field: new Int16Array(n), low: new Int16Array(n), heads: new Int32Array(n), next: new Int32Array(2048), fieldAt: -9, lamps: [], rails: [], spots: [], graves: [], foes: new Map(), routes: new Map() };
   rows.forEach((row, y) => { for (let x = 0; x < w; x++) code[y * w + x] = TILE[row[x]]; });
-  W.map.things.forEach(([k, x, y], i) => { if (k === "lamp") d.lamps.push([x + 0.5, y + 0.5]); if (k === "pump" || k === "cabinet" || k === "vend") d.spots.push({ i, k, x: x + 0.5, y: y + 0.5 }); });
+  W.map.things.forEach(([k, x, y], i) => { if (k === "lamp") d.lamps.push([x + 0.5, y + 0.5]); if (k === "pump" || k === "cabinet" || k === "vend") d.spots.push({ i, k, x: x + 0.5, y: y + 0.5 }); if (k === "ride") d.spots.push({ i, k, x: x + 1.5, y: y + 1.5 }); if (k === "grave" && [0, 4].includes(code[(y + 1) * w + x])) d.graves.push([x + 0.5, y + 1.5]); });
   rows.forEach((row, y) => { if (row.slice(3, 9) === "======" && rows[y - 1]?.[4] !== "=") d.rails.push(y + 1); });
   for (const b of W.builds) d.occ[b.c ??= floor(b.y) * w + floor(b.x)] = b;
   for (const z of W.foes) d.foes.set(z.id, z);
@@ -141,6 +141,7 @@ function arrive(W) { // everyone is at the generator of a new place
   derive(W);
   const [cx, cy] = W.map.core;
   W.crew.forEach((P, i) => { Object.assign(P, { x: cx + [-2, 2, -2, 2][i % 4], y: cy + [-2, -2, 2, 2][i % 4], vx: 0, vy: 0, held: 0, roll: 0, carry: false, jump: (P.jump ?? 0) + 1 }); });
+  if (W.pet) Object.assign(W.pet, { x: cx + 1.6, y: cy + 1.6 });
   W.place = (W.place ?? 0) + 1;
   fx(W, "place");
 }
@@ -224,6 +225,7 @@ const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
 
 // --- Walking ------------------------------------------------------------------------------------------------------------------------
 function stops(W, x, y, who) { // what is in the way of someone. who: "crew", or an enemy
+  if (who.k && FOES[who.k].fly) return x < 1 || y < 1 || x >= W.d.w - 1 || y >= W.d.h - 1; // over everything
   const c = codeAt(W, x, y);
   if (who === "crew") { if (c === 1 || c === 2 || c === 3 || c === 6) return true; const b = W.d.occ[cell(W, x, y)], k = b && BUILDS[b.k]; return !!k?.solid && !k.door; }
   if (c === 1 || c === 2) return !who.under;
@@ -231,11 +233,40 @@ function stops(W, x, y, who) { // what is in the way of someone. who: "crew", or
   const b = W.d.occ[cell(W, x, y)], k = b && BUILDS[b.k];
   return !!k?.solid && !who.under && !(who.air > 0) && !(k.low && FOES[who.k].low) ? b : false;
 }
-function slide(W, e, dx, dy, r, who) { // moves as far as it can. Returns what stopped it
+const girth = (z) => min(z.r, 0.35); // how wide an enemy is for walls. Always the same, or a push could wedge it where its own steps can't reach
+// Moves as far as it can. Returns what stopped it. A corner that is already in something, after a push, only
+// stops it from going further in. When one corner is caught, it slips round.
+function slide(W, e, dx, dy, r, who) {
   let hit = null;
-  const here = cell(W, e.x, e.y), go = (x, y) => { for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { if (cell(W, x + i, y + j) === here) continue; const s = stops(W, x + i, y + j, who); if (s) { hit = s; return false; } } return true; };
-  if (dx && go(e.x + dx, e.y)) e.x += dx;
-  if (dy && go(e.x, e.y + dy)) e.y += dy;
+  const here = cell(W, e.x, e.y);
+  const blocked = (x, y, ax, ay) => { // what is in the way at a corner, going from e to (x, y)
+    const cx = x + ax, cy = y + ay;
+    if (cell(W, cx, cy) === here) return null;
+    const what = stops(W, cx, cy, who);
+    if (!what) return null;
+    if (floor(cx) === floor(e.x + ax) && floor(cy) === floor(e.y + ay) && (x - e.x) * (floor(cx) + 0.5 - e.x) + (y - e.y) * (floor(cy) + 0.5 - e.y) <= 0) return null; // on its way out
+    return what;
+  };
+  const free = (x, y) => !(blocked(x, y, -r, -r) || blocked(x, y, r, -r) || blocked(x, y, -r, r) || blocked(x, y, r, r));
+  const most = who === "crew" ? 0.16 : 1; // people are only helped round the very edge
+  if (dx) {
+    const nx = e.x + dx, a = blocked(nx, e.y, -r, -r) || blocked(nx, e.y, r, -r), b = blocked(nx, e.y, -r, r) || blocked(nx, e.y, r, r);
+    if (!a && !b) e.x = nx;
+    else {
+      hit = a || b;
+      const need = a && b ? 9 : a ? floor(e.y - r) + 1 - (e.y - r) + 0.002 : floor(e.y + r) - (e.y + r) - 0.002;
+      if (abs(need) < most && (who !== "crew" || abs(dy) < abs(dx) * 0.4)) { const ny = e.y + sign(need) * min(abs(need), abs(dx)); if (free(e.x, ny)) e.y = ny; }
+    }
+  }
+  if (dy) {
+    const ny = e.y + dy, a = blocked(e.x, ny, -r, -r) || blocked(e.x, ny, -r, r), b = blocked(e.x, ny, r, -r) || blocked(e.x, ny, r, r);
+    if (!a && !b) e.y = ny;
+    else {
+      hit = a || b;
+      const need = a && b ? 9 : a ? floor(e.x - r) + 1 - (e.x - r) + 0.002 : floor(e.x + r) - (e.x + r) - 0.002;
+      if (abs(need) < most && (who !== "crew" || abs(dx) < abs(dy) * 0.4)) { const nx = e.x + sign(need) * min(abs(need), abs(dy)); if (free(nx, e.y)) e.x = nx; }
+    }
+  }
   return hit;
 }
 // A person walks. The page does this for its own player too, so online play has no delay.
@@ -246,6 +277,8 @@ export function walk(W, P, dt) {
   if (has(W, P, "ghost")) speed *= 1.3;
   if (perk(P, "rush") && has(W, P, "rush")) speed *= 1.25;
   if (c === 4) speed *= 0.72;
+  if (has(W, P, "mud")) speed *= 0.62;
+  if (has(W, P, "cold")) speed *= 0.72;
   if (P.in.fire && g.slow) speed *= g.slow;
   if (P.carry) speed *= 0.88;
   if (P.down) speed = 0.9;
@@ -295,6 +328,11 @@ export function hurt(W, z, n, by, how, from = null, gun = null) {
   if (z.mark > W.t) n *= 1.5;
   if (z.k === "butcher" && !(z.stun > 0)) n *= 0.25;
   if (z.k === "choir" && !z.sing) n *= 0.04;
+  if (z.k === "conductor" && !(z.stun > 0)) n *= 0.15;
+  if (z.k === "tailor" && z.sewn) n *= 0.07;
+  if (z.k === "flicker" && shot && !(z.frozen > 0) && !(z.stun > 0) && !(z.pin > 0) && (z.blinkAt ?? 0) < W.t && n < z.hp) { // isn't there any more
+    for (let i = 0; i < 7; i++) { const a = rnd() * TAU, d = 1.6 + rnd() * 1.4, x = z.x + cos(a) * d, y = z.y + sin(a) * d; if (!openFloor(W, x, y) || !sees(W, z, { x, y })) continue; n *= 0.3; fx(W, "blink", r2(z.x), r2(z.y), r2(x), r2(y)); z.x = x; z.y = y; z.blinkAt = W.t + 0.8; break; }
+  }
   if (z.k === "dark" && !z.lit) n *= 0.06;
   if (rule(W, "onehit") && !f.boss) n = z.hp;
   n = min(n, z.hp);
@@ -305,7 +343,8 @@ export function hurt(W, z, n, by, how, from = null, gun = null) {
   if (z.hp <= 0) kill(W, z, by, how, gun);
   return n;
 }
-function push(z, a, force) { const m = FOES[z.k].boss ? 0.08 : z.k === "brute" || z.tr === "giant" ? 0.3 : z.k === "nest" ? 0 : 1; z.vx += cos(a) * force * 7 * m; z.vy += sin(a) * force * 7 * m; }
+let airy = 1; // how far everything flies: more in a weightless moment. step() sets it
+function push(z, a, force) { const m = (FOES[z.k].boss ? 0.08 : z.k === "brute" || z.tr === "giant" ? 0.3 : FOES[z.k].fixed ? 0 : 1) * airy; z.vx += cos(a) * force * 7 * m; z.vy += sin(a) * force * 7 * m; }
 function burn(z, dps, t, by) { if (z.k === "burning" || z.wet > 0) return; if (z.frozen > 0 || z.chill > 0) { z.chill = 0; z.frozen = 0; z.wet = 3; return; } z.burn = max(z.burn, t); z.burnBy = by; z.dps = max(z.dps ?? 0, dps); }
 function chill(W, z, n) {
   if (z.k === "burning") return hurt(W, z, n * 60, -1, "cold");
@@ -359,21 +398,26 @@ function kill(W, z, by, how, gun) {
   if (rule(W, "volatile") && !f.boss) W.later.push({ at: W.t + 0.5, k: "boom", x: z.x, y: z.y, r: 1.3, dmg: 14, by, foe: 7 });
   if (z.k === "splitter") for (let i = 0; i < 4; i++) { const b = spawn(W, "bit", z.x + cos(i * 1.6) * 0.3, z.y + sin(i * 1.6) * 0.3, { extra: true }); push(b, i * 1.6, 0.8); }
   if (z.k === "burning") zone(W, "fire", z.x, z.y, 1, 3, { foe: true, dps: 8 });
+  if (z.k === "wick") W.later.push({ at: W.t + 0.1, k: "boom", x: z.x, y: z.y, r: 2.1, dmg: 75, by, foe: 20, walls: 170 });
+  if (z.k === "tar") tar(W, z.x, z.y, 1.5, 9);
+  if (z.k === "tailor") for (const o of W.foes) if (o.k === "spool") o.gone = true;
   if (z.tr === "frosty") for (const Q of W.crew) if (near(Q, z, 2)) Q.good.cold = W.t + 2;
   if (rule(W, "echo") && !z.echo && !f.boss && how !== "fall" && rnd() < 0.3) W.later.push({ at: W.t + 1.6, k: "rise", x: z.x, y: z.y, foe: z.k });
   if (W.job?.k === "hunt" && z.hunted) jobMoves(W, 1);
   if (z.k === "nest" && W.job?.k === "nests") jobMoves(W, 1);
   if (f.boss && !W.foes.some((o) => FOES[o.k].boss && !o.gone && o.hp > 0)) { fx(W, "boss", z.k, r2(z.x), r2(z.y)); for (let i = 0; i < 3; i++) drop(W, DROP_KINDS[floor(rnd() * DROP_KINDS.length)], z.x + cos(i * 2), z.y + sin(i * 2)); W.score += 1000; if (W.arsenal.length <= W.order.length && W.mode !== "road") unlock(W); for (let p = 0; p < W.crew.length; p++) offer(W, p); }
 }
-export function explode(W, x, y, r, dmg, by, { foe = 0, how = "boom", knock = 1 } = {}) {
+function tar(W, x, y, r, time) { const list = W.zones.filter((g) => g.k === "tar"); if (list.length > 15) list[0].to = W.t; zone(W, "tar", x, y, r, time); }
+function light(W, g, by) { if (g.to <= W.t) return; g.to = W.t; zone(W, "fire", g.x, g.y, g.r, 4.5, { by, dps: 24, pumped: true }); } // tar burns
+export function explode(W, x, y, r, dmg, by, { foe = 0, walls = 0, how = "boom", knock = 1 } = {}) {
   const P = W.crew[by], s = P?.s, here = { x, y };
   if (s && !foe) { r *= s.boomr; dmg *= s.boom; }
   fx(W, "boom", r2(x), r2(y), r2(r));
   for (const z of W.foes) { const d = far(z, here) - z.r; if (d < r && !z.gone) { push(z, atan2(z.y - y, z.x - x), knock * (1 - d / r / 2)); hurt(W, z, dmg * (1 - 0.55 * max(0, d / r)), by, how); } }
   if (foe) for (const Q of W.crew) { const d = far(Q, here); if (d < r) hurtCrew(W, Q, foe * (1 - 0.4 * (d / r)), here, 5); }
-  for (const b of [...W.builds]) if (near(b, here, r + 0.3)) { if (b.k === "barrel" || b.k === "mine" || b.k === "oil") spark(W, b, by); else if (foe) hitBuild(W, b, foe * 3.2); }
+  for (const b of [...W.builds]) if (near(b, here, r + 0.3)) { if (b.k === "barrel" || b.k === "mine" || b.k === "oil") spark(W, b, by); else if (foe) hitBuild(W, b, walls || foe * 3.2); }
   for (const s of W.d.spots) if (s.k === "pump" && near(s, here, r + 0.3)) pumpGoes(W, s, by);
-  for (const g of W.zones) if (g.k === "gas" && near(g, here, g.r + r)) gasGoes(W, g, by);
+  for (const g of [...W.zones]) if (g.k === "gas" && near(g, here, g.r + r)) gasGoes(W, g, by); else if (g.k === "tar" && near(g, here, g.r + r)) light(W, g, by);
 }
 function spark(W, b, by) { // oil, barrels and mines
   if (b.lit) return;
@@ -434,12 +478,14 @@ function shootAt(W, P, by, g, gun, a, dmg, fxKind) { // one bullet
   for (const b of [...W.builds.filter((o) => o.k === "barrel"), ...W.d.spots.filter((s) => s.k === "pump" && !W.pumped.some((x) => x[0] === s.i))]) { const dx = b.x - P.x, dy = b.y - P.y, t = dx * cos(a) + dy * sin(a); if (t > 1.2 && t < range && abs(dx * sin(a) - dy * cos(a)) < 0.34) { const ahead = along(W, P.x, P.y, a, t, 0, 1); if (ahead.length && pierce < 2) continue; range = t; b.k === "barrel" ? spark(W, b, by) : pumpGoes(W, b, by); } }
   const hits = along(W, P.x, P.y, a, range, 0, pierce);
   let end = range, last = null;
-  for (const [t, z] of hits) { hurt(W, z, dmg, by, "bullet", P, gun); touch(W, P, by, gun, z, dmg); push(z, a, g.knock ?? 0.1); if (g.pin && !FOES[z.k].boss) z.pin = max(z.pin, g.pin); last = z; if (hits.length >= pierce) end = t; }
+  for (const [t, z] of hits) { hurt(W, z, dmg, by, "bullet", P, gun); touch(W, P, by, gun, z, dmg); push(z, a, g.knock ?? 0.1); if (g.pin && !FOES[z.k].boss) z.pin = max(z.pin, g.pin); if (g.burn && !z.gone) burn(z, 15 * P.s.fire, g.burn, by); if (g.chill && !z.gone) chill(W, z, g.chill); if (g.volt && rnd() < g.volt) arc(W, z.x, z.y, z, 3, 20 * P.s.volt, by); last = z; if (hits.length >= pierce) end = t; }
+  if (g.blast) hits.slice(0, 5).forEach(([, z], i) => W.later.push({ at: W.t + 0.03 + i * 0.03, k: "boom", x: z.x, y: z.y, r: g.blast, dmg: 80, by }));
   const ex = P.x + cos(a) * end, ey = P.y + sin(a) * end;
   fx(W, "shot", by, fxKind ?? gun, r2(P.x), r2(P.y), r2(ex), r2(ey));
-  if (last && P.mods[gun]?.includes("bounce")) {
+  const leaps = (P.mods[gun]?.includes("bounce") ? 2 : 0) + (g.ricochet ?? 0);
+  if (last && leaps) {
     let at = last; const done = new Set(hits.map(([, z]) => z));
-    for (let i = 0; i < 2; i++) { let best = 5, next = null; for (const z of W.foes) { if (z.gone || z.under || done.has(z)) continue; const d = far(z, at); if (d < best && sees(W, at, z)) { best = d; next = z; } } if (!next) break; done.add(next); fx(W, "shot", -1, gun, r2(at.x), r2(at.y), r2(next.x), r2(next.y)); hurt(W, next, dmg * 0.7, by, "bullet", at, gun); touch(W, P, by, gun, next, dmg * 0.7); at = next; }
+    for (let i = 0; i < leaps; i++) { let best = 5, next = null; for (const z of W.foes) { if (z.gone || z.under || done.has(z)) continue; const d = far(z, at); if (d < best && sees(W, at, z)) { best = d; next = z; } } if (!next) break; done.add(next); fx(W, "shot", -1, gun, r2(at.x), r2(at.y), r2(next.x), r2(next.y)); hurt(W, next, dmg * 0.7, by, "bullet", at, gun); touch(W, P, by, gun, next, dmg * 0.7); at = next; }
   }
 }
 // What the page needs to show its own shots at once: how fast, and where they end.
@@ -461,19 +507,20 @@ function fire(W, P, by, dt) {
   if (relic(P, "dice") && P.lucky === gun) dmg *= 2;
   P.count = (P.count ?? 0) + 1;
   const a = P.a;
-  for (const z of W.zones) if (z.k === "gas" && near(z, P, z.r) && !["bat", "crossbow"].includes(gun)) gasGoes(W, z, by);
+  for (const z of W.zones) if (z.k === "gas" && near(z, P, z.r) && !["bat", "homerun", "crossbow", "ballista"].includes(gun)) gasGoes(W, z, by);
   switch (g.kind) {
-    case "gun": for (let i = 0, n = (g.pellets ?? 1) + twins * (g.pellets ? 4 : 1); i < n; i++) shootAt(W, P, by, g, gun, a + (rnd() + rnd() - 1) * g.spread + (twins && !g.pellets ? (i - 0.5) * 0.12 : 0), dmg); if (relic(P, "mirror") && P.count % 3 === 0) shootAt(W, P, by, g, gun, a + Math.PI, dmg); break;
+    case "gun": for (let i = 0, n = (g.pellets ?? 1) + twins * (g.pellets ? 4 : 1); i < n; i++) shootAt(W, P, by, g, gun, a + (rnd() + rnd() - 1) * g.spread + (twins && !g.pellets ? (i - 0.5) * 0.12 : 0), dmg); if (relic(P, "mirror") && P.count % 3 === 0) shootAt(W, P, by, g, gun, a + Math.PI, dmg); if (g.scorch) { const d = min(3.4, cast(W, P.x, P.y, a, 3.4) - 0.3); if (d > 1.2) zone(W, "fire", P.x + cos(a) * d, P.y + sin(a) * d, 1.1, 1.8, { by, dps: 24, pumped: true }); } break;
     case "shell": case "throw": {
-      const reach = g.kind === "throw" ? min(g.range, max(1, P.d)) : g.range, n = 1 + twins * 2;
-      for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 0.2, v = g.kind === "throw" ? reach / g.fuse : g.speed; W.shots.push({ id: W.id++, k: gun, x: P.x + cos(a) * 0.4, y: P.y + sin(a) * 0.4, vx: cos(b) * v, vy: sin(b) * v, by, t: 0, life: g.kind === "throw" ? g.fuse : g.fuse ?? reach / g.speed, dmg: dmg * (n > 1 ? 0.55 : 1), pierce: g.pierce ?? 1, left: g.bounces ?? 0, hit: [], seek: mods.includes("seek"), lob: g.kind === "throw" }); }
+      const reach = g.kind === "throw" ? min(g.range, max(1, P.d)) : g.range, n = (g.volley ?? 1) + twins * 2;
+      for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 0.2, v = g.kind === "throw" ? reach / g.fuse : g.speed; W.shots.push({ id: W.id++, k: gun, x: P.x + cos(a) * 0.4, y: P.y + sin(a) * 0.4, vx: cos(b) * v, vy: sin(b) * v, by, t: 0, life: g.kind === "throw" ? g.fuse : g.fuse ?? reach / g.speed, dmg: dmg * (twins ? 0.55 : 1), pierce: g.pierce ?? 1, left: g.bounces ?? 0, hit: [], seek: mods.includes("seek") || !!g.seek, lob: g.kind === "throw" }); }
       fx(W, "throw", by, gun);
       break;
     }
     case "spray": {
-      const range = cast(W, P.x, P.y, a, g.range), hot = gun === "flamer";
+      const range = cast(W, P.x, P.y, a, g.range), hot = !!g.burn;
       for (const [t, z] of along(W, P.x, P.y, a, range, g.spread, 99, 0.15)) { const n = (dmg / g.rate) * (1 - (0.4 * t) / g.range) * (hot ? s.fire : 1); hurt(W, z, n, by, hot ? "fire" : "cold"); if (hot) burn(z, 16 * s.fire, 3, by); else chill(W, z, 0.09 * s.cold); touch(W, P, by, gun, z, n); }
       if (hot) for (const b of W.builds) if (b.k === "oil" && near(b, { x: P.x + cos(a) * 2.5, y: P.y + sin(a) * 2.5 }, 2)) spark(W, b, by);
+      if (hot) for (const q of [...W.zones]) if (q.k === "tar" && near(q, { x: P.x + cos(a) * 2.5, y: P.y + sin(a) * 2.5 }, q.r + 1.6)) light(W, q, by);
       if (!hot) for (const z of W.zones) if (z.k === "fire" && near(z, { x: P.x + cos(a) * 2.5, y: P.y + sin(a) * 2.5 }, z.r + 1.4)) z.to = min(z.to, W.t + 0.2);
       break;
     }
@@ -481,8 +528,10 @@ function fire(W, P, by, dt) {
     case "melee": {
       const n = dmg * s.melee * (1 + (relic(P, "hunger") ? P.hunger ?? 0 : 0));
       fx(W, "swing", by, gun);
-      for (const z of W.foes) { if (z.gone || z.under || far(z, P) > g.range + z.r || abs(turn(a, atan2(z.y - P.y, z.x - P.x))) > g.spread) continue; push(z, a, g.knock); hurt(W, z, n, by, "melee", P, gun); touch(W, P, by, gun, z, n); if (gun === "chainsaw") z.stun = max(z.stun, FOES[z.k].boss ? 0 : 0.1); }
-      for (let i = W.shots.length; i--;) { const q = W.shots[i]; if (q.foe && near(q, P, g.range) && gun === "bat") Object.assign(q, { foe: false, by, vx: cos(a) * 14, vy: sin(a) * 14, dmg: 60, t: 0, hit: [] }); } // bats it back
+      let struck = 0;
+      for (const z of W.foes) { if (z.gone || z.under || far(z, P) > g.range + z.r || abs(turn(a, atan2(z.y - P.y, z.x - P.x))) > g.spread) continue; struck++; push(z, a, g.knock); hurt(W, z, n, by, "melee", P, gun); touch(W, P, by, gun, z, n); if (g.holds) z.stun = max(z.stun, FOES[z.k].boss ? 0 : 0.1); }
+      if (struck && g.shock) { const at = { x: P.x + cos(a) * 1.5, y: P.y + sin(a) * 1.5 }; fx(W, "ring", r2(at.x), r2(at.y), g.shock); for (const z of W.foes) if (!z.gone && !z.under && near(z, at, g.shock + z.r)) { push(z, atan2(z.y - P.y, z.x - P.x), 1.6); hurt(W, z, n * 0.4, by, "melee", P, gun); } }
+      for (let i = W.shots.length; i--;) { const q = W.shots[i]; if (q.foe && near(q, P, g.range) && g.bat) Object.assign(q, { foe: false, by, vx: cos(a) * 14, vy: sin(a) * 14, dmg: 60, t: 0, hit: [] }); } // bats it back
       break;
     }
     case "wave": fx(W, "sonic", by, r2(P.x), r2(P.y), r2(a)); for (const [t, z] of along(W, P.x, P.y, a, cast(W, P.x, P.y, a, g.range), g.spread, 99, 0.3)) { push(z, atan2(z.y - P.y, z.x - P.x), g.knock * (1 - (0.5 * t) / g.range) * (mods.includes("heavy") ? 1.4 : 1)); z.stun = max(z.stun, 0.4); hurt(W, z, dmg, by, "push"); touch(W, P, by, gun, z, dmg); } break;
@@ -526,6 +575,8 @@ function shots(W, dt) {
     if (q.k === "spit") zone(W, "acid", q.x, q.y, 1.1, 4.5, { foe: true, dps: 9 });
     if (!g || q.foe) continue;
     if (g.boom) explode(W, q.x, q.y, g.boom, q.dmg, q.by);
+    if (g.last) explode(W, q.x, q.y, g.last, q.dmg * 0.6, q.by);
+    for (let n = 0; n < (g.cluster ?? 0); n++) { const a = (n * TAU) / g.cluster + rnd() * 0.5, d = 1.6 + rnd() * 1.5; W.later.push({ at: W.t + 0.22 + n * 0.07, k: "boom", x: q.x + cos(a) * d, y: q.y + sin(a) * d, r: 1.7, dmg: q.dmg * 0.45, by: q.by }); }
     if (g.zone === "hole") zone(W, "hole", q.x, q.y, g.zoneR, g.zoneT, { by: q.by, dmg: q.dmg });
     else if (g.zone) zone(W, g.zone, q.x, q.y, g.zoneR * (q.dmg < g.dmg * 0.7 ? 0.75 : 1), g.zoneT, { by: q.by, dps: q.dmg });
     if (g.zone === "fire" || g.zone === "flare") fx(W, "flames", r2(q.x), r2(q.y));
@@ -563,7 +614,7 @@ export function give(W, P, g, quiet = false) {
   P.ammo[g] ??= mostAmmo(P, g);
   if (P.kit.length >= P.slots) return false;
   P.kit.push(g);
-  if (!quiet && (P.bot || P.gun === "pistol")) P.gun = g;
+  if (!quiet && P.bot) P.gun = g; // nobody else's hands are touched: Sam found that annoying
   return true;
 }
 function unlock(W) {
@@ -612,10 +663,13 @@ export function nearest(W, from, range, ok = () => true) { let best = range, at 
 function use(W, P, p, dt) { // held down: mending things, and the machines on the walls
   const [cx, cy] = W.map.core, core = { x: cx, y: cy };
   if (W.gen.hp < W.gen.max && near(P, core, 2.5) && !rule(W, "nopower")) { if (W.gen.hp <= 0) { W.gen.fix += dt / 3.5; if (W.gen.fix >= 1) { W.gen.fix = 0; W.gen.hp = W.gen.max * 0.5; say(W, "power"); } } else W.gen.hp = min(W.gen.max, W.gen.hp + 70 * dt); P.mending = W.t; return; }
+  const hatches = W.builds.filter((b) => b.k === "hatch"), down = hatches.findIndex((b) => near(b, P, 0.75));
+  if (down >= 0 && hatches.length > 1) { if ((P.hatchAt ?? 0) > W.t || P.held) return; const b = hatches[(down + 1) % hatches.length]; P.hatchAt = W.t + 1.1; fx(W, "hatch", p, r2(P.x), r2(P.y), b.x, b.y); Object.assign(P, { x: b.x, y: b.y, vx: 0, vy: 0, jump: (P.jump ?? 0) + 1 }); return; }
   let best = 1.9, at = null;
   for (const b of W.builds) if (b.hp < b.max && !BUILDS[b.k].floor) { const d = far(b, P); if (d < best) { best = d; at = b; } }
   if (at && P.scrap > 0) { at.hp = min(at.max, at.hp + 75 * dt * P.s.wall); at.new = true; P.owes = (P.owes ?? 0) + dt * 3; if (P.owes >= 1) { P.scrap -= 1; P.owes -= 1; } P.mending = W.t; return; }
   for (const s of W.d.spots) if (near(s, P, 1.7) && W.used[s.i] !== W.hour && s.k === "vend" && P.scrap >= 15) { P.scrap -= 15; W.used[s.i] = W.hour; drop(W, rnd() < 0.3 ? "ammo" : DROP_KINDS[floor(rnd() * DROP_KINDS.length)], P.x, P.y); fx(W, "vend", r2(s.x), r2(s.y)); return; }
+  for (const s of W.d.spots) if (s.k === "ride" && near(s, P, 2.9) && W.used[s.i] !== W.hour && W.phase === "wave" && P.scrap >= 10) { P.scrap -= 10; W.used[s.i] = W.hour; zone(W, "ride", s.x, s.y, 3.7, 10, { by: p }); fx(W, "ride", s.x, s.y); return; }
 }
 function items(W, dt) {
   const gone = (it) => { const i = W.items.indexOf(it); if (i >= 0) W.items.splice(i, 1); return i >= 0; };
@@ -624,7 +678,7 @@ function items(W, dt) {
     if (it.k === "crate") { // takes a moment to open
       const P = W.crew.find((Q) => standing(Q) && near(Q, it, 1.5));
       it.open = P ? (it.open ?? 0) + dt / 2.5 : max(0, (it.open ?? 0) - dt);
-      if (it.open >= 1) { gone(it); fx(W, "opened", it.x, it.y); if (it.guest) guest(W, it); else { if (W.mode === "road" || !unlock(W)) W.crew.forEach((_, p) => offer(W, p)); for (let n = 0; n < 2; n++) drop(W, DROP_KINDS[floor(rnd() * DROP_KINDS.length)], it.x, it.y); drop(W, "ammo", it.x, it.y); for (let n = 0; n < 3; n++) drop(W, "scrap", it.x, it.y, 10); } }
+      if (it.open >= 1) { gone(it); fx(W, "opened", it.x, it.y); if (it.guest === "dog") { W.pet = { x: it.x, y: it.y, a: 0, cool: 0 }; say(W, "dog"); } else if (it.guest) guest(W, it); else { if (W.mode === "road" || !unlock(W)) W.crew.forEach((_, p) => offer(W, p)); for (let n = 0; n < 2; n++) drop(W, DROP_KINDS[floor(rnd() * DROP_KINDS.length)], it.x, it.y); drop(W, "ammo", it.x, it.y); for (let n = 0; n < 3; n++) drop(W, "scrap", it.x, it.y, 10); } }
       continue;
     }
     for (let p = 0; p < W.crew.length; p++) {
@@ -645,6 +699,23 @@ function pick(W, P, p, it) {
 }
 function guest(W, at) { const [x, y] = openSpot(W, W.map.core[0] + 2.5, W.map.core[1] + (rnd() < 0.5 ? -2 : 2)), b = place(W, "turret", x, y, -1, { life: 90, guest: true }); b.hp = b.max = 9999; say(W, "guest"); W.crew.forEach((_, p) => offer(W, p)); }
 
+// The dog stays with whoever is closest, bites what comes near and fetches scrap. Nothing can hurt it.
+function pet(W, D, dt) {
+  const P = W.crew.filter(standing).sort((a, b) => far(a, D) - far(b, D))[0];
+  if (!P) return;
+  D.cool -= dt;
+  if (far(D, P) > 11) { [D.x, D.y] = openSpot(W, P.x, P.y); return; }
+  let at = W.phase === "wave" ? nearest(W, P, 5.5, (z) => !FOES[z.k].fly && near(z, D, 8)) : null, close = 0.75;
+  if (!at) { let best = 7; for (const i of W.items) if (i.k === "scrap" && near(i, P, 8)) { const d = far(i, D); if (d < best) { best = d; at = i; close = 0.45; } } }
+  const goal = at ?? { x: P.x - cos(P.a) * 1.3, y: P.y - sin(P.a) * 1.3 }, d = far(D, goal);
+  if (at && d < close + (at.r ?? 0)) { if (at.hp !== undefined) { if (D.cool <= 0) { D.cool = 0.55; D.bite = W.t; hurt(W, at, 26 * (1 + 0.14 * W.hour), W.crew.indexOf(P), "melee"); if (!FOES[at.k].boss) at.stun = max(at.stun, 0.25); fx(W, "bite", r2(D.x), r2(D.y)); } } else { W.items.splice(W.items.indexOf(at), 1); pick(W, P, W.crew.indexOf(P), at); } return; }
+  if (d < 0.5) return;
+  const a = atan2(goal.y - D.y, goal.x - D.x), v = d > 4 ? 6.4 : 4.6, x = D.x, y = D.y;
+  D.a = a;
+  slide(W, D, cos(a) * v * dt, sin(a) * v * dt, 0.2, "crew");
+  D.held = hypot(D.x - x, D.y - y) < v * dt * 0.3 ? (D.held ?? 0) + dt : 0;
+  if (D.held > 1.2) { D.held = 0; [D.x, D.y] = openSpot(W, P.x, P.y); } // round the corner it can't see
+}
 // What a role can do now and then
 function skill(W, P, p) {
   if (P.skillAt > W.t || !standing(P) || (W.phase !== "wave" && W.phase !== "break")) return false;
@@ -701,13 +772,22 @@ function builds(W, dt) {
     if (b.k === "flamet") { const z = nearest(W, b, range, (o) => sees(W, b, o)); if (z) { b.a = r2(atan2(z.y - b.y, z.x - b.x)); b.hot = W.t + 0.2; fx(W, "flame", b.id, b.a); for (const [, o] of along(W, b.x, b.y, b.a, range, 0.3, 99, 0.1)) { hurt(W, o, ((k.dmg * str) / k.rate) * (P?.s.fire ?? 1), by, "fire"); burn(o, 10, 2, by); } } else b.cool = 0.25; }
     if (b.k === "coil") { const z = nearest(W, b, range, (o) => sees(W, b, o)); if (z) arc(W, b.x, b.y - 0.5, z, 3 + (P?.s.jumps ?? 0), k.dmg * str * (P?.s.volt ?? 1), by); else b.cool = 0.3; }
     if (b.k === "frost") for (const z of W.foes) if (near(z, b, range) && !z.under) chill(W, z, 0.09 * (P?.s.cold ?? 1));
+    if (b.k === "fan") { const a = outward(W, b); for (const z of W.foes) if (!z.under && near(z, b, range + z.r) && abs(turn(a, atan2(z.y - b.y, z.x - b.x))) < 0.75) push(z, a, 0.15); }
+    if (b.k === "magnet") { const list = W.items.filter((i) => i.k === "scrap" && near(i, b, range)).slice(0, 5), p = W.crew[b.by] ? b.by : 0; for (const i of list) { W.items.splice(W.items.indexOf(i), 1); pick(W, W.crew[p], p, i); } }
+    if (b.k === "mortar") { // where the most of them are
+      let most = 2, at = null;
+      for (let i = 0; i < 16 && W.foes.length; i++) { const z = W.foes[floor(rnd() * W.foes.length)], d = far(z, b); if (z.gone || z.under || z.still || (z.hid && !z.lit) || d > range || d < k.near || W.crew.some((C) => near(C, z, 2.2) && !C.dead)) continue; let n = FOES[z.k].special ? 2 : FOES[z.k].boss ? 5 : 1; for (const o of W.foes) if (near(o, z, 2)) n++; if (n > most) { most = n; at = z; } }
+      if (at) { const t = 0.9, x = at.x + cos(at.a) * at.speed * 0.5, y = at.y + sin(at.a) * at.speed * 0.5; fx(W, "lob", b.x, b.y, r2(x), r2(y)); W.later.push({ at: W.t + t, k: "boom", x, y, r: 2.2, dmg: k.dmg * str, by }); } else b.cool = 0.4;
+    }
     if (b.k === "medic") for (const Q of W.crew) if (standing(Q) && near(Q, b, range)) heal(W, Q, 3.2);
   }
 }
 
+const outward = (W, b) => atan2(b.y - W.map.core[1], b.x - W.map.core[0]); // where fans and springs send them
 // --- Enemies ---------------------------------------------------------------------------------------------------------------------------------------------------
-export const scaleOf = (W) => { const n = W.crew.reduce((a, P) => a + (P.bot ? 0.75 : 1), 0), L = LEVELS[W.opt.level], deep = W.mode === "road" ? W.opt.deep : 0; const h = W.hour - 1; return { hp: L.hp * (1 + 0.19 * h + 0.028 * h * h) * (0.78 + 0.22 * n) * (1 + 0.07 * deep), dmg: L.dmg * (1 + 0.07 * h) * (1 + 0.05 * deep), speed: 1 + min(0.3, 0.025 * h), many: L.many * (0.44 + 0.4 * n) * (1 + 0.05 * deep) }; };
+export const scaleOf = (W) => { const n = W.crew.reduce((a, P) => a + (P.bot ? 0.75 : 1), 0), L = LEVELS[W.opt.level], deep = W.mode === "road" ? W.opt.deep : 0; const h = W.hour - 1, on = W.mode === "endless" ? max(0, h - 7) : 0; /* past midnight and no sunrise: steeper every hour */ return { hp: L.hp * (1 + L.late * h) * (1 + 0.16 * on) * (1 + 0.19 * h + 0.028 * h * h) * (0.78 + 0.22 * n) * (1 + 0.07 * deep), dmg: L.dmg * (1 + 0.07 * h) * (1 + 0.1 * on) * (1 + 0.05 * deep), speed: 1 + min(0.3, 0.025 * h), many: L.many * (0.44 + 0.4 * n) * (1 + 0.05 * deep) }; };
 export function spawn(W, k, x, y, more = {}) {
+  if ([1, 2, 3].includes(codeAt(W, x, y)) && k !== "mole" && !FOES[k].fly) [x, y] = openSpot(W, x, y);
   const f = FOES[k], s = scaleOf(W), t = TRAITS[more.tr] ?? {}, giants = rule(W, "giants") && !f.boss, tiny = rule(W, "tiny") && !f.boss;
   const hp = f.hp * s.hp * (t.hp ?? 1) * (rule(W, "tough") ? 1.4 : 1) * (rule(W, "crowd") ? 0.75 : 1) * (giants ? 2.6 : tiny ? 0.5 : 1) * (f.boss ? 0.75 + 0.25 * W.crew.length : 1);
   const z = { id: W.id++, k, x, y, a: 0, vx: 0, vy: 0, hp, max: hp, speed: f.speed * s.speed * (t.speed ?? 1) * (0.9 + rnd() * 0.2) * (rule(W, "haste") ? 1.25 : 1) * (tiny ? 1.25 : 1) * (giants ? 0.9 : 1), r: f.r * (t.size ?? 1) * (giants ? 1.4 : tiny ? 0.8 : 1), dmg: f.dmg * s.dmg * (giants ? 1.5 : tiny ? 0.6 : 1), cool: 0.5, think: rnd() * 0.3, tg: -1, tgT: 0, burn: 0, chill: 0, frozen: 0, wet: 0, acid: 0, pin: 0, stun: 0, mark: 0, holds: -1, off: rnd() * TAU, tr: null, size: (t.size ?? 1) * (giants ? 1.45 : tiny ? 0.75 : 1), by: -1, ...more };
@@ -740,20 +820,36 @@ function chase(W, z, T, dt, speed, { straight = false, smash = true } = {}) {
         z.at = c; z.step = W.t;
         let best = field[c] - 0.5, bx = x, by = y;
         for (let k = 0; k < 8; k++) { const nx = x + DX[k], ny = y + DY[k]; if (nx < 0 || ny < 0 || nx >= d.w || ny >= d.h) continue; if (k > 3 && (stops(W, nx + 0.5, y + 0.5, z) || stops(W, x + 0.5, ny + 0.5, z))) continue; const v = field[ny * d.w + nx] + (k > 3 ? 0.4 : 0); if (v < best) { best = v; bx = nx; by = ny; } }
-        z.gx = bx + 0.5 + cos(z.off) * 0.16; z.gy = by + 0.5 + sin(z.off) * 0.16;
+        const aside = min(0.16, 0.47 - girth(z)); // not all in one line, but clear of the walls beside it
+        z.gx = bx + 0.5 + cos(z.off) * aside; z.gy = by + 0.5 + sin(z.off) * aside;
       }
       gx = z.gx; gy = z.gy;
     }
   }
   if (gx === undefined) return null;
-  const a = atan2(gy - z.y, gx - z.x), wide = min(z.r, 0.4);
+  const a = atan2(gy - z.y, gx - z.x), wide = girth(z);
   z.a += max(-dt * (z.k === "riot" ? 2 : 9), min(dt * (z.k === "riot" ? 2 : 9), turn(z.a, a)));
   const hit = slide(W, z, cos(a) * speed * dt, sin(a) * speed * dt, wide, z);
   z.moved = true;
   if (smash && hit && hit.k) strike(W, z, hit);
   return hit;
 }
-function clearWay(W, z, T) { const a = atan2(T.y - z.y, T.x - z.x), d = far(z, T); for (let t = 0.5; t < d - 0.4; t += 0.5) { const x = z.x + cos(a) * t, y = z.y + sin(a) * t; if (stops(W, x, y, z) || stops(W, x + sin(a) * 0.25, y - cos(a) * 0.25, z) || stops(W, x - sin(a) * 0.25, y + cos(a) * 0.25, z)) return false; } return true; }
+function clearWay(W, z, T) { const a = atan2(T.y - z.y, T.x - z.x), d = far(z, T), g = girth(z); for (let t = 0.5; t < d - 0.4; t += 0.5) { const x = z.x + cos(a) * t, y = z.y + sin(a) * t; if (stops(W, x, y, z) || stops(W, x + sin(a) * g, y - cos(a) * g, z) || stops(W, x - sin(a) * g, y + cos(a) * g, z)) return false; } return true; }
+// Keeps away from someone, by the free tile that is furthest from them. With nowhere left to go it turns and fights.
+function retreat(W, z, T, dt, v) {
+  if (z.brave > W.t) { bite(W, z, T); return void chase(W, z, T, dt, v); }
+  if ((z.backAt ?? 0) < W.t) {
+    z.backAt = W.t + 0.35;
+    let best = far(z, T) + 0.25, at = null;
+    const x = floor(z.x), y = floor(z.y);
+    for (let k = 0; k < 8; k++) { const nx = x + DX[k] + 0.5, ny = y + DY[k] + 0.5; if (stops(W, nx, ny, z) || codeAt(W, nx, ny) === 6 || (k > 3 && (stops(W, nx, y + 0.5, z) || stops(W, x + 0.5, ny, z)))) continue; const d = hypot(nx - T.x, ny - T.y); if (d > best) { best = d; at = [nx, ny]; } }
+    z.back2 = at;
+    if (!at) { z.brave = W.t + 2.5; return; }
+  }
+  if (z.back2) chase(W, z, { x: z.back2[0], y: z.back2[1] }, dt, v, { straight: true, smash: false });
+}
+// Stays where it is, but never stands still: it goes round whoever it watches.
+function circle(W, z, T, dt, v) { z.side ??= z.id % 2 ? 1 : -1; const a = atan2(z.y - T.y, z.x - T.x) + z.side * 0.35, d = far(z, T), hit = chase(W, z, { x: T.x + cos(a) * d, y: T.y + sin(a) * d }, dt, v, { straight: true, smash: false }); if (hit) z.side *= -1; z.a = atan2(T.y - z.y, T.x - z.x); }
 function strike(W, z, b) { // hits something that was built
   if (z.cool > 0) return;
   z.cool = 0.85;
@@ -779,7 +875,7 @@ const throwAt = (W, z, T, k, v, dmg, off = 0) => { const a = atan2(T.y - z.y, T.
 const MIND = {
   walker(W, z, T, dt, v) { bite(W, z, T); chase(W, z, T, dt, v); },
   spitter(W, z, T, dt, v) {
-    if (T && far(z, T) < 6.5 && !T.down && sees(W, z, T)) { z.a = atan2(T.y - z.y, T.x - z.x); if (z.cool <= 0) { z.cool = 2.5; z.hitAt = W.t; throwAt(W, z, T, "spit", 7.5, z.dmg); } if (far(z, T) < 3) chase(W, z, { x: 2 * z.x - T.x, y: 2 * z.y - T.y }, dt, v * 0.8, { straight: true, smash: false }); return; }
+    if (T && far(z, T) < 6.5 && !T.down && sees(W, z, T)) { z.a = atan2(T.y - z.y, T.x - z.x); if (z.cool <= 0) { z.cool = 2.5; z.hitAt = W.t; throwAt(W, z, T, "spit", 7.5, z.dmg); } if (far(z, T) < 3) retreat(W, z, T, dt, v * 0.8); else if (z.cool > 0.4 && z.cool < 2) circle(W, z, T, dt, v * 0.5); return; }
     MIND.walker(W, z, T, dt, v);
   },
   leaper(W, z, T, dt, v) {
@@ -799,17 +895,17 @@ const MIND = {
   },
   screamer(W, z, T, dt, v) {
     if ((z.yell ??= W.t + 3) < W.t && T && far(z, T) < 11) { z.yell = W.t + 10; z.hitAt = W.t; z.stun = max(z.stun, 0.6); fx(W, "scream", r2(z.x), r2(z.y)); for (const o of W.foes) if (near(o, z, 9)) o.fury = W.t + 4.5; const g = floor(rnd() * W.map.gates.length); for (let i = 0; i < 5; i++) W.queue.push({ at: W.t + 0.5 + i * 0.2, k: i % 2 ? "runner" : "walker", g, extra: true }); return; }
-    if (T && far(z, T) < 5.5 && sees(W, z, T)) return void chase(W, z, { x: 2 * z.x - T.x, y: 2 * z.y - T.y }, dt, v, { straight: true, smash: false });
-    if (T && far(z, T) < 8 && sees(W, z, T)) { z.a = atan2(T.y - z.y, T.x - z.x); return; }
+    if (T && far(z, T) < 5.5 && sees(W, z, T)) return retreat(W, z, T, dt, v);
+    if (T && far(z, T) < 8 && sees(W, z, T)) return circle(W, z, T, dt, v * 0.6);
     MIND.walker(W, z, T, dt, v);
   },
-  lurker(W, z, T, dt, v) { if (bite(W, z, T)) { z.cool = 1.6; z.shy = W.t + 1.2; } if (z.shy > W.t && T) return void chase(W, z, { x: 2 * z.x - T.x, y: 2 * z.y - T.y }, dt, v, { straight: true, smash: false }); chase(W, z, T, dt, v * (z.lit ? 0.75 : 1.1)); },
+  lurker(W, z, T, dt, v) { if (bite(W, z, T)) { z.cool = 1.6; z.shy = W.t + 1.2; } if (z.shy > W.t && T) return retreat(W, z, T, dt, v); chase(W, z, T, dt, v * (z.lit ? 0.75 : 1.1)); },
   mimic(W, z, T, dt, v) { if (z.still) { if (W.crew.some((P) => standing(P) && near(P, z, 1.9))) { z.still = false; z.cool = 0.15; fx(W, "mimic", r2(z.x), r2(z.y)); } return; } MIND.walker(W, z, T, dt, v); },
   healer(W, z, T, dt, v) {
     if ((z.pulse ?? 0) < W.t) { z.pulse = W.t + 0.5; for (const o of W.foes) if (o !== z && !o.gone && near(o, z, 3.6) && o.hp < o.max) { o.hp = min(o.max, o.hp + o.max * (FOES[o.k].boss ? 0.002 : 0.05)); o.mend = W.t + 0.5; } }
     let best = 9, at = null; for (const o of W.foes) if (o !== z && !o.gone && o.hp < o.max * 0.9 && o.k !== "healer") { const d = far(o, z); if (d < best) { best = d; at = o; } }
     bite(W, z, T);
-    if (at && best > 1.5) chase(W, z, at, dt, v, { smash: false, straight: clearWay(W, z, at) }); else if (!at) chase(W, z, T, dt, v * 0.8);
+    if (at && best > 1.5) chase(W, z, at, dt, v, { smash: false, straight: clearWay(W, z, at) }); else if (at && T) circle(W, z, at, dt, v * 0.5); else if (!at) chase(W, z, T, dt, v * 0.8);
   },
   breaker(W, z, T, dt, v) {
     let best = 99, at = null;
@@ -827,9 +923,27 @@ const MIND = {
   },
   raiser(W, z, T, dt, v) {
     if ((z.pulse ??= W.t + 3) < W.t) { const list = W.corpses.filter(([x, y]) => near(z, { x, y }, 7)).slice(-3); if (list.length) { z.pulse = W.t + 6; z.hitAt = W.t; z.stun = max(z.stun, 0.7); for (const c of list) { W.corpses.splice(W.corpses.indexOf(c), 1); W.later.push({ at: W.t + 0.7, k: "rise", x: c[0], y: c[1], foe: "walker" }); } fx(W, "raise", r2(z.x), r2(z.y)); } else z.pulse = W.t + 1; }
-    if (T && far(z, T) < 5 && sees(W, z, T)) return void chase(W, z, { x: 2 * z.x - T.x, y: 2 * z.y - T.y }, dt, v * 0.8, { straight: true, smash: false });
+    if (T && far(z, T) < 5 && sees(W, z, T)) return retreat(W, z, T, dt, v * 0.8);
     MIND.walker(W, z, T, dt, v);
   },
+  wick(W, z, T, dt, v) { // runs for whatever was built, and blows it up
+    if (z.fuse > 0) { z.fuse -= dt; z.hitAt = W.t; if (z.fuse <= 0) { z.hp = 0; kill(W, z, -1, "boom"); } return; }
+    let best = 14, at = null;
+    for (const b of W.builds) if (BUILDS[b.k].solid && !b.life) { const d = far(b, z); if (d < best) { best = d; at = b; } }
+    if ((at && best < 1.25) || (T && !T.down && far(z, T) < 1.15)) { z.fuse = 0.6; fx(W, "fuse", r2(z.x), r2(z.y)); return; }
+    if (at) return void follow(W, z, routeFor(W, z, at, 1.5), dt, v);
+    chase(W, z, T, dt, v);
+  },
+  tar(W, z, T, dt, v) { if ((z.pulse ?? 0) < W.t) { z.pulse = W.t + 1.1; if (codeAt(W, z.x, z.y) !== 4) tar(W, z.x, z.y, 0.8, 7); } MIND.walker(W, z, T, dt, v); },
+  drifter(W, z, T, dt, v) { // floats over the walls to the machines, and drips on them
+    let best = 99, at = null;
+    for (const b of W.builds) if (BUILDS[b.k].solid && !b.life) { const d = far(b, z) * (BUILDS[b.k].power ? 0.5 : 1); if (d < best) { best = d; at = b; } }
+    const goal = at && (!T || best < far(z, T) * 1.2) ? at : T;
+    if (!goal) return;
+    if (far(z, goal) < 0.9) { if (z.cool <= 0) { z.cool = 3.4; z.hitAt = W.t; zone(W, "acid", z.x, z.y, 1, 2.2, { foe: true, dps: 9 }); } return; }
+    chase(W, z, goal, dt, v, { straight: true, smash: false });
+  },
+  spool() {},
   nest(W, z) { if ((z.pulse ??= W.t + 4) < W.t) { z.pulse = W.t + 5.5; if (W.foes.length < 150) for (let i = 0; i < 2; i++) spawn(W, "bit", z.x + cos(i * 3) * 0.8, z.y + sin(i * 3) * 0.8, { extra: true }); } },
   burning(W, z, T, dt, v) { if ((z.pulse ?? 0) < W.t) { z.pulse = W.t + 0.6; if (T && near(z, T, 1.3) && !T.down) hurtCrew(W, T, 2, null); const b = W.d.occ[cell(W, z.x, z.y)]; if (b?.k === "oil") spark(W, b, -1); if (codeAt(W, z.x, z.y) === 4 || W.event?.k === "rain") hurt(W, z, 8, -1, "cold"); } MIND.walker(W, z, T, dt, v); },
   // --- Bosses. Each has a rule to find out ---
@@ -873,6 +987,22 @@ const MIND = {
     if (T && z.cool <= 0 && far(z, T) < 8 && far(z, T) > 2) { z.cool = 3; for (const o of [-0.35, 0, 0.35]) throwAt(W, z, T, "spit", 8, z.dmg * 0.4, o); }
     MIND.walker(W, z, T, dt, v);
   },
+  conductor(W, z, T, dt, v) { // calls trams that go through everything. Only after one has hit it can it be hurt
+    if ((z.next ??= W.t + 3) < W.t && T) {
+      const angry = z.hp < z.max * 0.5, n = angry ? 3 : 2, flip = rnd() < 0.5;
+      z.next = W.t + (angry ? 5.5 : 7); z.hitAt = W.t;
+      for (let i = 0; i < n; i++) { const P = i ? W.crew[floor(rnd() * W.crew.length)] : T, off = i ? (rnd() - 0.5) * 9 : 0; lane(W, flip === (i % 2 === 0), P.x + off, P.y + off); }
+      fx(W, "bells", r2(z.x), r2(z.y));
+    }
+    MIND.walker(W, z, T, dt, v);
+  },
+  tailor(W, z, T, dt, v) { // sewn up by its spools of thread, until they are cut
+    const spools = W.foes.filter((o) => o.k === "spool" && !o.gone);
+    if (z.sewn === undefined || (!z.sewn && z.sewAt < W.t)) { z.sewn = true; z.hitAt = W.t; for (let i = 0; i < 3; i++) { const [x, y] = anySpot(W, 3.5, 8, z); spawn(W, "spool", x, y, { extra: true }); } fx(W, "raise", r2(z.x), r2(z.y)); } else if (z.sewn && !spools.length) { z.sewn = false; z.sewAt = W.t + 12; z.stun = 1.5; fx(W, "crash", r2(z.x), r2(z.y)); }
+    if (z.sewn) z.hp = min(z.max, z.hp + z.max * 0.0025 * spools.length * dt);
+    if ((z.next ??= W.t + 4) < W.t && T && far(z, T) < 10 && sees(W, z, T)) { z.next = W.t + 5; z.hitAt = W.t; for (let i = -2; i <= 2; i++) throwAt(W, z, T, "needle", 10.5, z.dmg * 0.45, i * 0.16); }
+    MIND.walker(W, z, T, dt, v);
+  },
   crew(W, z, T, dt, v) { // guns like yours, and they help each other up
     const fallen = W.foes.find((o) => o.k === "crew" && o.fallen > 0 && !o.gone);
     if (fallen && far(z, fallen) < 12 && z.id % 2 === 0) { if (far(z, fallen) < 1.3) { fallen.back = (fallen.back ?? 0) + dt / 3; if (fallen.back >= 1) { fallen.fallen = 0; fallen.back = 0; fallen.hp = fallen.max * 0.5; } return; } return void chase(W, z, fallen, dt, v, { straight: clearWay(W, z, fallen) }); }
@@ -884,7 +1014,17 @@ const MIND = {
     chase(W, z, T, dt, v);
   },
 };
-for (const k of ["runner", "crawler", "dog", "bloater", "brute", "riot", "splitter", "twins", "bender", "bit"]) MIND[k] = MIND.walker;
+for (const k of ["runner", "crawler", "dog", "bloater", "brute", "riot", "splitter", "twins", "bender", "bit", "flicker"]) MIND[k] = MIND.walker;
+// A tram's way through the whole place: along a row, or down a column. at + 1.6 is when it comes.
+const TRAM = 34;
+function lane(W, across, x, y) { const long = across ? W.d.w : W.d.h; zone(W, across ? "laneh" : "lanev", across ? W.d.w / 2 : max(2, min(W.d.w - 2, x)), across ? max(2, min(W.d.h - 2, y)) : W.d.h / 2, long / 2, 1.6 + (long + 12) / TRAM, { hit: [] }); }
+function tram(W, g) {
+  const t = W.t - g.at - 1.6, across = g.k === "laneh", head = t * TRAM;
+  if (t < 0) return;
+  const under = (e) => abs((across ? e.y : e.x) - (across ? g.y : g.x)) < 1.15 && (across ? e.x : e.y) < head && (across ? e.x : e.y) > head - 11;
+  for (const z of [...W.foes]) { if (z.gone || z.under || !under(z)) continue; if (z.k === "conductor") { if (!(z.stun > 0) && (z.railed ?? 0) < W.t) { z.railed = W.t + 5; z.stun = 5; hurt(W, z, z.max * 0.06, -1, "boom"); fx(W, "crash", r2(z.x), r2(z.y)); } } else if (!FOES[z.k].boss && !FOES[z.k].fixed) { if (across) z.vx = 10; else z.vy = 10; hurt(W, z, 9999, -1, "boom"); } }
+  W.crew.forEach((P, p) => { if (!P.dead && under(P) && !(P.roll > 0) && !g.hit.includes(p)) { g.hit.push(p); hurtCrew(W, P, 34, across ? { x: P.x - 1, y: P.y } : { x: P.x, y: P.y - 1 }, 8); } });
+}
 
 // A route to one place, as an array of distances
 export function routeTo(W, x, y) {
@@ -911,7 +1051,7 @@ function foes(W, dt) {
   // Which enemies are on each tile, so that each only looks at its neighbours
   d.heads.fill(-1);
   for (let i = 0; i < n; i++) { const z = list[i], c = cell(W, max(0, min(d.w - 1, z.x)), max(0, min(d.h - 1, z.y))); z.c = c; d.next[i] = d.heads[c]; d.heads[c] = i; }
-  const slow = W.slow > W.t ? 0.35 : 1, moon = W.event?.k === "redmoon" ? 1.2 : 1, rain = W.event?.k === "rain", hurry = W.hurry ? 1.5 : 1, half = (W.tickN = (W.tickN ?? 0) + 1) & 1;
+  const slow = W.slow > W.t ? 0.35 : 1, moon = W.event?.k === "redmoon" ? 1.2 : 1, rain = W.event?.k === "rain", statues = W.event?.k === "statues", hurry = W.hurry ? 1.5 : 1, half = (W.tickN = (W.tickN ?? 0) + 1) & 1;
   for (let i = 0; i < n; i++) {
     const z = list[i], f = FOES[z.k];
     if (z.gone) continue;
@@ -926,8 +1066,8 @@ function foes(W, dt) {
     if (z.chill > 0) z.chill = max(0, z.chill - dt * 0.14);
     if (abs(z.vx) + abs(z.vy) > 0.05) {
       const k = max(0, 1 - dt * 6), steps = Math.ceil((hypot(z.vx, z.vy) * dt) / 0.3);
-      for (let s = 0; s < steps; s++) { slide(W, z, (z.vx * dt) / steps, (z.vy * dt) / steps, min(z.r, 0.35), z); if (!z.under && codeAt(W, z.x, z.y) === 3) break; }
-      if (!z.under && !(z.air > 0) && codeAt(W, z.x, z.y) === 3) { if (f.boss) { const [x, y] = openSpot(W, z.x, z.y); z.x = x; z.y = y; } else { fx(W, "fall", r2(z.x), r2(z.y), z.k); hurt(W, z, 1e6, z.by, "fall"); if (!z.gone) { z.fallen = 0; z.twin = 0; z.hp = 0; kill(W, z, z.by, "fall"); } continue; } }
+      for (let s = 0; s < steps; s++) { slide(W, z, (z.vx * dt) / steps, (z.vy * dt) / steps, girth(z), z); if (!z.under && !f.fly && codeAt(W, z.x, z.y) === 3) break; }
+      if (!z.under && !f.fly && !(z.air > 0) && codeAt(W, z.x, z.y) === 3) { if (f.boss) { const [x, y] = openSpot(W, z.x, z.y); z.x = x; z.y = y; } else { fx(W, "fall", r2(z.x), r2(z.y), z.k); hurt(W, z, 1e6, z.by, "fall"); if (!z.gone) { z.fallen = 0; z.twin = 0; z.hp = 0; kill(W, z, z.by, "fall"); } continue; } }
       z.vx *= k; z.vy *= k;
     }
     if (z.hid || z.k === "dark") { if ((z.peek ?? 0) < W.t) { z.peek = W.t + 0.2; z.lit = lit(W, z.x, z.y) || z.mark > W.t; } }
@@ -939,20 +1079,22 @@ function foes(W, dt) {
     // Wire, spikes, oil and mines
     const b = d.occ[z.c];
     let drag = 1;
-    if (b && !z.under && !(z.air > 0)) {
+    if (b && !z.under && !f.fly && !(z.air > 0)) {
+      if (b.k === "spring" && (b.sprung ?? 0) < W.t && !f.boss) { b.sprung = W.t + 1.4; push(z, outward(W, b) + (rnd() - 0.5) * 0.5, z.k === "brute" || z.tr === "giant" ? 9 : 4.2); z.stun = max(z.stun, 0.35); fx(W, "spring", b.x, b.y); hitBuild(W, b, 5); continue; }
       if (b.k === "wire" && !f.low) { drag = 0.35; if ((z.snag ?? 0) < W.t) { z.snag = W.t + 0.5; hurt(W, z, 5 * (W.crew[b.by]?.s.wall ?? 1), b.by, "melee"); hitBuild(W, b, 2.5); } }
       if (b.k === "spikes" && (z.snag ?? 0) < W.t) { z.snag = W.t + 0.6; hurt(W, z, 26 * (1 + 0.07 * W.hour), b.by, "melee"); hitBuild(W, b, 4); }
       if (b.k === "oil") drag = 0.55;
       if (b.k === "mine") spark(W, b, b.by);
     }
     if (z.gone) continue;
-    MIND[z.k](W, z, T, dt, v * drag);
+    if (statues && !f.boss) { if ((z.lookAt ?? 0) < W.t) { z.lookAt = W.t + 0.12 + rnd() * 0.06; z.watched = W.crew.some((P) => standing(P) && near(P, z, 9.5) && abs(turn(P.a, atan2(z.y - P.y, z.x - P.x))) < 0.56 && sees(W, P, z)); } if (z.watched) continue; }
+    MIND[z.k](W, z, T, dt, v * drag * (statues ? 1.35 : 1));
     if (z.gone) continue;
     if (T && !T.down && near(z, T, z.r + 0.5) && !z.under) T.squeeze++;
     // The generator
-    if (!z.under && z.cool <= 0 && W.gen.hp > 0 && !["thief", "breaker", "nest", "mimic"].includes(z.k) && hypot(z.x - W.map.core[0], z.y - W.map.core[1]) < 1.35 + z.r && !(T && near(z, T, 2.2))) { z.cool = 1; z.hitAt = W.t; W.gen.hp = max(0, W.gen.hp - z.dmg * 0.6); fx(W, "clang", ...W.map.core); genDown(W); }
+    if (!z.under && z.cool <= 0 && W.gen.hp > 0 && !["thief", "breaker", "mimic", "wick"].includes(z.k) && !f.fixed && hypot(z.x - W.map.core[0], z.y - W.map.core[1]) < 1.6 + z.r && !(T && near(z, T, 2.2))) { z.cool = 1; z.hitAt = W.t; W.gen.hp = max(0, W.gen.hp - z.dmg * 0.6); fx(W, "clang", ...W.map.core); genDown(W); }
     // Keeps its distance from the others, every other time
-    if ((i & 1) === half && !z.under && z.k !== "nest") {
+    if ((i & 1) === half && !z.under && !f.fixed) {
       const x = z.c % d.w, y = (z.c - x) / d.w;
       let px = 0, py = 0, count = 0;
       for (let b = max(0, y - 1); b <= min(d.h - 1, y + 1); b++) for (let a = max(0, x - 1); a <= min(d.w - 1, x + 1); a++) for (let j = d.heads[b * d.w + a]; j >= 0 && count < 9; j = d.next[j]) {
@@ -964,10 +1106,17 @@ function foes(W, dt) {
         count++;
       }
       for (const P of W.crew) if (!P.dead && near(z, P, z.r + 0.3)) { const e = far(z, P) || 0.01; px += ((z.x - P.x) / e) * (z.r + 0.3 - e); py += ((z.y - P.y) / e) * (z.r + 0.3 - e); }
-      if (count || px || py) slide(W, z, max(-0.2, min(0.2, px)), max(-0.2, min(0.2, py)), min(z.r, 0.35), z);
+      if (count || px || py) slide(W, z, max(-0.2, min(0.2, px)), max(-0.2, min(0.2, py)), girth(z), z);
     }
-    // Anything that is stuck comes in again at a gate.
-    if ((z.sinceAt ??= W.t) + 9 < W.t) { if (z.sx !== undefined && hypot(z.x - z.sx, z.y - z.sy) < 0.5 && !z.still && z.k !== "nest" && !(z.hitAt > W.t - 9) && !(T && near(z, T, 3))) { const g = W.map.gates[floor(rnd() * W.map.gates.length)]; z.x = g[0] + 0.5; z.y = g[1] + 0.5; } z.sinceAt = W.t; z.sx = z.x; z.sy = z.y; }
+    // Anything that gets nowhere is set free: first in the middle of its own tile, and if that is no help it comes in again at a gate.
+    if ((z.sinceAt ??= W.t) + 2.5 < W.t) {
+      if (z.sx !== undefined && hypot(z.x - z.sx, z.y - z.sy) < 0.35 && !z.still && !z.under && !f.fixed && !f.fly && !(z.holds >= 0) && !(z.hitAt > W.t - 4) && !(T && near(z, T, 2.4))) {
+        z.stuck = (z.stuck ?? 0) + 1;
+        z.clear = 0; z.at = -1; z.off = rnd() * TAU;
+        if (z.stuck > 3) { const g = W.map.gates[floor(rnd() * W.map.gates.length)]; z.x = g[0] + 0.5; z.y = g[1] + 0.5; z.stuck = 0; } else if (stops(W, floor(z.x) + 0.5, floor(z.y) + 0.5, z) === false) { z.x = floor(z.x) + 0.5; z.y = floor(z.y) + 0.5; } else [z.x, z.y] = openSpot(W, z.x, z.y);
+      } else z.stuck = 0;
+      z.sinceAt = W.t; z.sx = z.x; z.sy = z.y;
+    }
   }
   if (list.some((z) => z.gone)) { for (const z of list) if (z.gone) { d.foes.delete(z.id); d.routes.delete(z.id); } W.foes = list.filter((z) => !z.gone); }
 }
@@ -975,10 +1124,13 @@ function zones(W, dt) {
   for (let i = W.zones.length; i--;) {
     const g = W.zones[i];
     if (g.to <= W.t) { W.zones.splice(i, 1); if (g.k === "hole") explode(W, g.x, g.y, 2.6, g.dmg, g.by); continue; }
-    if (g.k === "hole") { for (const z of W.foes) { const q = far(z, g); if (q < g.r && !z.under && !FOES[z.k].boss && z.k !== "nest") { const a = atan2(g.y - z.y, g.x - z.x), v = min(q, 5.5 * (1 - q / g.r / 1.5) * dt); z.x += cos(a) * v; z.y += sin(a) * v; z.stun = max(z.stun, 0.1); } } continue; }
+    if (g.k === "hole") { for (const z of W.foes) { const q = far(z, g); if (q < g.r && !z.under && !FOES[z.k].boss && !FOES[z.k].fixed) { const a = atan2(g.y - z.y, g.x - z.x), v = min(q, 5.5 * (1 - q / g.r / 1.5) * dt); slide(W, z, cos(a) * v, sin(a) * v, girth(z), z); z.stun = max(z.stun, 0.1); } } continue; }
     if (g.k === "radio") for (const P of W.crew) if (standing(P) && near(P, g, g.r)) P.radio = true;
+    if (g.k === "laneh" || g.k === "lanev") { tram(W, g); continue; }
     if (g.tick > W.t) continue;
     g.tick = W.t + 0.25;
+    if (g.k === "tar") { for (const P of W.crew) if (!P.dead && near(P, g, g.r + 0.15)) P.good.mud = W.t + 0.5; for (const q of W.zones) if (q.k === "fire" && near(q, g, q.r + g.r * 0.6)) { light(W, g, q.by); break; } }
+    if (g.k === "ride") for (const z of W.foes) if (near(z, g, g.r + z.r) && !z.under) { const a = atan2(z.y - g.y, z.x - g.x); push(z, a + 0.9, 1.5); z.stun = max(z.stun, FOES[z.k].boss ? 0 : 0.2); hurt(W, z, 15 * (1 + 0.08 * W.hour), g.by, "melee"); }
     if (g.k === "fire") {
       for (const z of W.foes) if (near(z, g, g.r + z.r * 0.5) && !z.under) { if (!g.foe || g.hot) { const s = W.crew[g.by]?.s.fire ?? 1; hurt(W, z, (g.dps ?? 20) * 0.25 * s, g.by, "fire"); burn(z, 9 * s, 1.5, g.by); } }
       if (g.foe) for (const P of W.crew) if (near(P, g, g.r)) hurtCrew(W, P, (g.dps ?? 8) * 0.25, null);
@@ -995,7 +1147,7 @@ function laters(W) {
     const e = W.later[i];
     if (!e || e.at > W.t) continue;
     W.later.splice(i, 1);
-    if (e.k === "boom") explode(W, e.x, e.y, e.r, e.dmg, e.by, { foe: e.foe ?? 0 });
+    if (e.k === "boom") explode(W, e.x, e.y, e.r, e.dmg, e.by, { foe: e.foe ?? 0, walls: e.walls ?? 0 });
     if (e.k === "fire") zone(W, "fire", e.x, e.y, 1.6, 6, { by: e.by, dps: 26, pumped: true });
     if (e.k === "rise") { const z = spawn(W, e.foe, e.x, e.y, { extra: true, echo: true }); z.hp = z.max *= 0.6; z.stun = 0.4; if (e.foe === "twins") z.twin = 0; fx(W, "rise", r2(e.x), r2(e.y)); }
     const b = e.id && W.builds.find((o) => o.id === e.id);
@@ -1020,7 +1172,7 @@ function toBreak(W, time = BREAK) {
     for (const g of P.kit) if (WEAPONS[g].ammo) P.ammo[g] = min(mostAmmo(P, g), (P.ammo[g] ?? 0) + Math.ceil(mostAmmo(P, g) * (rule(W, "scarce") ? 0.3 : 0.6)));
   }
   W.items = W.items.filter((i) => i.k !== "battery" && i.k !== "crate");
-  W.zones = W.zones.filter((z) => z.k !== "gas" && z.k !== "radio" && z.k !== "beacon");
+  W.zones = W.zones.filter((z) => !["gas", "radio", "beacon", "laneh", "lanev", "ride"].includes(z.k));
   W.next = planHour(W, W.hour + 1);
   W.crew.forEach((P) => refresh(W, P));
 }
@@ -1087,7 +1239,9 @@ function spawnNext(W) {
     if (q.k === "warn") { fx(W, "horde", g[0], g[1]); continue; }
     let x = g[0] + 0.5 + (side ? 0 : (rnd() - 0.5) * 2), y = g[1] + 0.5 + (side ? (rnd() - 0.5) * 2 : 0);
     if (q.k === "mimic") [x, y] = anySpot(W, 6, 14);
-    const z = spawn(W, q.k, x, y, { tr: q.tr ?? null, extra: !!q.extra });
+    const graves = W.d.graves.length && !FOES[q.k].boss && !FOES[q.k].fly && rnd() < 0.3 ? W.d.graves.filter(([a, b]) => openFloor(W, a, b) && !W.crew.some((P) => !P.dead && hypot(P.x - a, P.y - b) < 4.5)) : [], grave = graves[floor(rnd() * graves.length)];
+    if (grave) { [x, y] = grave; fx(W, "rise", r2(x), r2(y)); }
+    const z = spawn(W, q.k, x, y, { tr: q.tr ?? null, extra: !!q.extra, stun: grave ? 0.8 : 0 });
     if (q.k === "twins") { const other = W.foes.find((o) => o.k === "twins" && o !== z && !o.twin && !o.gone); if (other) { other.twin = z.id; z.twin = other.id; z.x = other.x + 0.5; } }
   }
 }
@@ -1106,7 +1260,7 @@ function waveStep(W, dt) {
     if (W.queue.length < 6) { const sides = W.map.gates.length; for (let i = 0; i < 8 + W.hour; i++) W.queue.push({ at: W.t + 1 + i * (2.8 / scaleOf(W).many), k: rnd() < 0.72 ? ["walker", "walker", "runner", "crawler"][floor(rnd() * 4)] : THEMES[W.theme].filter((k) => FOES[k].from <= W.hour)[floor(rnd() * 3)] ?? "walker", g: floor(rnd() * sides), extra: true }); W.queue.sort((a, b) => a.at - b.at); }
     return;
   }
-  const real = W.foes.filter((z) => !z.gone && !z.still && z.k !== "nest");
+  const real = W.foes.filter((z) => !z.gone && !z.still && !FOES[z.k].fixed);
   if (!W.queue.length && real.length <= 6) { W.lastFew ??= W.t; if (W.t - W.lastFew > 14) W.hurry = true; if (W.t - W.lastFew > 75) for (const z of real) if (!FOES[z.k].boss) hurt(W, z, 20 * dt + z.max * 0.1 * dt, -1, "acid"); } else { W.lastFew = null; W.hurry = false; }
   if (!W.queue.length && !real.length) endWave(W);
 }
@@ -1129,7 +1283,7 @@ function endWave(W) {
 }
 const P0 = (W, p) => { const P = W.crew[p]; if (P.dead || P.down) getUp(W, P, 0.5); };
 function crewLost(W) {
-  if (W.road && W.road.spare > 0) { W.road.spare--; say(W, "spare", W.road.spare); W.crew.forEach((P) => getUp(W, P, 0.7)); for (const z of [...W.foes]) if (!FOES[z.k].boss && z.k !== "nest") { z.gone = true; W.left = max(0, W.left - (z.extra ? 0 : 1)); fx(W, "die", z.k, r2(z.x), r2(z.y), 0, "boom", z.id, z.size); } fx(W, "flash", ...W.map.core); return; }
+  if (W.road && W.road.spare > 0) { W.road.spare--; say(W, "spare", W.road.spare); W.crew.forEach((P) => getUp(W, P, 0.7)); for (const z of [...W.foes]) if (!FOES[z.k].boss && !FOES[z.k].fixed) { z.gone = true; W.left = max(0, W.left - (z.extra ? 0 : 1)); fx(W, "die", z.k, r2(z.x), r2(z.y), 0, "boom", z.id, z.size); } fx(W, "flash", ...W.map.core); return; }
   W.phase = "lost";
   W.over = "lost";
   W.until = W.t + 1e9;
@@ -1138,14 +1292,14 @@ function crewLost(W) {
 
 // --- Surprises ------------------------------------------------------------------------------------------------------------------------------------------------------
 function startEvent(W) {
-  const list = Object.keys(EVENTS).filter((k) => !(W.events ??= []).slice(-6).includes(k) && !(k === "roulette" && W.rules.includes("shuffle")) && !(["surge", "blackout"].includes(k) && rule(W, "nopower")) && !(k === "blackout" && rule(W, "dark"))), k = one(W, list);
+  const list = Object.keys(EVENTS).filter((k) => !(W.events ??= []).slice(-6).includes(k) && !(k === "roulette" && W.rules.includes("shuffle")) && !(["surge", "blackout"].includes(k) && rule(W, "nopower")) && !(k === "blackout" && rule(W, "dark")) && !(k === "stray" && W.pet) && !(k === "statues" && W.next?.boss)), k = one(W, list);
   beginEvent(W, k);
   W.events.push(k);
 }
 export function beginEvent(W, k) {
   const e = (W.event = { k, at: W.t, to: W.t + EVENTS[k] }), C = W.crew.find(standing) ?? { x: W.map.core[0], y: W.map.core[1] };
   W.eventAt = e.to + 12 + roll(W) * 20;
-  if (k === "airdrop" || k === "survivor") { const [x, y] = anySpot(W, 7, 14); Object.assign(e, { x, y }); W.items.push({ id: W.id++, k: "crate", x, y, n: 1, to: e.to, guest: k === "survivor" }); }
+  if (k === "airdrop" || k === "survivor" || k === "stray") { const [x, y] = anySpot(W, 7, 14); Object.assign(e, { x, y }); W.items.push({ id: W.id++, k: "crate", x, y, n: 1, to: e.to, guest: k === "stray" ? "dog" : k === "survivor" }); }
   if (k === "gasleak") { const [x, y] = anySpot(W, 3, 8, C); Object.assign(e, { x, y }); zone(W, "gas", x, y, 4.2, EVENTS.gasleak); }
   if (k === "radio") { const [x, y] = anySpot(W, 3, 7); Object.assign(e, { x, y }); zone(W, "radio", x, y, 3, EVENTS.radio); }
   if (k === "stampede") { const g = floor(roll(W) * W.map.gates.length), n = round((14 + 2 * W.hour) * scaleOf(W).many); for (let i = 0; i < n; i++) W.queue.push({ at: W.t + 2 + i * 0.16, k: i % 3 ? "dog" : "runner", g, extra: true }); W.queue.sort((a, b) => a.at - b.at); fx(W, "horde", ...W.map.gates[g]); }
@@ -1155,7 +1309,7 @@ function eventStep(W) {
   const e = W.event;
   if (e.k === "meteors" && (e.next ?? 0) < W.t && W.t < e.to - 1.5) { e.next = W.t + 0.5; const P = W.crew[floor(rnd() * W.crew.length)], [x, y] = [P.x + (rnd() - 0.5) * 15, P.y + (rnd() - 0.5) * 11]; if (codeAt(W, x, y) !== 1) { W.later.push({ at: W.t + 1.3, k: "meteor", x, y }); fx(W, "falling", r2(x), r2(y)); } }
   if (e.k === "roulette" && (e.next ?? 0) < W.t) { e.next = W.t + 6; for (const P of W.crew) { const g = GUNS[1 + floor(rnd() * (GUNS.length - 1))]; P.was ??= P.gun; P.gun = g; P.ammo[g] ??= 5; } fx(W, "spin"); }
-  if (e.to <= W.t || ((e.k === "airdrop" || e.k === "survivor") && !W.items.some((i) => i.k === "crate"))) { if (e.k === "roulette") for (const P of W.crew) if (P.was) { P.gun = P.was; P.was = null; } W.event = null; W.eventAt = max(W.eventAt, W.t + 10); }
+  if (e.to <= W.t || (["airdrop", "survivor", "stray"].includes(e.k) && !W.items.some((i) => i.k === "crate"))) { if (e.k === "roulette") for (const P of W.crew) if (P.was) { P.gun = P.was; P.was = null; } W.event = null; W.eventAt = max(W.eventAt, W.t + 10); }
 }
 // --- Extra jobs, and what a stage of Road to Dawn asks for ------------------------------------------------------------------------------------------------------------------
 export function startJob(W, k, main = false) {
@@ -1182,10 +1336,13 @@ function jobStep(W, dt) {
 export function cards(W, p, R, { relics = false, guns = W.mode === "road" } = {}) {
   const P = W.crew[p], out = [], has = (c) => out.some((o) => o[0] === c[0] && o[1] === c[1] && (c[0] !== "mod" || o[2] === c[2]));
   const perks = Object.keys(PERKS).filter((k) => perk(P, k) < PERKS[k].most && !(k === "dynamo" && rule(W, "nopower")) && !(["mason", "tinker", "haggle", "dynamo"].includes(k) && rule(W, "nobuild")));
+  // A weapon with the right change and one more can take its final form. Changes that lead there turn up more often.
+  const finals = P.kit.map((g) => [g, finalOf(g)]).filter(([g, f]) => f && !P.kit.includes(f)), near1 = finals.filter(([g, f]) => !P.mods[g]?.includes(WEAPONS[f].needs));
+  if (!relics && W.hour >= FINAL_FROM) for (const [g, f] of finals) if (P.mods[g]?.length >= 2 && P.mods[g].includes(WEAPONS[f].needs) && out.length < 2) out.push(["final", f, g]);
   for (let i = 0; out.length < 3 && i < 60; i++) {
     let c;
     const x = R();
-    if (relics) { const left = RELICS.filter((k) => !relic(P, k)); c = left.length ? ["relic", left[floor(R() * left.length)]] : ["perk", perks[floor(R() * perks.length)]]; } else if (guns && x < 0.3) { const left = GUNS.filter((g) => g !== "pistol" && !P.kit.includes(g) && WEAPONS[g].tier <= 1 + (W.road?.act ?? 2)); c = left.length ? ["gun", left[floor(R() * left.length)]] : null; } else if (x < 0.58 && x >= 0.25) { const g = ["pistol", ...P.kit][floor(R() * (P.kit.length + 1))], list = Object.keys(MODS).filter((m) => modFits(m, g) && !P.mods[g]?.includes(m)); c = list.length && (P.mods[g]?.length ?? 0) < 4 ? ["mod", list[floor(R() * list.length)], g] : null; } else { const k = perks[floor(R() * perks.length)]; c = k && R() < [1, 1, 0.55, 0.3][PERKS[k].rare] ? ["perk", k] : null; }
+    if (relics) { const left = RELICS.filter((k) => !relic(P, k)); c = left.length ? ["relic", left[floor(R() * left.length)]] : ["perk", perks[floor(R() * perks.length)]]; } else if (guns && x < 0.3) { const left = PLAIN.filter((g) => g !== "pistol" && !P.kit.includes(g) && !P.kit.includes(finalOf(g)) && WEAPONS[g].tier <= 1 + (W.road?.act ?? 2)); c = left.length ? ["gun", left[floor(R() * left.length)]] : null; } else if (x < 0.58 && x >= 0.25) { const started = P.kit.filter((g) => P.mods[g]?.length), lead = near1.length && R() < 0.34 ? near1[floor(R() * near1.length)] : null, g = lead ? lead[0] : started.length && R() < 0.3 ? started[floor(R() * started.length)] : ["pistol", ...P.kit][floor(R() * (P.kit.length + 1))], list = lead ? [WEAPONS[lead[1]].needs] : Object.keys(MODS).filter((m) => modFits(m, g) && !P.mods[g]?.includes(m)); c = list.length && (P.mods[g]?.length ?? 0) < 4 ? ["mod", list[floor(R() * list.length)], g] : null; } else { const k = perks[floor(R() * perks.length)]; c = k && R() < [1, 1, 0.55, 0.3][PERKS[k].rare] ? ["perk", k] : null; }
     if (c?.[1] && !has(c)) out.push(c);
   }
   return out;
@@ -1196,11 +1353,13 @@ export function takeCard(W, p, c) {
   if (what === "perk") P.perks[k] = perk(P, k) + 1;
   if (what === "mod") (P.mods[g] ??= []).push(k);
   if (what === "relic") P.relics.push(k);
-  if (what === "gun" && !give(W, P, k)) { const old = P.kit.findIndex((x) => x === P.gun); P.kit[max(0, old)] = k; P.gun = k; } // swaps the one in hand
+  if (what === "final") { const at = P.kit.indexOf(g); if (at < 0) return; P.kit[at] = k; P.mods[k] = [...(P.mods[g] ?? [])]; if (P.gun === g) P.gun = k; (P.finals ??= []).push(k); P.ammo[k] = mostAmmo(P, k); }
+  if (what === "gun" && !give(W, P, k)) { const old = P.kit.indexOf(P.gun); P.kit[old < 0 ? P.kit.length - 1 : old] = k; if (old >= 0) P.gun = k; } // no room: it takes the place of the one in hand, or of the last
   if (what === "heal") P.hp = P.max;
   refresh(W, P);
   P.picked++;
   fx(W, "card", p, what, k);
+  if (what === "final") fx(W, "final", p, k);
 }
 
 // --- Road to Dawn: stops on a map, each with its own place, job and price --------------------------------------------------------------------------------------------------------
@@ -1238,7 +1397,7 @@ function enterStop(W, e) {
     W.crew.forEach((P, p) => {
       P.ready = false;
       const r = random(W.seed + R.steps * 977 + p * 131);
-      if (e.k === "market") { const [a, b] = cards(W, p, r, { guns: false }), g = GUNS.filter((k) => k !== "pistol" && !P.kit.includes(k)), relics = RELICS.filter((k) => !relic(P, k)); P.shop = [[["gun", g[floor(r() * g.length)]], 55], [["gun", g[floor(r() * g.length)]], 55], [a, 40], [b, 40], [["relic", relics[floor(r() * relics.length)]], 110], [["heal"], 25]].filter(([c]) => c && (c[1] || c[0] === "heal")); }
+      if (e.k === "market") { const [a, b] = cards(W, p, r, { guns: false }), g = PLAIN.filter((k) => k !== "pistol" && !P.kit.includes(k)), relics = RELICS.filter((k) => !relic(P, k)); P.shop = [[["gun", g[floor(r() * g.length)]], 55], [["gun", g[floor(r() * g.length)]], 55], [a, 40], [b, 40], [["relic", relics[floor(r() * relics.length)]], 110], [["heal"], 25]].filter(([c]) => c && (c[1] || c[0] === "heal")); }
       if (e.k === "shrine") { const list = mix(RELICS.filter((k) => !relic(P, k)), r).slice(0, 2).map((k) => ["relic", k]); P.offers.push([...list, ["skip"]]); P.pays = true; }
       if (e.k === "rest") { const c = cards(W, p, r, { guns: false }); P.offers.push([["heal"], ...c.slice(0, 2)]); }
       if (e.k === "gift") offer(W, p, { relics: r() < 0.5 });
@@ -1270,11 +1429,17 @@ function leaveStop(W) { W.crew.forEach((P) => { P.shop = null; P.pays = false; P
 // --- One step -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 export function step(W, dt) {
   W.t += dt;
+  airy = W.event?.k === "airy" ? 2.3 : 1;
   if (W.over) { for (const P of W.crew) if (!P.remote && standing(P)) { P.in.fire = false; walk(W, P, dt); } return; }
   const people = W.crew.filter((P) => !P.bot), allReady = people.length > 0 && people.every((P) => P.ready);
   if (W.phase === "choose") return choosing(W);
   if (W.phase === "stop") { if (allReady || W.t >= W.until) leaveStop(W); return; }
-  if (W.phase === "break" && (W.t >= W.until || (allReady && W.until - W.t > 2.5 && ((W.until = W.t + 2.5), false)))) startWave(W);
+  if (W.phase === "break" && allReady && W.until - W.t > 2.5) { // no more waiting, and a little something for it
+    const n = earlyBonus(W);
+    W.until = W.t + 2.5;
+    if (n > 0) { for (const P of W.crew) P.scrap += n; fx(W, "early", n); }
+  }
+  if (W.phase === "break" && W.t >= W.until) startWave(W);
   for (let p = 0; p < W.crew.length; p++) crewStep(W, W.crew[p], p, dt);
   if (rule(W, "shuffle") && W.phase === "wave" && (W.swapAt ?? 0) < W.t) { W.swapAt = W.t + 20; for (const P of W.crew) { const g = GUNS[1 + floor(rnd() * (GUNS.length - 1))]; P.kit = [g]; P.ammo[g] = mostAmmo(P, g); P.gun = g; } fx(W, "spin"); }
   foes(W, dt);
@@ -1283,6 +1448,7 @@ export function step(W, dt) {
   builds(W, dt);
   items(W, dt);
   laters(W);
+  if (W.pet) pet(W, W.pet, dt);
   for (const s of W.d.spots) if (s.k === "cabinet" && W.used[s.i] !== W.hour) { const P = W.crew.find((Q) => standing(Q) && near(Q, s, 1.5) && Q.hp < Q.max * 0.8); if (P && !rule(W, "unwell")) { W.used[s.i] = W.hour; heal(W, P, P.max * 0.5); fx(W, "pick", W.crew.indexOf(P), "medkit", s.x, s.y, 0); } }
   if (W.phase === "wave") waveStep(W, dt);
   if (!W.over && W.crew.length && W.crew.every((P) => P.dead)) crewLost(W);
@@ -1292,6 +1458,7 @@ export function goOn(W) { if (W.over !== "won" || W.mode === "road") return fals
 
 // --- What a person can do --------------------------------------------------------------------------------------------------------------------------------------------------------------
 const num = (v, or = 0) => (typeof v === "number" && Number.isFinite(v) ? v : or);
+export const earlyBonus = (W) => (W.phase === "break" ? max(0, min(12, floor((W.until - W.t - 2.5) / 2))) : 0); // scrap for starting before the time is up
 export function act(W, p, m, { host = true } = {}) {
   const P = W.crew[p];
   if (!P || !m) return false;
@@ -1299,7 +1466,7 @@ export function act(W, p, m, { host = true } = {}) {
     case "gun": if ((P.kit.includes(m.k) || m.k === "pistol") && !P.down && !(W.event?.k === "roulette")) { P.gun = m.k; P.cool = max(P.cool, 0.12); return true; } return false;
     case "carry": { // which weapons to take from the rack
       if (!Array.isArray(m.kit) || rule(W, "shuffle") || W.mode === "road") return false;
-      const kit = [...new Set(m.kit)].filter((k) => W.arsenal.includes(k) || P.kit.includes(k)).filter((k) => k !== "pistol").slice(0, P.slots);
+      const kit = [...new Set(m.kit)].filter((k) => W.arsenal.includes(k) || P.kit.includes(k) || P.finals?.includes(k)).filter((k) => k !== "pistol").slice(0, P.slots);
       if (!kit.length) return false;
       P.kit = kit;
       for (const k of kit) P.ammo[k] ??= round(mostAmmo(P, k) * 0.6);

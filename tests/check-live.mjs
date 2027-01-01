@@ -11,7 +11,7 @@ import http from "node:http";
 import https from "node:https";
 import tls from "node:tls";
 import { serve } from "../scripts/serve.mjs";
-import { GAME_READY, launch, sleep } from "./browser.mjs";
+import { GAME_READY, giveUp, launch, sleep } from "./browser.mjs";
 
 const args = process.argv.slice(2);
 const via = args.find((a) => a.startsWith("--via="))?.slice(6);
@@ -19,7 +19,7 @@ const touch = args.includes("--touch"); // play with taps and drags on a phone-s
 const jobs = Number(process.env.JOBS ?? 10);
 const target = args.find((a) => !a.startsWith("--")) ?? "https://sams-games.duckdns.org";
 const base = (target.includes("://") ? target : (await serve(target)).base).replace(/\/$/, "");
-setTimeout(() => { console.log("FAIL  gave up after 100 seconds"); process.exit(1); }, 100000).unref();
+giveUp(100);
 const EXPECTED_GAMES = 40;
 let problems = 0;
 const report = (ok, name, detail = "") => {

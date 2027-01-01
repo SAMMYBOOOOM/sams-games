@@ -27,10 +27,28 @@ export const WEAPONS = {
   sonic: { kind: "wave", tier: 2, dmg: 26, rate: 1.3, spread: 0.6, range: 5.5, ammo: 44, knock: 4.2 },
   flare: { kind: "shell", tier: 1, dmg: 34, rate: 1.6, range: 12, ammo: 20, speed: 15, zone: "flare", zoneR: 4.5, zoneT: 11, burn: 5 },
   hole: { kind: "throw", tier: 3, dmg: 170, rate: 0.7, range: 9, ammo: 6, fuse: 0.8, speed: 11, zone: "hole", zoneR: 4.2, zoneT: 2.8 },
-  bat: { kind: "melee", tier: 1, dmg: 44, rate: 2.3, spread: 1, range: 1.7, ammo: 0, knock: 1.3 },
-  chainsaw: { kind: "melee", tier: 2, dmg: 27, rate: 10, spread: 0.55, range: 1.6, ammo: 420, knock: 0 },
+  bat: { kind: "melee", tier: 1, dmg: 44, rate: 2.3, spread: 1, range: 1.7, ammo: 0, knock: 1.3, bat: true },
+  chainsaw: { kind: "melee", tier: 2, dmg: 27, rate: 10, spread: 0.55, range: 1.6, ammo: 420, knock: 0, holds: true },
+  // Final forms: what a weapon (from) can become once it has the right change (needs) and one more. tier 9: never unlocked.
+  // ricochet: how many more it bounces to. volt: the chance of lightning. blast: how wide each hit bursts. volley: how many at once.
+  // cluster: small bombs it leaves. last: how wide the end of its flight bursts. shock: how wide each swing shakes the ground.
+  dragon: { kind: "gun", tier: 9, from: "shotgun", needs: "fire", dmg: 13, rate: 1.8, spread: 0.38, pellets: 14, range: 7.5, ammo: 64, knock: 0.34, burn: 3, scorch: true },
+  lastword: { kind: "gun", tier: 9, from: "revolver", needs: "pierce", dmg: 120, rate: 2.6, spread: 0.01, range: 18, ammo: 72, pierce: 5, knock: 0.9, ricochet: 2 },
+  storms: { kind: "gun", tier: 9, from: "smgs", needs: "volt", dmg: 12, rate: 17, spread: 0.13, range: 10, ammo: 480, knock: 0.05, volt: 0.24 },
+  hornet: { kind: "gun", tier: 9, from: "rifle", needs: "bounce", dmg: 23, rate: 9.5, spread: 0.04, range: 15, ammo: 360, knock: 0.1, ricochet: 4 },
+  verdict: { kind: "gun", tier: 9, from: "sniper", needs: "burst", dmg: 250, rate: 1.1, spread: 0, range: 30, ammo: 36, pierce: 99, knock: 0.6, blast: 1.6 },
+  whiteout: { kind: "gun", tier: 9, from: "minigun", needs: "ice", dmg: 16, rate: 25, spread: 0.12, range: 13, ammo: 880, spin: 0.35, slow: 0.8, knock: 0.08, chill: 0.05 },
+  pinata: { kind: "throw", tier: 9, from: "grenade", needs: "split", dmg: 120, rate: 1.4, range: 9, ammo: 18, boom: 2.6, fuse: 0.75, speed: 11, cluster: 6 },
+  swarm: { kind: "shell", tier: 9, from: "rocket", needs: "seek", dmg: 105, rate: 1, range: 20, ammo: 22, boom: 2.1, speed: 14, volley: 4, seek: true },
+  ballista: { kind: "shell", tier: 9, from: "crossbow", needs: "heavy", dmg: 180, rate: 1.3, range: 17, ammo: 26, speed: 26, pierce: 99, back: true, last: 2.5 },
+  furnace: { kind: "spray", tier: 9, from: "flamer", needs: "big", dmg: 110, rate: 12, spread: 0.34, range: 6.8, ammo: 480, burn: 5 },
+  thunder: { kind: "arc", tier: 9, from: "tesla", needs: "quick", dmg: 38, rate: 7.5, range: 9, ammo: 340, jumps: 13 },
+  buzzkill: { kind: "shell", tier: 9, from: "saw", needs: "split", dmg: 52, rate: 1.8, range: 26, ammo: 32, speed: 14, pierce: 99, bounces: 13, volley: 3 },
+  homerun: { kind: "melee", tier: 9, from: "bat", needs: "heavy", dmg: 105, rate: 2.4, spread: 1.25, range: 2.1, ammo: 0, knock: 3, bat: true, shock: 2.6 },
+  mercy: { kind: "melee", tier: 9, from: "chainsaw", needs: "drain", dmg: 46, rate: 11, spread: 0.75, range: 2.1, ammo: 560, knock: 0, holds: true },
 };
-export const GUNS = Object.keys(WEAPONS);
+export const GUNS = Object.keys(WEAPONS), PLAIN = GUNS.filter((k) => WEAPONS[k].tier < 9), FINALS = GUNS.filter((k) => WEAPONS[k].tier === 9);
+export const finalOf = (gun) => FINALS.find((k) => WEAPONS[k].from === gun);
 export const SLOTS = 5; // carried besides the pistol
 
 // Changes to one weapon, chosen between waves. fits: which kinds can have it.
@@ -60,6 +78,11 @@ export const BUILDS = {
   flood: { cost: 25, hp: 110, solid: true, power: 1, range: 7 },
   decoy: { cost: 30, hp: 280, solid: true, low: true },
   medic: { cost: 65, hp: 120, solid: true, power: 1, range: 2.8, rate: 2 },
+  spring: { cost: 25, hp: 130, floor: true },
+  fan: { cost: 45, hp: 150, solid: true, power: 2, range: 5, rate: 10 },
+  mortar: { cost: 95, hp: 150, solid: true, power: 3, range: 13, near: 3, dmg: 95, rate: 0.36 },
+  magnet: { cost: 45, hp: 130, solid: true, power: 1, range: 8, rate: 2 },
+  hatch: { cost: 30, hp: 1, floor: true },
 };
 export const KINDS = Object.keys(BUILDS);
 export const POWER = 8;      // what the generator gives at first
@@ -90,14 +113,21 @@ export const FOES = {
   raiser: { hp: 100, speed: 1.3, dmg: 5, r: 0.35, cost: 6, from: 7, scrap: 6, special: true },
   twins: { hp: 110, speed: 2.2, dmg: 12, r: 0.34, cost: 4, from: 7, scrap: 4, special: true, pack: 2 },
   bender: { hp: 95, speed: 1.3, dmg: 8, r: 0.36, cost: 6, from: 8, scrap: 6, special: true },
+  wick: { hp: 34, speed: 2.9, dmg: 6, r: 0.3, cost: 2.5, from: 3, scrap: 2, special: true },
+  tar: { hp: 90, speed: 1.35, dmg: 10, r: 0.4, cost: 3.5, from: 4, scrap: 3, special: true },
+  flicker: { hp: 60, speed: 2.3, dmg: 12, r: 0.3, cost: 3.5, from: 5, scrap: 3, special: true },
+  drifter: { hp: 55, speed: 1.5, dmg: 8, r: 0.36, cost: 4, from: 6, scrap: 4, special: true, fly: true },
   bit: { hp: 14, speed: 2.7, dmg: 5, r: 0.22, cost: 0, from: 99, scrap: 0, low: true }, // what a splitter falls into
-  nest: { hp: 420, speed: 0, dmg: 0, r: 0.6, cost: 0, from: 99, scrap: 15, special: true }, // for one of the jobs
+  nest: { hp: 420, speed: 0, dmg: 0, r: 0.6, cost: 0, from: 99, scrap: 15, special: true, fixed: true }, // for one of the jobs
+  spool: { hp: 300, speed: 0, dmg: 0, r: 0.42, cost: 0, from: 99, scrap: 6, special: true, fixed: true }, // the Tailor's
   butcher: { hp: 2600, speed: 1.5, dmg: 32, r: 0.8, cost: 0, from: 99, scrap: 60, boss: true, smash: 9 },
   choir: { hp: 850, speed: 1, dmg: 14, r: 0.5, cost: 0, from: 99, scrap: 20, boss: true, count: 3 },
   mole: { hp: 2300, speed: 3, dmg: 30, r: 0.75, cost: 0, from: 99, scrap: 60, boss: true, smash: 5 },
   dark: { hp: 2000, speed: 1.9, dmg: 24, r: 0.6, cost: 0, from: 99, scrap: 60, boss: true },
   mother: { hp: 3000, speed: 0.75, dmg: 26, r: 0.95, cost: 0, from: 99, scrap: 60, boss: true, smash: 4 },
   crew: { hp: 620, speed: 2.5, dmg: 7, r: 0.36, cost: 0, from: 99, scrap: 15, boss: true, count: 4, range: 9 },
+  conductor: { hp: 2300, speed: 1.7, dmg: 24, r: 0.6, cost: 0, from: 99, scrap: 60, boss: true },
+  tailor: { hp: 2500, speed: 1.6, dmg: 22, r: 0.6, cost: 0, from: 99, scrap: 60, boss: true },
 };
 export const FOE_KINDS = Object.keys(FOES);
 export const ENEMIES = FOE_KINDS.filter((k) => FOES[k].from < 99);
@@ -110,8 +140,9 @@ export const TRAITS = {
 export const TRAIT_KINDS = Object.keys(TRAITS);
 // What a wave is made of, besides the crowd. One is drawn each hour.
 export const THEMES = {
-  mixed: ENEMIES.filter((k) => FOES[k].special), horde: ["bloater", "crawler"], hunt: ["dog", "leaper", "runner", "thief"], siege: ["brute", "spitter", "burning", "bloater"],
-  shadows: ["lurker", "grabber", "mimic", "leaper"], ward: ["healer", "raiser", "screamer", "spitter"], under: ["digger", "crawler", "splitter"], law: ["riot", "bender", "breaker", "brute"], family: ["twins", "splitter", "dog", "bloater"],
+  mixed: ENEMIES.filter((k) => FOES[k].special), horde: ["bloater", "crawler"], hunt: ["dog", "leaper", "runner", "thief"], siege: ["brute", "spitter", "burning", "bloater", "wick"],
+  shadows: ["lurker", "grabber", "mimic", "leaper", "flicker"], ward: ["healer", "raiser", "screamer", "spitter"], under: ["digger", "crawler", "splitter"], law: ["riot", "bender", "breaker", "brute"], family: ["twins", "splitter", "dog", "bloater"],
+  circus: ["wick", "flicker", "drifter", "twins", "leaper"], swamp: ["tar", "crawler", "digger", "spitter"],
 };
 
 // --- The crew ------------------------------------------------------------------------------------------------------------------
@@ -155,7 +186,7 @@ export const TWISTS = {
 export const CLASH = [["nopower", "nobuild"], ["giants", "tiny"], ["giants", "crowd"], ["shuffle", "quiet"], ["tough", "onehit"], ["frail", "onehit"], ["giants", "onehit"], ["scarce", "quiet"], ["nopower", "dark"], ["tiny", "haste"]];
 
 // Surprises during a wave. time: how long each lasts.
-export const EVENTS = { blackout: 22, fog: 30, rain: 40, airdrop: 45, redmoon: 30, survivor: 40, gasleak: 24, meteors: 16, surge: 22, roulette: 24, radio: 30, stampede: 12 };
+export const EVENTS = { blackout: 22, fog: 30, rain: 40, airdrop: 45, redmoon: 30, survivor: 40, gasleak: 24, meteors: 16, surge: 22, roulette: 24, radio: 30, stampede: 12, stray: 45, airy: 26, statues: 20 };
 // Lying about, or dropped by enemies. good: how long it lasts.
 export const DROPS = { rage: 11, plenty: 11, wings: 13, stopwatch: 5, flash: 0, bubble: 20, medkit: 0, vacuum: 0 };
 export const DROP_KINDS = Object.keys(DROPS);
@@ -165,12 +196,20 @@ export const GOALS = ["waves", "hold", "fetch", "nests", "hunt", "rush"];
 
 // --- Ways to play ----------------------------------------------------------------------------------------------------------------
 export const MODES = ["night", "endless", "road", "daily", "weekly"];
-export const LEVELS = { calm: { hp: 0.8, dmg: 0.6, many: 0.75 }, normal: { hp: 1, dmg: 1, many: 1 }, hard: { hp: 1.2, dmg: 1.35, many: 1.25 }, nightmare: { hp: 1.45, dmg: 1.8, many: 1.5 } };
+export const LEVELS = { calm: { hp: 0.8, dmg: 0.6, many: 0.75, late: 0 }, normal: { hp: 1, dmg: 1, many: 1, late: 0 }, hard: { hp: 1.2, dmg: 1.35, many: 1.25, late: 0.03 }, nightmare: { hp: 1.45, dmg: 1.8, many: 1.5, late: 0.07 } }; // late: how much tougher they get each hour on top of that, as final forms make a crew much stronger
+export const FINAL_FROM = 4; // the first hour with final forms
 export const MOST = 4;      // people in a crew, computers included
 export const HOURS = 10;    // waves in a night, from 8 pm to 6 am
 export const BREAK = 25;    // seconds to build between waves
-export const PLACES = ["station", "hospital", "subway", "mall", "harbour", "roofs"];
+export const PLACES = ["station", "hospital", "subway", "mall", "harbour", "roofs", "funfair", "graveyard"];
 // The stops on Road to Dawn
 export const STOPS = ["fight", "elite", "market", "shrine", "rest", "unknown", "boss"];
 export const DEEPEST = 10;  // how hard Road to Dawn can be made, one step for each time it is finished
+// Medals, kept on the device that earned them. Some come with a hat. goal: how much of something it takes.
+export const MEDALS = {
+  first: { hat: "beanie" }, dawn: { hat: "cowboy" }, hard: { hat: "horns" }, nightmare: { hat: "crown" }, alone: { hat: "mask" }, road: { hat: "tophat" }, deep: {}, endless: { goal: 15 },
+  thousand: { goal: 1000, hat: "mohawk" }, legion: { goal: 20000, total: true }, clean: {}, angel: { goal: 5, hat: "halo" }, edge: { goal: 40 }, smith: { hat: "welder" }, arsenal: { goal: 3 }, mason: { goal: 40, hat: "hardhat" },
+  hunter: { goal: 8 }, days: { goal: 5 }, week: {}, stray: { hat: "ears" },
+};
+export const HATS = Object.values(MEDALS).map((m) => m.hat).filter(Boolean);
 export const SAYINGS = ["here", "help", "hold", "build", "ready", "thanks", "nice", "run"]; // instead of chat

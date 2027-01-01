@@ -62,8 +62,11 @@ test("a game runs on the server, and the page's copy is the same", async () => {
   assert.equal(a.M.W.d.occ.filter(Boolean).length, a.M.W.builds.length);
   W.until = W.t;
   await a.until((p) => p.M.W.phase === "wave" && p.M.W.foes.length > 3, 12000);
-  await sleep(300);
-  const near = a.M.W.foes.filter((z) => { const real = W.foes.find((o) => o.id === z.id); return real && R.far(real, z) < 1.2 && real.k === z.k; });
+  // The page shows them a moment late, so that they move smoothly. So compare with where they were at that moment
+  const past = [];
+  for (let i = 0; i < 70; i++) { if (past.at(-1)?.t !== W.t) past.push({ t: W.t, foes: new Map(W.foes.map((z) => [z.id, { k: z.k, x: z.x, y: z.y }])) }); await sleep(10); a.M.tick(); }
+  const then = past.reduce((p, q) => (Math.abs(q.t - a.M.W.t) < Math.abs(p.t - a.M.W.t) ? q : p)), near = a.M.W.foes.filter((z) => { const real = then.foes.get(z.id); return real && R.far(real, z) < 0.6 && real.k === z.k; });
+  assert.ok(W.t - a.M.W.t < 0.6 && Math.abs(then.t - a.M.W.t) < 0.1, `the page is ${W.t - a.M.W.t} seconds behind`);
   assert.ok(near.length >= a.M.W.foes.length * 0.7, `${near.length} of ${a.M.W.foes.length}`);
   a.me({ f: 1 });
   await a.until((p) => p.fx.some((f) => f[0] === "shot" && f[1] === 0));

@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Ends a suite that hangs. PATIENCE=3 gives three times as long, for when the PC is slow. What is checked stays the same.
+export function giveUp(seconds) { const s = seconds * (Number(process.env.PATIENCE) || 1); setTimeout(() => { console.log(`FAIL  gave up after ${s} seconds`); process.exit(1); }, s * 1000).unref(); }
 
 export async function launch(extraArgs = []) {
   const browserPath = [

@@ -24,6 +24,7 @@ function choice(P, W, d, crowd, big) {
     if (k === "sonic") s *= d < 3 && crowd > 3 ? 3 : 0.4;
     if (g.ammo && ammo < g.ammo * 0.2) s *= 0.5;
     if (k === "pistol" && P.relics.includes("goldgun")) s *= 4;
+    if (g.tier === 9) s *= g.kind === "gun" ? 1.15 : 1.9;
     if (k === P.gun) s *= 1.15;
     if (s > best) { best = s; pick = k; }
   }
@@ -43,10 +44,10 @@ function builder(W, P, p, m) {
   const list = trails(W, m), spare = powerMade(W) - powerUsed(W), people = W.crew.some((Q) => !Q.bot), keep = people ? 12 : 0;
   if (!list.length || rule(W, "nobuild")) return null;
   const can = (k) => P.scrap - keep >= costOf(P, k) && !(BUILDS[k].power && (spare < BUILDS[k].power || rule(W, "nopower"))), mine = (k) => W.builds.filter((b) => b.k === k).length;
-  const want = [can("turret") && mine("turret") < 3 && "turret", can("medic") && !mine("medic") && W.hour > 1 && "medic", can("coil") && !mine("coil") && W.hour > 3 && "coil", can("frost") && !mine("frost") && W.hour > 4 && "frost", can("flood") && mine("flood") < 2 && W.hour > 3 && "flood", can("spikes") && mine("spikes") < 8 && "spikes", can("wire") && mine("wire") < 8 && "wire", can("barrel") && mine("barrel") < 5 && "barrel", can("sandbags") && mine("sandbags") < 10 && "sandbags"].filter(Boolean);
+  const want = [can("turret") && mine("turret") < 3 && "turret", can("medic") && !mine("medic") && W.hour > 1 && "medic", can("coil") && !mine("coil") && W.hour > 3 && "coil", can("frost") && !mine("frost") && W.hour > 4 && "frost", can("flood") && mine("flood") < 2 && W.hour > 3 && "flood", can("spikes") && mine("spikes") < 8 && "spikes", can("wire") && mine("wire") < 8 && "wire", can("mortar") && !mine("mortar") && W.hour > 4 && "mortar", can("fan") && !mine("fan") && W.hour > 5 && "fan", can("magnet") && !mine("magnet") && W.hour > 2 && "magnet", can("spring") && mine("spring") < 4 && W.hour > 1 && "spring", can("barrel") && mine("barrel") < 5 && "barrel", can("sandbags") && mine("sandbags") < 10 && "sandbags"].filter(Boolean);
   const k = want[floor(Math.random() * min(3, want.length))];
   if (!k) return null;
-  const close = ["turret", "medic", "coil", "frost", "flood"].includes(k), [cx, cy] = W.map.core;
+  const close = ["turret", "medic", "coil", "frost", "flood", "mortar", "magnet"].includes(k), [cx, cy] = W.map.core;
   for (let i = 0; i < 12; i++) {
     const [tx, ty, d] = list[floor(Math.random() * list.length)];
     if (close ? d > 6 : d < 4.5) continue;
@@ -57,7 +58,7 @@ function builder(W, P, p, m) {
   }
   return null;
 }
-const WORTH = { relic: 5, gun: 2.5, mod: 2, perk: 2 };
+const WORTH = { final: 9, relic: 5, gun: 2.5, mod: 2, perk: 2 };
 function pickCard(W, P, p) {
   const list = P.offers[0];
   if (!list) return;
@@ -82,7 +83,8 @@ export function drive(W, p, dt) {
       if (d > 13 || z.fallen > 0) continue;
       let s = d * (FOES[z.k].special ? 0.75 : 1) * (z.hunted ? 0.7 : 1);
       if (z.holds >= 0) s *= 0.4;
-      if ((z.k === "choir" && !z.sing) || (z.k === "butcher" && !(z.stun > 0)) || (z.k === "dark" && !z.lit)) s = s * 2 + 6;
+      if ((z.k === "choir" && !z.sing) || (["butcher", "conductor"].includes(z.k) && !(z.stun > 0)) || (z.k === "tailor" && z.sewn) || (z.k === "dark" && !z.lit)) s = s * 2 + 6;
+      if (z.k === "spool") s *= 0.5;
       if (s < best && (d < 1.5 || sees(W, P, z))) { best = s; at = z; }
     }
     m.foe = at;
@@ -111,8 +113,9 @@ function think(W, P, p, m, z) {
   }
   if (!goal && W.job?.k === "hold" && !P.down) { goal = W.job; reach = 1.6; must = 1.7; }
   if (!goal && W.job?.k === "fetch") { const i = item((o) => o.k === "battery", 60); if (i && !(W.crew.some((Q) => Q !== P && Q.bot && far(Q, i) < far(P, i)))) { goal = i; reach = 0.3; must = 1.4; } }
+  if (!goal) { const o = W.foes.filter((f) => f.k === "spool" && !f.gone).sort((a, b) => far(a, P) - far(b, P))[0]; if (o) { goal = o; reach = 4.5; } }
   if (!goal && (W.job?.k === "nests" || W.job?.k === "hunt")) { const o = W.foes.filter((f) => f.k === "nest" || f.hunted).sort((a, b) => far(a, home) - far(b, home))[0]; if (o) { goal = o; reach = 5; must = 1.3; } }
-  if (!goal && W.event && (W.event.k === "airdrop" || W.event.k === "survivor")) { const i = item((o) => o.k === "crate", 40); if (i) { goal = i; reach = 0.7; must = 1.4; } }
+  if (!goal && W.event && ["airdrop", "survivor", "stray"].includes(W.event.k)) { const i = item((o) => o.k === "crate", 40); if (i) { goal = i; reach = 0.7; must = 1.4; } }
   if (!goal && W.event?.k === "radio") { goal = W.event; reach = 1.8; }
   if (!goal) { goal = item((i) => i.k !== "crate" && i.k !== "battery" && (i.k !== "scrap" || close.length < 5) && (i.k !== "ammo" || P.kit.some((k) => WEAPONS[k].ammo && P.ammo[k] < WEAPONS[k].ammo * 0.5)) && (i.k !== "medkit" || P.hp < P.max * 0.7), close.length > 6 ? 3.5 : 7); reach = 0.4; }
   if (!goal && W.gen.hp <= 0 && !rule(W, "nopower") && close.length < 4) { goal = home; reach = 2; if (far(P, home) < 2.4) I.use = true; }
@@ -135,6 +138,7 @@ function think(W, P, p, m, z) {
     for (const q of W.zones) if ((q.foe || q.k === "gas") && hypot(q.x - x, q.y - y) < q.r + 0.4) score -= 3;
     for (const q of W.later) if ((q.k === "meteor" || q.foe) && hypot(q.x - x, q.y - y) < 2.6) score -= 4;
     if (W.train && abs(y - W.train.y) < 1.5) score -= 9;
+    for (const q of W.zones) if ((q.k === "laneh" && abs(y - q.y) < 1.7) || (q.k === "lanev" && abs(x - q.x) < 1.7)) score -= 7; else if (q.k === "tar" && hypot(q.x - x, q.y - y) < q.r) score -= 0.5;
     if (rule(W, "leash") && W.crew.length > 1 && !W.crew.some((Q) => Q !== P && standing(Q) && hypot(Q.x - x, Q.y - y) < 5.5)) score -= 3;
     if (i < 0) here = score;
     if (score > best) { best = score; bx = c; by = s; }

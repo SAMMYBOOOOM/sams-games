@@ -33,7 +33,7 @@ test("a night of map making: a few for every place, and both challenges, which t
     assert.deepEqual(next.weekly, pack.weekly);
     when += 5 * 24 * 60 * 60 * 1000;
     assert.equal((await night({ seed: 12 })).weekly.id, "2027-01-11");
-    assert.match(log[0], /6 maps kept|6 kept/);
+    assert.match(log[0], /8 maps kept|8 kept/);
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 test("it waits while people play", async () => {

@@ -6,13 +6,13 @@
 import { BUILDS, FOES, FOE_KINDS, GUNS, KINDS, TRAIT_KINDS } from "./data.js";
 import { derive, powerMade, powerUsed, working } from "./rules.js";
 
-const { round, max, min, floor, PI } = Math, TAU = PI * 2, FLYING = [...GUNS, "spit", "rock", "slug"];
+const { round, max, min, floor, PI } = Math, TAU = PI * 2, FLYING = [...GUNS, "spit", "rock", "slug", "needle"];
 const angle = (a) => ((round((a / TAU) * 256) % 256) + 256) % 256, r1 = (n) => round(n * 10) / 10, r2 = (n) => round(n * 100) / 100;
 const bits = (...list) => list.reduce((n, on, i) => n | (on ? 1 << i : 0), 0);
 
 // --- Sending -------------------------------------------------------------------------------------------------------------
 export function frame(W) {
-  const foes = W.foes, shots = W.shots.slice(0, 255), size = 10 + W.crew.length * 13 + 2 + foes.length * 13 + 1 + shots.length * 8, v = new DataView(new ArrayBuffer(size));
+  const foes = W.foes, shots = W.shots.slice(0, 255), size = 10 + W.crew.length * 13 + 2 + foes.length * 13 + 1 + shots.length * 8 + (W.pet ? 7 : 1), v = new DataView(new ArrayBuffer(size));
   let o = 0;
   const b1 = (n) => { v.setUint8(o, max(0, min(255, n))); o += 1; }, b2 = (n) => { v.setUint16(o, max(0, min(65535, n))); o += 2; };
   v.setUint32(0, round(W.t * 1000)); o = 4;
@@ -34,6 +34,8 @@ export function frame(W) {
   }
   b1(shots.length);
   for (const q of shots) { b2(q.id & 65535); b1(FLYING.indexOf(q.k)); b2(round(q.x * 1000)); b2(round(q.y * 1000)); b1(angle(Math.atan2(q.vy, q.vx))); }
+  b1(W.pet ? 1 : 0);
+  if (W.pet) { b2(round(W.pet.x * 1000)); b2(round(W.pet.y * 1000)); b1(angle(W.pet.a)); b1(W.pet.bite > W.t - 0.25 ? 1 : 0); }
   return new Uint8Array(v.buffer);
 }
 // Everything that isn't on the move, in parts, so that only the parts that changed are sent.
@@ -44,12 +46,12 @@ function parts(W) {
     j: W.job && { ...W.job, n: r1(W.job.n), to: r1(W.job.to) }, ar: W.arsenal, o: W.out ?? null, used: W.used, pumped: W.pumped, call: W.call ?? null, road: W.road, slow: r1(W.slow ?? 0), swap: r1(W.swapAt ?? 0),
   };
   W.crew.forEach((P, i) => {
-    s["c" + i] = { name: P.name, bot: P.bot, away: !!P.away, role: P.role, max: P.max, kit: P.kit, mods: P.mods, perks: P.perks, relics: P.relics, offers: P.offers, shop: P.shop ?? null, slots: P.slots, debt: P.debt, s: P.s, lucky: P.lucky ?? null, pays: !!P.pays };
+    s["c" + i] = { name: P.name, bot: P.bot, away: !!P.away, role: P.role, hat: P.hat ?? null, finals: P.finals ?? [], max: P.max, kit: P.kit, mods: P.mods, perks: P.perks, relics: P.relics, offers: P.offers, shop: P.shop ?? null, slots: P.slots, debt: P.debt, s: P.s, lucky: P.lucky ?? null, pays: !!P.pays };
     s["v" + i] = { scrap: floor(P.scrap), ammo: P.ammo, ready: P.ready, skillAt: r1(P.skillAt), rollAt: r1(P.rollAt), good: Object.fromEntries(Object.entries(P.good).filter(([, t]) => t > W.t).map(([k, t]) => [k, r1(t)])), kills: P.kills, dealt: round(P.dealt), saves: P.saves, bubble: round(P.bubble), picked: P.picked };
   });
   return s;
 }
-const itemOf = (i) => [i.id, i.k, r2(i.x), r2(i.y), i.n, r1(i.to), i.open ? r1(i.open) : 0, i.guest ? 1 : 0], zoneOf = (z) => [z.id, z.k, r2(z.x), r2(z.y), r2(z.r), r1(z.to), z.foe ? 1 : 0, r1(z.at)];
+const itemOf = (i) => [i.id, i.k, r2(i.x), r2(i.y), i.n, r1(i.to), i.open ? r1(i.open) : 0, i.guest === "dog" ? 2 : i.guest ? 1 : 0], zoneOf = (z) => [z.id, z.k, r2(z.x), r2(z.y), r2(z.r), r1(z.to), z.foe ? 1 : 0, r1(z.at)];
 const buildOf = (W, b) => [b.id, KINDS.indexOf(b.k), b.x, b.y, round((b.hp / b.max) * 100), b.by, bits(!working(W, b), b.life, b.guest, b.boost > W.t, b.burn > 0, b.hot > W.t), b.life ? r1(b.life) : 0];
 export const view = (W) => ({ t: r2(W.t), map: W.map, parts: parts(W), items: W.items.map(itemOf), zones: W.zones.map(zoneOf), builds: W.builds.map((b) => buildOf(W, b)) });
 export class Post {
@@ -84,7 +86,7 @@ export function mirror(first, you) {
   let ahead = null, place = null, gunAt = -9;
   const now = () => performance.now() / 1000;
   const setZone = ([id, k, x, y, r, to, foe, at]) => { const old = W.zones.find((z) => z.id === id); if (old) old.to = to; else W.zones.push({ id, k, x, y, r, to, foe: !!foe, at }); };
-  const setItem = ([id, k, x, y, n, to, open, guest]) => { const old = W.items.find((i) => i.id === id); if (old) old.open = open; else W.items.push({ id, k, x, y, n, to, open, guest: !!guest }); };
+  const setItem = ([id, k, x, y, n, to, open, guest]) => { const old = W.items.find((i) => i.id === id); if (old) old.open = open; else W.items.push({ id, k, x, y, n, to, open, guest: guest === 2 ? "dog" : !!guest }); };
   const setBuild = ([id, k, x, y, hp, by, f, life]) => {
     let b = W.builds.find((o) => o.id === id);
     if (!b) { b = { id, k: KINDS[k], x, y, a: 0, c: floor(y) * W.map.w + floor(x) }; W.builds.push(b); if (W.d) W.d.occ[b.c] = b; }
@@ -128,6 +130,7 @@ export function mirror(first, you) {
       for (let n = b1(); n--;) f.crew.push({ x: b2() / 1000, y: b2() / 1000, a: (b1() / 256) * TAU, hp: b1() / 255, f: b1(), gun: GUNS[b1()], g: b1(), up: b1() / 255, jump: b1(), down: b1() / 10, spin: b1() / 40 });
       for (let n = b2(); n--;) f.foes.push({ id: b2(), k: FOE_KINDS[b1()], x: b2() / 1000, y: b2() / 1000, a: (b1() / 256) * TAU, hp: b1() / 255, f: b1(), g: b1(), tr: TRAIT_KINDS[b1() - 1] ?? null, size: b1() / 40 });
       for (let n = b1(); n--;) f.shots.push({ id: b2(), k: FLYING[b1()], x: b2() / 1000, y: b2() / 1000, a: (b1() / 256) * TAU });
+      f.pet = b1() ? { x: b2() / 1000, y: b2() / 1000, a: (b1() / 256) * TAU, bites: b1() === 1 } : null;
       const gap = now() - f.t;
       ahead = ahead === null || Math.abs(gap - ahead) > 1 ? gap : gap < ahead ? gap : ahead + (gap - ahead) * 0.03;
       if (f.place !== ((W.place ?? 0) & 255)) return; // from before the move to another place
@@ -167,6 +170,7 @@ export function mirror(first, you) {
         W.shots = [...shots.values()];
       }
       for (const o of W.foes) { const q = o.to, from = b.was.get(o.id) ?? q, x = mix(from.x, q.x), y = mix(from.y, q.y); o.vx = b === a ? 0 : (q.x - from.x) / (b.t - a.t); o.vy = b === a ? 0 : (q.y - from.y) / (b.t - a.t); o.moved = Math.abs(o.vx) + Math.abs(o.vy) > 0.15; o.x = x; o.y = y; o.a = turn(from.a, q.a); }
+      if (b.pet) { const from = a.pet ?? b.pet; W.pet = Object.assign(W.pet ?? {}, { x: mix(from.x, b.pet.x), y: mix(from.y, b.pet.y), a: turn(from.a, b.pet.a), ...(b.pet.bites && { bite: W.t }) }); } else W.pet = null;
       for (const o of W.shots) { const q = o.to, from = b.shotsWere.get(o.id) ?? q; o.x = mix(from.x, q.x); o.y = mix(from.y, q.y); }
       if (W.train) W.train.x += 0; // moves with each frame, which is fast enough to look right
       if (W.zones.some((z) => z.to < W.t - 1)) W.zones = W.zones.filter((z) => z.to >= W.t - 1);

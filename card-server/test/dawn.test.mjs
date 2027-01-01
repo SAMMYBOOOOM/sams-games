@@ -38,9 +38,10 @@ test("every weapon fires, and hurts what is in front of it", () => {
     const spot = [1, -1].map((s) => ({ x: P.x + s, s })).find(() => true), z = R.spawn(W, "brute", P.x + 1.5, P.y), before = z.hp;
     assert.ok(spot);
     z.stun = 99; z.speed = 0;
-    run(W, 4, () => { P.in.fire = true; P.in.a = Math.atan2(z.y - P.y, z.x - P.x); P.in.d = R.far(z, P); z.stun = 9; P.hp = P.max; });
+    let least = 50;
+    run(W, 4, () => { least = Math.min(least, P.ammo[gun] ?? 50); P.in.fire = true; P.in.a = Math.atan2(z.y - P.y, z.x - P.x); P.in.d = R.far(z, P); z.stun = 9; P.hp = P.max; });
     assert.ok(z.hp < before || z.gone, `${gun} ${mods}`);
-    if (D.WEAPONS[gun].ammo) assert.ok(P.ammo[gun] < 50, `${gun} uses ammunition`);
+    if (D.WEAPONS[gun].ammo) assert.ok(least < 50, `${gun} uses ammunition`);
   }
 });
 test("an empty weapon gives way to another, and the pistol never runs out", () => {
@@ -153,6 +154,11 @@ test("when everyone is dead the night is lost, and on the road a spare chance is
     if (mode === "road") assert.ok(W.road.spare === 1 && !W.crew[0].dead);
   }
 });
+test("starting early gives everyone a little scrap", () => {
+  const W = game({}, 2), had = W.crew.map((P) => P.scrap); W.until = W.t + 20; const n = R.earlyBonus(W);
+  assert.ok(n > 0 && n <= 12); W.crew.forEach((P, p) => R.act(W, p, { a: "ready", on: true })); R.step(W, 0.01);
+  assert.deepEqual(W.crew.map((P) => P.scrap), had.map((s) => s + n)); assert.equal(R.earlyBonus(W), 0); assert.equal(shown(W, "early").length, 1);
+});
 test("the streak unlocks weapons for the whole crew", () => {
   const W = wave(game({}, 3)), before = W.arsenal.length;
   keep(W);
@@ -161,6 +167,7 @@ test("the streak unlocks weapons for the whole crew", () => {
   assert.equal(W.arsenal.length, before + 1);
   const g = W.arsenal.at(-1);
   assert.ok(W.crew.every((P) => P.kit.includes(g) && P.ammo[g] > 0) && shown(W, "unlock").length === 1);
+  for (let i = 0; i < 12; i++) { const held = W.crew.map((P) => P.gun); W.streak = W.need - 0.5; R.hurt(W, R.spawn(W, "walker", 9, 9), 999, 0, "bullet"); assert.deepEqual(W.crew.map((P) => P.gun), held, "nobody's weapon changes by itself"); }
 });
 test("what is in the rack can be carried, and nothing else", () => {
   const W = game({}, 1);
@@ -266,4 +273,62 @@ test("a challenge has the same waves, rules and bosses for everyone, however the
     return seen;
   };
   for (const mode of ["daily", "weekly"]) assert.deepEqual(night(mode, 1, false), night(mode, 3, true), mode);
+});
+test("a weapon with the right change and one more takes its final form, from the fourth hour", () => {
+  for (const to of D.FINALS) {
+    const { from, needs } = D.WEAPONS[to], W = wave(game(), 4), P = W.crew[0], other = Object.keys(D.MODS).find((m) => m !== needs && D.modFits(m, from));
+    assert.ok(D.PLAIN.includes(from) && D.modFits(needs, from) && other, to);
+    Object.assign(P, { kit: [from], gun: from, mods: { [from]: [needs, other] } });
+    const found = (hour) => { W.hour = hour; return R.cards(W, 0, Math.random).some((c) => c.join() === ["final", to, from].join()); };
+    assert.ok(!found(3) && found(4), to + " is offered from the fourth hour");
+    P.mods[from] = [other]; assert.ok(!found(9), to + " needs its own change"); P.mods[from] = [needs, other];
+    R.takeCard(W, 0, ["final", to, from]);
+    assert.ok(P.kit.join() === to && P.gun === to && P.ammo[to] >= 0 && P.mods[to].join() === [needs, other].join() && shown(W, "final").length === 1, to);
+    assert.ok(!found(9), "and only once");
+  }
+});
+test("the newer enemies and bosses follow their own rules", () => {
+  const W = wave(game({}, 2)), [P] = W.crew, near = (x, y) => W.foes.find((z) => z.x === x && z.y === y);
+  keep(W);
+  for (const C of W.crew) C.hp = C.max = 1e6;
+  assert.ok(near(1, 1) === undefined);
+  // A flicker is somewhere else when a bullet comes, and hardly hurt. Fire and blasts don't miss
+  const flicker = R.spawn(W, "flicker", P.x + 3, P.y), was = flicker.x + flicker.y, shot = R.hurt(W, flicker, 20, 0, "bullet", P); flicker.blinkAt = 0;
+  assert.ok(flicker.x + flicker.y !== was && R.hurt(W, flicker, 20, 0, "fire") > shot * 2);
+  // The Tailor can't be hurt until its spools are cut
+  const tailor = R.spawn(W, "tailor", P.x + 4, P.y + 2); run(W, 0.3);
+  const spools = W.foes.filter((z) => z.k === "spool"); assert.equal(spools.length, 3);
+  const sewn = R.hurt(W, tailor, 100, 0, "fire"); for (const z of spools) R.hurt(W, z, 1e6, 0, "fire"); run(W, 0.1); assert.ok(!tailor.sewn && R.hurt(W, tailor, 100, 0, "fire") > sewn * 8);
+  // The Conductor is open once its own tram has hit it
+  const c = R.spawn(W, "conductor", P.x - 4, P.y), before = R.hurt(W, c, 100, 0, "fire"); c.stun = 3; assert.ok(R.hurt(W, c, 100, 0, "fire") > before * 5);
+  // Tar slows people, and burns
+  W.foes = []; W.zones = []; const tar = R.spawn(W, "tar", P.x + 0.5, P.y); R.hurt(W, tar, 1e6, 0, "melee"); run(W, 0.2);
+  assert.ok(W.zones.some((g) => g.k === "tar") && P.good.mud > W.t); W.zones.push({ k: "fire", x: P.x + 0.5, y: P.y, r: 1, at: W.t, to: W.t + 1, by: 0, dps: 1 }); run(W, 0.3); assert.ok(!W.zones.some((g) => g.k === "tar" && g.to > W.t), "tar burns away");
+});
+test("the newer things to build do their work", () => {
+  const built = (k, more = 1) => { const W = wave(game({}, 1)), P = W.crew[0]; keep(W); P.scrap = 999; P.hp = P.max = 1e6; const out = []; for (let d = 2; d < 9 && out.length < more; d++) for (const [i, j] of [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, d]]) if (out.length < more && !R.canBuild(W, 0, k, Math.floor(P.x + i), Math.floor(P.y + j)) && R.act(W, 0, { a: "build", k, x: Math.floor(P.x + i), y: Math.floor(P.y + j) })) out.push(W.builds.at(-1)); assert.equal(out.length, more, k); return [W, P, ...out]; };
+  { const [W, , b] = built("spring"), z = R.spawn(W, "walker", b.x, b.y), to = Math.hypot(b.x - W.map.core[0], b.y - W.map.core[1]); run(W, 0.3); assert.ok(shown(W, "spring").length && Math.hypot(z.x - W.map.core[0], z.y - W.map.core[1]) > to + 0.4, "a spring plate throws them outwards"); }
+  { const [W, , b] = built("magnet"); W.items.push({ id: W.id++, k: "scrap", x: b.x + 2, y: b.y, n: 5, to: 1e9 }); run(W, 1.5); assert.ok(!W.items.some((i) => i.k === "scrap" && i.n === 5), "a magnet brings in scrap"); }
+  { const [W, , b] = built("mortar"), a = Math.atan2(b.y - W.map.core[1], b.x - W.map.core[0]), far = Array.from({ length: 5 }, (_, i) => R.spawn(W, "brute", b.x + Math.cos(a) * -6 + i * 0.3, b.y - Math.sin(a) * 6)); for (const z of far) z.speed = 0; run(W, 7); assert.ok(shown(W, "lob").length && far.some((z) => z.hp < z.max), "a mortar lobs at a crowd"); }
+  { const [W, P, a, b] = built("hatch", 2); Object.assign(P, { x: a.x, y: a.y }); P.in.use = true; run(W, 0.1); assert.ok(Math.hypot(P.x - b.x, P.y - b.y) < 0.6 && shown(W, "hatch").length === 1, "a hatch leads to the other one"); }
+});
+test("a stray dog, a ride at the funfair, and graves that open", () => {
+  const W = wave(game({}, 1)), P = W.crew[0]; keep(W); P.hp = P.max = 1e6;
+  W.items.push({ id: W.id++, k: "crate", x: P.x + 0.5, y: P.y, n: 1, to: 1e9, guest: "dog" }); run(W, 3);
+  assert.ok(W.pet && shown(W, "say").some((f) => f[1] === "dog")); const z = R.spawn(W, "brute", P.x + 1.5, P.y); run(W, 3, () => { P.hp = P.max; }); assert.ok(z.hp < z.max && shown(W, "bite").length, "it bites");
+  const F = wave(game({ place: "funfair" })), ride = F.d.spots.find((s) => s.k === "ride"), Q = F.crew[0]; keep(F); assert.ok(ride);
+  Object.assign(Q, { x: ride.x, y: ride.y + 2.2, scrap: 25 }); Q.in.use = true; run(F, 0.2); assert.ok(Q.scrap === 15 && shown(F, "ride").length === 1, "a ride costs 10 scrap, once an hour");
+  const G = game({ place: "graveyard" }); assert.ok(G.d.graves.length > 10); G.until = 0; R.step(G, 0.01); const inside = []; run(G, 12, () => { for (const o of G.foes) if (!o.seenHere) { o.seenHere = true; inside.push(Math.min(o.x, o.y, G.d.w - o.x, G.d.h - o.y)); } }); assert.ok(inside.some((d) => d > 4), "some come out of the ground");
+});
+test("nobody gets stuck on the way in", () => {
+  let seconds = 0, held = 0;
+  for (const [i, place] of ["station", "mall", "harbour", "graveyard"].entries()) {
+    const W = R.newGame({ mode: "night", place, size: 1 }, [{ name: "Ann", role: "gunner" }], { seed: 40 + i }), P = W.crew[0], log = new Map(); W.hour = 3; W.until = 0; W.eventAt = W.jobAt = W.trainAt = 1e9;
+    for (let n = 0; n < 900; n++) {
+      P.hp = P.max = 1e6; W.gen.hp = W.gen.max; W.event = null; W.eventAt = W.jobAt = W.trainAt = 1e9; R.step(W, 0.05); W.fx = [];
+      if (n % 10) continue;
+      for (const z of W.foes) { const e = log.get(z.id), busy = z.still || z.under || z.stun > 0 || z.holds >= 0 || D.FOES[z.k].fixed || D.FOES[z.k].boss || R.far(z, P) < 2.6 || Math.hypot(z.x - W.map.core[0], z.y - W.map.core[1]) < 2.8; seconds += 0.5; if (busy || !e || Math.hypot(z.x - e.x, z.y - e.y) > 0.3) log.set(z.id, { x: z.x, y: z.y, t: W.t }); else if (W.t - e.t > 4) held += 0.5; }
+    }
+  }
+  assert.ok(seconds > 300 && held / seconds < 0.02, `${held} of ${seconds} seconds stuck`);
 });

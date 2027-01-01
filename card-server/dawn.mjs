@@ -5,7 +5,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { drive } from "../site/arcade/dawn/computer.js";
-import { MOST, ROLES } from "../site/arcade/dawn/data.js";
+import { HATS, MOST, ROLES } from "../site/arcade/dawn/data.js";
 import { calendar } from "../site/arcade/dawn/maps.js";
 import { Post, frame, view } from "../site/arcade/dawn/pack.js";
 import * as dawn from "../site/arcade/dawn/rules.js";
@@ -54,19 +54,20 @@ export class DawnRooms extends Rooms {
     return W ? { ...base, game: view(W), me: room.seats[at]?.place ?? -1 } : base;
   }
   role(k) { return typeof k === "string" && Object.hasOwn(ROLES, k) ? k : null; }
+  hat(k) { return HATS.includes(k) ? k : null; }
 
   handle(conn, m) {
-    if (!conn.room && m.t === "join") conn.wish = this.role(m.role);
+    if (!conn.room && m.t === "join") conn.wish = { role: this.role(m.role), hat: this.hat(m.hat) };
     super.handle(conn, m);
   }
   arrived(room, seat, conn) {
-    seat.role = conn.wish ?? null;
+    Object.assign(seat, { role: conn.wish?.role ?? null, hat: conn.wish?.hat ?? null });
     seat.place = -1;
     if (room.match) this.place(room, seat);
   }
   place(room, seat) { // into a game that is going on
     const { W } = room.match;
-    seat.place = dawn.comeIn(W, { name: seat.name, role: seat.role });
+    seat.place = dawn.comeIn(W, { name: seat.name, role: seat.role, hat: seat.hat });
     const P = W.crew[seat.place];
     if (!P) return;
     Object.assign(P, { remote: true, away: false, jump: (P.jump ?? 0) + 1 });
@@ -103,6 +104,7 @@ export class DawnRooms extends Rooms {
       case "leave": return this.unseat(room, seat, "left");
       case "role":
         seat.role = this.role(m.role);
+        seat.hat = this.hat(m.hat);
         if (W) return;
         break;
       case "setup":
@@ -118,7 +120,7 @@ export class DawnRooms extends Rooms {
         hostOnly();
         if (W) fail("already_started");
         if (this.running.size >= this.mostGames) fail("server_busy");
-        const size = Math.max(room.options.size, room.seats.length), people = [...room.seats.map((s) => ({ name: s.name, role: s.role })), ...Array.from({ length: size - room.seats.length }, () => ({ bot: true }))];
+        const size = Math.max(room.options.size, room.seats.length), people = [...room.seats.map((s) => ({ name: s.name, role: s.role, hat: s.hat })), ...Array.from({ length: size - room.seats.length }, () => ({ bot: true }))];
         const game = dawn.newGame(room.options, people, { tonight: this.streets.get() });
         room.seats.forEach((s, i) => { s.place = i; s.heard = this.now(); game.crew[i].remote = true; });
         room.match = { W: game };

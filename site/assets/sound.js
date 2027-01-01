@@ -118,6 +118,8 @@
     off: function () { tone(0, 240, 1.1, 0.35, "sawtooth", 30); noise(0, 0.3, 500, 0.3, 0.7, 90); },
     alarm: function () { times(3, function (i) { tone(i * 0.16, 784, 0.1, 0.25, "square", 590); }); },
     click: function () { noise(0, 0.02, 3400, 0.35); tone(0.03, 900, 0.03, 0.15, "triangle", 600); },
+    bounce: function () { tone(0, 170, 0.22, 0.4, "triangle", 620); tone(0.03, 340, 0.18, 0.18, "sine", 980); noise(0, 0.03, 2400, 0.3); },
+    chomp: function () { noise(0, 0.05, 900, 0.4, 1.3, 300); tone(0, 260, 0.06, 0.25, "square", 120); noise(0.07, 0.04, 1400, 0.3, 1.2, 500); },
     dash: function () { noise(0, 0.18, 900, 0.25, 1, 2800, "bandpass", 0.04); },
     // Every game
     turn: function () { tone(0, 660, 0.12, 0.3); tone(0.1, 880, 0.22, 0.3); },

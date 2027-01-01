@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { attach } from "../card-server/server.mjs";
 import { Rooms } from "../card-server/rooms.mjs";
 import { serve } from "../scripts/serve.mjs";
-import { launch, sleep } from "./browser.mjs";
+import { giveUp, launch, sleep } from "./browser.mjs";
 
 const args = process.argv.slice(2), option = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
 const count = Number(option("players") ?? 3), shots = option("shots");
@@ -17,7 +17,7 @@ if (!base) {
   attach(local.server, new Rooms());
   base = local.base;
 }
-setTimeout(() => { console.log("FAIL  gave up after 100 seconds"); process.exit(1); }, 100000).unref();
+giveUp(100);
 
 const browser = await launch(), problems = [], pages = [];
 const NAMES = ["Ann", "小明", "Bo", "Cy", "Dee", "Eli"];

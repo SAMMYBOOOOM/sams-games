@@ -1,6 +1,6 @@
 # The arcade
 
-`/arcade/` has two games. Hold Till Dawn has [a page of its own](dawn.md). This one is about Rowdy Blocks: falling jelly monsters, in real time. Sam approved the plan, the name and its own look on 1 January 2027, and asked for it to be made mainly for PCs, with keys on the screen for phones.
+`/arcade/` has two games, with one card each. The ways to play are picture tabs inside each game, as Sam asked on 1 January (`.plays` in `rooms.css`). Hold Till Dawn has [a page of its own](dawn.md). This one is about Rowdy Blocks: falling jelly monsters, in real time. Sam approved the plan, the name and its own look on 1 January 2027, and asked for it to be made mainly for PCs, with keys on the screen for phones.
 
 ## Why it doesn't look like Tetris
 
@@ -13,7 +13,8 @@ So keep these as they are: a board of 9 by 16, pieces of 2 to 5 squares drawn as
 | Where | What |
 | --- | --- |
 | Against the computer | 1 to 5 computers, four levels |
-| On your own | Endless, a race to 40 rows, two minutes, and a daily challenge with the same pieces and powers for everyone |
+| On your own | Endless, a race to 40 rows, or two minutes |
+| Daily challenge | Two minutes with the same pieces and powers for everyone |
 | Boss ladder | Eight bosses, each with a rule of their own (`BOSSES` in `computer.js`, `twist` in `rules.js`) |
 | Two on one keyboard | Player 1 on the left side, player 2 on the right |
 | Online | 2 to 6, with computers in empty places |

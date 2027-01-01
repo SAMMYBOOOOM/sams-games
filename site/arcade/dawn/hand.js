@@ -6,11 +6,11 @@ import { far, sees, standing, turn } from "./rules.js";
 
 const { hypot, atan2, abs, max, min, PI } = Math;
 export const HELD = ["up", "down", "left", "right", "fire", "use"];
-export const ACTIONS = [...HELD, "roll", "skill", "next", "build", "rack", "ready", "say", "g0", "g1", "g2", "g3", "g4", "g5", "pause"];
+export const ACTIONS = [...HELD, "roll", "skill", "next", "last", "build", "rack", "ready", "say", "g0", "g1", "g2", "g3", "g4", "g5", "g6", "g7", "pause"];
 export const SECOND = [...HELD, "roll", "skill", "next", "choose", "build", "ready"]; // what the second player at one keyboard has
 // Key codes, so they don't depend on the language of the keyboard.
 export const KEYS = {
-  one: { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", fire: "KeyJ", use: "KeyE", roll: "Space", skill: "KeyQ", next: "KeyR", build: "KeyB", rack: "Tab", ready: "KeyF", say: "KeyV", g0: "Digit1", g1: "Digit2", g2: "Digit3", g3: "Digit4", g4: "Digit5", g5: "Digit6", pause: "KeyP" },
+  one: { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", fire: "KeyJ", use: "KeyE", roll: "Space", skill: "KeyQ", next: "KeyR", last: "KeyG", build: "KeyB", rack: "Tab", ready: "KeyF", say: "KeyV", g0: "Digit1", g1: "Digit2", g2: "Digit3", g3: "Digit4", g4: "Digit5", g5: "Digit6", g6: "Digit7", g7: "Digit8", pause: "KeyP" },
   two: { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", fire: "ControlRight", use: "Slash", roll: "ShiftRight", skill: "Period", next: "Comma", choose: "Semicolon", build: "Quote", ready: "Enter" },
 };
 const NAMES = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Space: "Space", Enter: "Enter", Slash: "/", Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backquote: "`", ShiftLeft: "Shift", ShiftRight: "Shift →", ControlLeft: "Ctrl", ControlRight: "Ctrl →", AltLeft: "Alt", AltRight: "Alt →", Escape: "Esc", Tab: "Tab" };
@@ -31,6 +31,7 @@ export function helpAim(W, P, a, cone = 0.4) {
 }
 
 // canvas: where the game is drawn. at(x, y): a place on the screen in tiles. press(seat, action): something to do once.
+const TAP = 900; // milliseconds. A finger that stays still is a tap. Long, as a busy phone hears of it late, and it only counts while building
 // seats(): how many play here. tap(x, y): a short touch or click while building, returns true if it was used.
 export function hands({ canvas, at, press, seats, keys, feel, tap, pads }) {
   const down = new Set(), mouse = { x: 0, y: 0, down: false, seen: false }, stick = { move: null, aim: null }, pad = { on: false, was: [] };
@@ -65,7 +66,7 @@ export function hands({ canvas, at, press, seats, keys, feel, tap, pads }) {
     canvas.setPointerCapture?.(e.pointerId);
     const b = canvas.getBoundingClientRect(), side = e.clientX - b.left < b.width * 0.45 ? "move" : "aim";
     if (stick[side]) return;
-    stick[side] = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, at: performance.now(), far: 0 };
+    stick[side] = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, at: e.timeStamp, far: 0 };
     show(side);
   }
   const spot = (e) => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
@@ -83,7 +84,7 @@ export function hands({ canvas, at, press, seats, keys, feel, tap, pads }) {
   }
   function pointerup(e) {
     if (e.pointerType === "mouse") { mouse.down = false; mouse.build = false; return; }
-    for (const side of ["move", "aim"]) if (stick[side]?.id === e.pointerId) { const s = stick[side]; if (s.far < 12 && performance.now() - s.at < 260 && e.type === "pointerup") tap(...spot(e), true); stick[side] = null; show(side); }
+    for (const side of ["move", "aim"]) if (stick[side]?.id === e.pointerId) { const s = stick[side]; if (s.far < 12 && e.timeStamp - s.at < TAP && e.type === "pointerup") tap(...spot(e), true); stick[side] = null; show(side); }
   }
   function show(side) { // the sticks on the screen
     const e = pads()?.[side], s = stick[side];
