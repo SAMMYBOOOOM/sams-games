@@ -4,7 +4,7 @@ A free browser games site: https://sams-games.duckdns.org
 
 - **Puzzles:** 40 games from [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/), compiled to WebAssembly, with previews, touch controls and a night mode.
 - **Card room:** two online bluffing games for 2 to 6 players around a virtual table: a classic one with four themes, and Letters from the Deep, a fan version of Lovecraft Letter.
-- **Poker games:** Big 2 and Dou Dizhu (Fight the Landlord), against the computer or online with friends, with computer players in any empty seats; and Safecrackers, poker as a team, a fan version of The Gang.
+- **Poker games:** Big 2 and Dou Dizhu (Fight the Landlord), against the computer or online with friends, with computer players in any empty seats; and Safecrackers, poker as a team, a fan version of The Gang; and Last Card, a fan version of UNO with a choice of house rules.
 - **Board games:** Chess, xiangqi (Chinese chess) and shogi (Japanese chess), with the full rules; banqi (dark chess); Endless Tic-Tac-Toe, where your fourth mark makes your oldest disappear; Matryoshka, where big dolls cover small ones; and Ultimate Tic-Tac-Toe, nine boards in one. Play the computer, someone beside you, or a friend online.
 - **Daily puzzles and game reviews:** every night the server makes new checkmate puzzles, and finds the biggest mistakes in the chess, xiangqi and shogi games played online.
 - **Open lobby:** hosts can make a room public, so anyone can join it without a code.
@@ -48,6 +48,8 @@ More detail: [building and deploying](docs/deploying.md), [the server](docs/serv
 Letters from the Deep is based on Lovecraft Letter, designed by Seiji Kanai (project lead Nicolas Bongiu, original art Vincent Dutrait), published by Alderac Entertainment Group in 2017. It is an unofficial fan version, not made or endorsed by them, with its own pictures and wording.
 
 Safecrackers is based on The Gang, designed by John Cooper and Kory Heath and published by Kosmos. It is an unofficial fan version, not made or endorsed by them, with its own name, pictures and wording.
+
+Last Card is based on UNO, created by Merle Robbins and published by Mattel. It is an unofficial fan version, not made or endorsed by them, with its own name, pictures and wording.
 
 Matryoshka is based on Gobblet Gobblers, designed by Thierry Denoual and published by Blue Orange Games. It is an unofficial fan version, not made or endorsed by them, with its own pictures and wording.
 

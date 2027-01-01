@@ -1,5 +1,6 @@
 // The playing cards. Our own drawings. Cards are numbered as in cards.js.
 import { rankOf, suitOf } from "./cards.js";
+import { picture as lastCards } from "./lastcard/art.js";
 
 export const RANKS = ["3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A", "2"];
 const SUITS = [ // diamonds, clubs, hearts, spades, each in a box of 24
@@ -47,3 +48,4 @@ export function chip(round, stars, dark) {
 }
 export const extraJack = sheet(`<text x="11" y="20" font-size="20" text-anchor="middle" ${FONT}>J</text><g transform="translate(9 28) scale(.7)">${CROWNS.J}</g><path transform="translate(30 66) scale(1.1)" d="${STAR}"/>`, "#5a2d91");
 PICTURES.safecrackers = () => `<svg viewBox="0 0 98 98" aria-hidden="true"><rect width="98" height="98" rx="8" fill="#232a3d"/><rect x="13" y="11" width="72" height="68" rx="7" fill="#8792a8" stroke="#c9d1e0" stroke-width="3"/><rect x="21" y="19" width="56" height="52" rx="4" fill="#5d677d"/><circle cx="49" cy="45" r="17" fill="#c9d1e0"/><circle cx="49" cy="45" r="12" fill="#39425a"/><path d="M49 24V66M28 45H70" stroke="#c9d1e0" stroke-width="4" stroke-linecap="round"/><circle cx="49" cy="45" r="5" fill="#ffd166"/>${[0, 1, 2, 3].map((r) => `<g transform="translate(${8 + r * 20.5} 69) scale(.36)">${chip(r, r + 1, false).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</g>`).join("")}</svg>`;
+PICTURES.lastcard = lastCards;

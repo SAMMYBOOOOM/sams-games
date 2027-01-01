@@ -1,6 +1,6 @@
 // The poker pages: the menu, games against the computer, online rooms, and the table. Both
 // ways of playing are drawn from the same thing, one player's view: see viewOf() in cards.js.
-// Safecrackers has no turns, so it brings its own table and menu: "live", made in safecrackers/safecrackers.js.
+// In Safecrackers and Last Card people act out of turn, so each brings its own table and menu: "live", made in its own folder.
 import { codeFromLink, connection, familyTabs, h, storage } from "/assets/client.js";
 import { openLobby, openSwitch } from "/assets/lobby.js";
 import { PICTURES, RANKS, back, face } from "./art.js";
@@ -137,7 +137,7 @@ function others() {
         const m = p && brain.choose(rules.view(state, p));
         if (m && rules.act(state, p, m)) { render(); return others(); }
       }
-    }, Math.min(650, 1950 / (solo.people.length - 1)));
+    }, rules.pace ? 650 * rules.pace(state) : Math.min(650, 1950 / (solo.people.length - 1)));
     return;
   }
   if (state.winner !== null || state.turn === 0) return;
@@ -238,7 +238,7 @@ function render() {
   if (timed && document.getElementById("timed")) document.getElementById("timed").checked = true;
   if (opened) document.getElementById("guide").open = true;
   cancelAnimationFrame(ticking);
-  if (g && net.state !== "elsewhere") { if (live) live.drawn(g); else { refresh(); move(g); tick(); } }
+  if (g && net.state !== "elsewhere") { if (live) { live.drawn(g); tick(); } else { refresh(); move(g); tick(); } }
 }
 // The last cards stay on the table for a moment before the results.
 function pauseAtEnd(g) {
@@ -261,8 +261,8 @@ function menu() {
     h("div", { class: "two" },
       h("form", { id: "joinform", onsubmit: (e) => { e.preventDefault(); notice = ""; enter(document.getElementById("code").value.trim().toUpperCase(), typedName()); } },
         h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })), h("button", { class: code ? "main" : "" }, T("join"))),
-      h("div", {}, !live && [h("label", { class: "check" }, h("input", { type: "checkbox", id: "timed" }), h("span", {}, T("clock"))), h("p", { class: "muted" }, T("clockAbout"))],
-        h("button", { id: "create", class: code ? "" : "main", onclick: () => go({ t: "create", kind: id, name: typedName(), timer: !!document.getElementById("timed")?.checked }) }, T("create")))));
+      h("div", {}, live?.about && h("p", { class: "muted" }, live.about()), (!live || rules.TURNS) && [h("label", { class: "check" }, h("input", { type: "checkbox", id: "timed" }), h("span", {}, T("clock"))), h("p", { class: "muted" }, T("clockAbout"))],
+        h("button", { id: "create", class: code ? "" : "main", onclick: () => go({ t: "create", kind: id, name: typedName(), timer: !!document.getElementById("timed")?.checked, ...live?.wish?.() }) }, T("create")))));
   const here = live ? live.menu(begin) : h("div", { class: "panel" }, h("h2", {}, T("computer")), h("div", { class: "levels" }, ["easy", "medium", "hard"].map((l) => h("button", { id: l, class: "main", onclick: () => begin(l) }, T(l)))), h("p", { class: "muted" }, T("levels")));
   return [h("h1", {}, T("title")),
     familyTabs(Object.keys(TITLES).map((k) => ({ href: `/poker/${k}/`, here: k === id, picture: PICTURES[k](), title: SHORT[k][lang], about: ABOUT[k][lang] }))),
@@ -362,8 +362,8 @@ function tick() {
   if (left > 0) ticking = requestAnimationFrame(tick);
 }
 function guide() {
-  return h("details", { class: "panel", id: "guide" }, h("summary", {}, T("rules")), h("ul", {}, TEXT[id][lang].how.map((line) => h("li", {}, line))), h("h3", {}, T("plays")),
-    h("ol", { class: "samples" }, SAMPLES[id].map(([type, cards]) => h("li", {}, h("span", {}, T(type)), small(cards)))), live?.guide());
+  return h("details", { class: "panel", id: "guide" }, h("summary", {}, T("rules")), h("ul", {}, TEXT[id][lang].how.map((line) => h("li", {}, line))), SAMPLES[id] && [h("h3", {}, T("plays")),
+    h("ol", { class: "samples" }, SAMPLES[id].map(([type, cards]) => h("li", {}, h("span", {}, T(type)), small(cards))))], live?.guide());
 }
 
 // Where others act at any time, the table isn't redrawn between a finger going down and its tap.

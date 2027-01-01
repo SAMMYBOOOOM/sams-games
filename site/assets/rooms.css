@@ -40,6 +40,13 @@ details summary { cursor: pointer; font-weight: 600; min-height: 2rem; }
 .family .picture { width: min(100%, 7.5rem); }
 .family .picture svg { display: block; width: 100%; height: auto; border-radius: .5rem; }
 .family small { color: var(--muted); font-size: .82rem; }
+@media (max-width: 34rem) { /* four don't fit side by side on a phone */
+  .family:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .family:has(> :nth-child(4)) a { grid-template-columns: 3.4rem 1fr; align-content: center; justify-items: start; gap: 0 .6rem; padding: .5rem; text-align: left; }
+  .family:has(> :nth-child(4)) .picture { grid-row: span 2; align-self: center; }
+  .family:has(> :nth-child(4)) strong { align-self: end; }
+  .family:has(> :nth-child(4)) small { line-height: 1.25; }
+}
 
 /* The computer's levels */
 .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }

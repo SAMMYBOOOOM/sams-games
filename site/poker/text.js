@@ -1,13 +1,15 @@
 // The wording of the poker games, in English, Traditional Chinese and Japanese.
+import lastcard from "./lastcard/words.js";
 import safecrackers from "./safecrackers/words.js";
 
-export const TITLES = { big2: { en: "Big 2", zh: "大老二", ja: "ビッグ2（大老二）" }, doudizhu: { en: "Dou Dizhu (Fight the Landlord)", zh: "鬥地主", ja: "闘地主（ドウディーチュウ）" }, safecrackers: { en: "Safecrackers", zh: "金庫神偷", ja: "金庫破り" } };
+export const TITLES = { big2: { en: "Big 2", zh: "大老二", ja: "ビッグ2（大老二）" }, doudizhu: { en: "Dou Dizhu (Fight the Landlord)", zh: "鬥地主", ja: "闘地主（ドウディーチュウ）" }, safecrackers: { en: "Safecrackers", zh: "金庫神偷", ja: "金庫破り" }, lastcard: { en: "Last Card", zh: "最後一張", ja: "ラストカード" } };
 // For the cards that lead from one game to another
 export const SHORT = { ...TITLES, big2: { en: "Big 2", zh: "大老二", ja: "ビッグ2" }, doudizhu: { en: "Dou Dizhu", zh: "鬥地主", ja: "闘地主" } };
 export const ABOUT = {
   big2: { en: "Empty your hand first", zh: "最先出完牌就贏", ja: "先に手札をなくす" },
   doudizhu: { en: "Two farmers against a landlord", zh: "兩個農民對抗地主", ja: "農民2人対地主" },
   safecrackers: { en: "Poker as a team", zh: "團隊合作的撲克", ja: "協力するポーカー" },
+  lastcard: { en: "UNO with house rules", zh: "可選家規的 UNO", ja: "ルールを選べるUNO" },
 };
 const COMMON = {
   en: {
@@ -57,7 +59,7 @@ const COMMON = {
   },
 };
 const OWN = {
-  safecrackers,
+  safecrackers, lastcard,
   big2: {
     en: {
       intro: "Four players race to get rid of their cards. Twos are the highest.", first: "The first play must include the three of diamonds.", opening: "You have the three of diamonds. Start with it, alone or in a combination.",

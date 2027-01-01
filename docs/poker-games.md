@@ -1,6 +1,6 @@
 # The poker games
 
-`/poker/` has Big 2, Dou Dizhu and Safecrackers. All can be played against the computer or online. There is no "two players, one device", since hands are hidden.
+`/poker/` has Big 2, Dou Dizhu, Safecrackers and Last Card. All can be played against the computer or online. There is no "two players, one device", since hands are hidden.
 
 | File | What it does |
 | --- | --- |
@@ -11,6 +11,7 @@
 | `site/poker/table.js` | The pages: menu, rooms, table, hand, results, "How to play" |
 | `site/poker/art.js`, `text.js`, `poker.css` | The card pictures, the wording and the look |
 | `site/poker/safecrackers/safecrackers.js`, `words.js` | Safecrackers' own menu, table, results and wording, since it has no turns |
+| `site/poker/lastcard/lastcard.js`, `art.js`, `words.js`, `lastcard.css` | Last Card's own menu, table, cards, wording and look, since people act out of turn |
 | `card-server/poker.mjs` | Online rooms, built on `rooms.mjs` |
 
 ## Rules
@@ -32,6 +33,29 @@ An unofficial fan version of The Gang, by John Cooper and Kory Heath (Kosmos), w
 - Teams are 3 to 6. The host sets the size and mode in the waiting room, and computers fill the empty seats.
 
 The computer teammates guess what each player may hold from the chips they took, and compare that with their own cards. Playing only with each other they win about half of the basic games as a team of four, three quarters as three, and far fewer as six or in Master mode.
+
+## Last Card
+
+An unofficial fan version of UNO (Mattel), with our own name, pictures and wording, for 2 to 10 players. Each colour also has its own shape, for people who can't tell the colours apart. Every choice is in `OPTIONS` at the top of `rules.js`, with its wording under `o_` in `words.js`:
+
+| Choice | What it does |
+| --- | --- |
+| Scoring | Rounds won, first to 200 or 500, or lowest score when someone reaches 200 |
+| Cards | Classic (108), extra (skip everyone, throw a colour, mix all hands, swap hands) or merciless (draw six and ten) |
+| Cards each | 5, 7 or 10. Above 70 cards dealt, two decks are used |
+| Stacking | Off, the same kind, or any draw card |
+| Not saying "Last card!" | Nothing, 2 or 4 cards |
+| On or off | Challenging a draw four, jumping in, sevens and zeros, drawing until you can play, having to play if you can, finishing on a number, the mercy rule (25 cards), partners |
+
+Classic, Quick, House party and Merciless are ready-made sets (`PRESETS`). Where UNO's rules leave room, or this differs:
+
+- The first card turned up is always a number.
+- Only a wild draw four played on its own can be challenged, not one stacked on another draw card.
+- You can be caught until the next player moves. Getting down to one card by swapping hands doesn't count.
+- Jumping in needs the same colour and symbol. Wild cards can't be used for it, and neither can anything while cards are waiting to be drawn.
+- If every card is in someone's hand and nobody can play, the lowest hand wins the round. The same happens after 150 turns for each player, since some mixes of rules could go on for ever.
+
+Online, the host sets the rules in the waiting room. The computers use the chosen level, and there can be a time limit for each turn. Hard's numbers (`WEIGHTS` in `computer.js`) came from playing many thousands of rounds. Luck matters a lot: alone against three medium players, hard wins about 30% of classic rounds instead of 25%.
 
 ## The computer
 

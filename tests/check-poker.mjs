@@ -1,6 +1,6 @@
-// Plays Big 2, Dou Dizhu and Safecrackers in real browser pages: against the computer and online.
+// Plays Big 2, Dou Dizhu, Safecrackers and Last Card in real browser pages: against the computer and online.
 //   node tests/check-poker.mjs [https://sams-games.duckdns.org] [--shots=FOLDER]
-// ONLY=computer, ONLY=online or ONLY=safe (Safecrackers) runs a part. Without an address it starts its own copy of the site and the room server.
+// ONLY=computer, ONLY=online, ONLY=safe (Safecrackers) or ONLY=last (Last Card) runs a part. Without an address it starts its own copy of the site and the room server.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PokerRooms } from "../card-server/poker.mjs";
@@ -117,7 +117,7 @@ async function heist(people, seconds) {
 }
 const safeAlone = (mode, lang) => async () => {
   const p = await person("Safe " + mode, lang, "/poker/safecrackers/"), name = `safecrackers, ${mode}`;
-  expect((await p.wide()) <= 0 && (await p.run(`document.querySelectorAll(".family .picture svg").length`)) === 3, `${name}: the menu fits, with a picture of each game`);
+  expect((await p.wide()) <= 0 && (await p.run(`document.querySelectorAll(".family .picture svg").length`)) === 4, `${name}: the menu fits, with a picture of each game`);
   await p.run(`document.querySelector('[data-choice="mode:${mode}"]').click(); document.querySelector('[data-choice="size:${mode === "master" ? 6 : 4}"]').click()`);
   await p.press("begin");
   // Taking a chip with a real finger, while the computers are busy
@@ -148,11 +148,84 @@ async function safeOnline() {
   for (let i = 1; i < 3; i++) { expect(await heist(all, 60), `safecrackers online: heist ${i} finished`); await b.press("next"); await a.waitFor(`!${over}`, 3000); }
   for (const p of all) { await p.press("leave"); await p.waitFor(`!!${at("name")}`, 4000); }
 }
+// Last Card: catches others, answers what is asked, then plays a card that fits, or draws.
+const lastTurn = `(() => { const q = (s) => document.querySelector(s), b = q("#catch") ?? q("button.main#shout") ?? q(".picker .options button");
+  if (b) return b.click(); const say = q('#shout[aria-pressed=false]'); if (say) say.click(); const c = q(".mine .can"); if (c && !q(".picker")) c.click(); else q("#draw:not(:disabled), #keep")?.click(); })()`;
+async function lastRound(people, seconds, watch = async () => {}) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end && !(await people[0].run(over)); await sleep(100)) { for (const p of people) await p.run(lastTurn); await watch(); }
+  return people[0].run(over);
+}
+const lastAlone = (set, lang, size, rounds) => async () => {
+  const p = await person("Last " + set, lang, "/poker/lastcard/"), name = `last card, ${set}, ${size} players`;
+  await p.run(`document.querySelector('[data-choice="set:${set}"]').click(); document.querySelector('[data-choice="size:${size}"]').click(); document.querySelector("#houserules").open = true`);
+  expect((await p.wide()) <= 0, `${name}: the menu and every option fit a phone`);
+  await p.shoot(`last-menu-${set}`);
+  await p.go("/poker/lastcard/", at("begin"));
+  expect(await p.run(`document.querySelector('[data-choice="set:${set}"]').getAttribute("aria-checked") === "true"`), `${name}: the rules are remembered`);
+  await p.run(`{ const real = setTimeout; window.setTimeout = (f, ms, ...rest) => real(f, ms / 8, ...rest); }`); // computers take their time, and a round can be 200 turns
+  await p.press("begin"); await sleep(700);
+  expect((await p.cards()).length >= 5 && (await p.run(`document.querySelectorAll(".mates .seat").length`)) === size - 1, `${name}: cards are dealt to everyone`);
+  await p.run(`document.querySelector(".table").scrollIntoView()`);
+  await p.shoot(`last-table-${set}`);
+  if (size < 7) expect(await p.run(`document.querySelector(".centre").getBoundingClientRect().bottom <= innerHeight`), `${name}: the table, hand and buttons fit one screen`);
+  let wide = 0, shots = 0;
+  for (let i = 1; i <= rounds; i++) {
+    expect(await lastRound([p], 80, async () => { wide = Math.max(wide, await p.wide()); if (shots < 1 && (await p.cards()).length > 13) { shots++; await p.shoot(`last-many-${set}`); } }), `${name}: round ${i} finished`);
+    expect(wide <= 0 && (await p.run(`document.querySelectorAll(".results tbody tr:not(.left)").length`)) === size, `${name}: nothing was ever too wide, and the results show everyone`);
+    await p.shoot(`last-results-${set}`);
+    await p.press("next");
+    expect(await p.run(`!${over} && !!document.querySelector(".mine .card")`), `${name}: the next round starts`);
+  }
+};
+// Real fingers: a wild asks for a colour, and cancelling keeps the card.
+async function lastTouch() {
+  const p = await person("Last touch", "en", "/poker/lastcard/"), tap = async (sel) => { const r = await p.run(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x + Math.min(10, r.width / 2), y: r.y + r.height / 2 }; })()`); await p.s("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [r] }); await p.s("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(150); };
+  await p.press("begin");
+  let asked = false, played = false;
+  for (const end = Date.now() + 100000; Date.now() < end && !(asked && played); await sleep(100)) {
+    if (await p.run(over)) { await p.press("next"); continue; }
+    const wild = await p.run(`[...document.querySelectorAll(".mine .can")].find((c) => +c.dataset.card % 100 >= 80)?.dataset.card`);
+    if (!wild || !(await p.run(`!!document.querySelector("#draw:not(:disabled), #keep")`))) { await p.run(lastTurn.replace('.mine .can"', '.mine .can:not([aria-label^=wild])"')); continue; }
+    const before = (await p.cards()).length;
+    await tap(`[data-card="${wild}"]`);
+    asked = (await p.run(`document.querySelectorAll(".picker .paint").length`)) === 4;
+    await p.shoot("last-colour");
+    await tap("#cancel");
+    asked &&= (await p.cards()).length === before && !(await p.run(`!!document.querySelector(".picker")`));
+    await tap(`[data-card="${wild}"]`); await tap('.picker [data-colour="2"]');
+    played = (await p.cards()).length < before || (await p.run(over));
+  }
+  expect(asked && played, "last card: with a finger, a wild asks for a colour, can be cancelled, and is played");
+}
+async function lastOnline() {
+  const all = await Promise.all([0, 1].map((i) => person("Last online " + i, "en", "/poker/lastcard/"))), [a, b] = all;
+  await a.run(`document.querySelector('[data-choice="set:party"]').click(); document.querySelector('[data-choice="size:3"]').click()`);
+  await a.type("name", "Ann"); await a.run(`${at("timed")}.checked = true`); await a.press("create"); await a.waitFor(`!!${at("roomcode")}`, 5000);
+  await b.type("name", "Bob"); await b.type("code", await a.run(`${at("roomcode")}.textContent`)); await b.run(`${at("joinform")}.requestSubmit()`);
+  const chosen = (k) => `document.querySelector('[data-choice="${k}"]')?.getAttribute("aria-checked") === "true"`;
+  expect(await b.waitFor(`${chosen("set:party")} && ${chosen("size:3")} && document.querySelector('[data-choice="set:party"]').disabled`, 5000), "last card online: the room starts with the host's rules, and only the host can change them");
+  await a.run(`document.querySelector('[data-rule="plain"]').click()`);
+  expect(await b.waitFor(`document.querySelector('[data-rule="plain"]').checked`, 3000), "last card online: a changed rule reaches everyone");
+  await a.shoot("last-room");
+  await a.run(`document.querySelector('[data-choice="set:quick"]').click()`); // party rounds can take hundreds of turns
+  await b.waitFor(chosen("set:quick"), 3000);
+  await a.waitFor(`!${at("start")}.disabled`, 3000); await a.press("start");
+  for (const p of all) await p.waitFor(`!!document.querySelector(".mine .card")`, 5000);
+  const hands = await Promise.all(all.map((p) => p.cards()));
+  expect(new Set(hands.flat()).size === hands.flat().length && (await a.run(`document.querySelectorAll(".mates .seat").length`)) === 2, "last card online: different cards, and a computer in the third seat");
+  expect(await a.run(`getComputedStyle(document.querySelector(".clock")).visibility === "visible"`), "last card online: the time limit is shown");
+  await b.run("location.reload()"); await sleep(300);
+  expect(await b.waitFor(`!!document.querySelector(".mine .card")`, 8000), "last card online: reloading comes back to the same seat");
+  expect(await lastRound(all, 100), "last card online: a round finished");
+  await b.waitFor(over, 3000); await b.press("next");
+  expect(await a.waitFor(`!${over} && !!document.querySelector(".mine .card")`, 4000), "last card online: anyone can start the next round");
+  for (const p of all) { await p.press("leave"); await p.waitFor(`!!${at("name")}`, 4000); }
+}
 async function folder() {
   const p = await person("Folder", "en", "/", "document.querySelector('#pokerart svg')");
   expect(await p.run(`!!document.querySelector('a.folder[href="/poker/"]')`), "the home page has the poker folder");
   await p.go("/poker/", "document.querySelector('#doudizhu svg')");
-  expect((await p.run(`document.querySelectorAll(".tiles a").length`)) === 3 && (await p.wide()) <= 0, "the folder has all three games");
+  expect((await p.run(`document.querySelectorAll(".tiles a").length`)) === 4 && (await p.wide()) <= 0, "the folder has all four games");
   const host = await person("Host", "en", "/poker/big2/");
   await host.type("name", "Opener"); await host.press("create");
   await host.waitFor(`!!${at("roomcode")}`, 5000);
@@ -160,7 +233,7 @@ async function folder() {
   expect(await p.waitFor(`document.body.innerText.includes("Opener")`, 6000), "an open room is listed in the folder");
   await host.press("leave");
 }
-const parts = { computer: [computer("big2", "zh", "hard", 13), computer("doudizhu", "ja", "hard", 17)], safe: [safeAlone("basic", "zh"), safeAlone("advanced", "en"), safeAlone("master", "ja"), safeOnline], online: [folder, online("big2", "doudizhu", 2, 4), online("doudizhu", "big2", 3, 3)] };
+const parts = { computer: [computer("big2", "zh", "hard", 13), computer("doudizhu", "ja", "hard", 17)], safe: [safeAlone("basic", "zh"), safeAlone("advanced", "en"), safeAlone("master", "ja"), safeOnline], last: [lastAlone("classic", "en", 4, 1), lastAlone("party", "zh", 6, 1), lastAlone("merciless", "ja", 3, 1), lastAlone("quick", "en", 10, 1), lastTouch, lastOnline], online: [folder, online("big2", "doudizhu", 2, 4), online("doudizhu", "big2", 3, 3)] };
 await Promise.all((parts[process.env.ONLY] ?? Object.values(parts).flat()).map((f) => f().catch((e) => { console.log("FAIL  " + e.message); problems.push(e.message); })));
 console.log(problems.length ? "\n" + problems.join("\n") : "\nNo problems");
 await browser.close();
