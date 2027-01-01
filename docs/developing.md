@@ -9,8 +9,23 @@ What would have saved time so far. Testing has its own page: [testing.md](testin
 3. **Let computers play each other** before drawing anything, if the game has powers or different sides. It shows unfair parts early, when they are cheap to change.
 4. **Then the page**, with all three languages from the start.
 5. **Look at screenshots** at these sizes: PC 1366×768, and phones 393×760, 360×640 and sideways 800×360. Tests passed while the sideways board was far too small to play on.
-6. **Finish every change, then run all the tests once.** Each late fix means another full run.
-7. Put it live, test the live site, check the files for secrets, and push.
+6. **Compare with the version before.** New content can make a game much easier, harder or slower without any test failing. Put the last commit in a folder of its own, and run the same script on both at the same time. On 1 January new weapons and other content took computer crews on Nightmare from 0 of 6 nights won to 10 of 12, and a game that looked slow turned out to be a slow PC, because the old version was just as slow:
+
+       git archive HEAD site card-server scripts | tar -x -C SOME_EMPTY_FOLDER
+
+7. **Finish every change, then run all the tests once.** Each late fix means another full run.
+8. Put it live, test the live site, check the files for secrets, and push.
+
+## What players notice
+
+From what Sam has said, and from faults that the tests didn't see:
+
+- **Never change what a player is doing for them.** Sam found it annoying that a new weapon was taken in hand by itself. Put new things in an empty place, make them glow, and say which key they are on.
+- **One card for each game on a list page.** The ways to play are picture tabs inside the game: `.plays` in `rooms.css` when they share a page, and `familyTabs()` in `client.js` when each has its own. On a phone keep them small, so that the start button is still on the screen.
+- **Look at a picture of every kind of message,** not only the menus. The one about a new weapon was live as a box too small to read, while every test passed.
+- **Search for a class name before using a new one.** That box came from `gun` being used for both the weapon buttons and the message. The same happened with `ways` the same day.
+- **Time a touch by `e.timeStamp`,** not by `performance.now()` in the handler. A phone that is busy drawing hears of a touch late, and a quick tap then looks like a long one.
+- **Use one size for walking and for being pushed.** With two, a push can put something where its own steps can't get out.
 
 ## Adding a game
 

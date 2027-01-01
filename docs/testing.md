@@ -96,6 +96,8 @@ Two lanes side by side, then the two that must run alone. In Git Bash, from this
      for p in arcade dawn site; do run languages-$p env ONLY=$p node tests/check-languages.mjs ${SITE:-site}; done) &
     wait; run sounds node tests/check-sounds.mjs $SITE; run tabs node tests/check-tabs.mjs $SITE; grep ^FAIL "$OUT"/*.txt
 
+On the live site some online parts can fail this way, as two did on 1 January, because the server lets one address make or join only 30 rooms a minute. Wait a minute, and run each of those again on its own.
+
 For the live site, also run `check-live.mjs`, with and without `--touch`, and `check-languages.mjs` without `ONLY`.
 
 ## Options
@@ -114,6 +116,7 @@ For the live site, also run `check-live.mjs`, with and without `--touch`, and `c
 2. If it still fails now and then, don't just blame a busy PC. Find the line that failed and work out what it was waiting for. Print the real values before changing anything.
 3. Compare with the previous commit if the cause isn't clear.
 4. Fix the cause, in the game or in the test. Don't loosen what is checked.
+5. For an online part, look at what the page itself says before anything else. "Too many tries" stood on the page while the PC and the connection were being measured.
 
 If many suites say "gave up", see how fast the PC is before looking for faults. The line below takes about 190 ms on our PC. On 1 January it took 1,700 for a while: the processor had dropped to about a quarter of its base speed. Measured the same day, that happens when every core is busy, and it ends when they aren't. We don't know why it drops so far. So `npm test` runs only 4 files at once, which takes no longer, and never beside the browser suites. `PATIENCE=3` before a browser suite gives it three times as long to finish. What it checks stays the same.
 
@@ -131,7 +134,7 @@ Known causes:
 | `check-poker.mjs` gives up after 150 seconds with `ONLY=last` | **Probably** a long online round. Three took 10, 36 and 68 seconds, and a few go over 100 |
 | `reading 'state'` in `check-boards.mjs` with `ONLY=more` | **Probably** a busy PC: making the puzzles has a time limit, and a game was left with none. It happened once beside another suite, and passed alone and live |
 | "the game can be played to the end" failed in `check-ghost.mjs`, live only | A game alone took 39 to 83 seconds in 17 live games, all finished, and the test allowed 70. It now allows 120 |
-| "shogi puzzles" failed in `npm test` after 25 seconds | **Probably** a busy PC, as above. It happened once beside two browser tests, and alone it passed 5 of 5 times in 3 to 8 seconds |
+| "shogi puzzles" failed in `npm test` after 25 seconds | A slow processor: the search stops after 25 seconds. With every core busy the PC drops to about 28% of its base speed, and then too few puzzles are found. At full speed they take 1 to 5 seconds. `npm test` now runs 4 files at once. The same goes for the chess and xiangqi puzzles and "the night's work" |
 | "its lobby connects once it is shown" failed in `check-tabs.mjs`, live only | **Not explained.** Once in 9 runs on 1 January. 60 of 60 connections made the same way opened in under 0.2 seconds. The test now prints what the lobby showed |
 | "a tap builds" failed in `check-dawn.mjs` on 1 January | A real fault. A tap had to be shorter than 260 ms by the page's own clock, and a page that is busy drawing hears of it late: 42 of 42 taps did nothing in a browser without a graphics card. Now the finger's own time counts, and it may be longer |
 | Online parts fail on the live site, such as "a code typed at the other game still works" or "one tap from there goes straight into the game" | The server lets one address make or join 30 rooms a minute, and then says "Too many tries". Every test page comes from our one address, so suites run one after the other reach it. Wait a minute and run that suite alone |

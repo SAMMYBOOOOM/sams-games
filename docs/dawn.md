@@ -79,7 +79,10 @@ Each square knows how far it is from the nearest person or the generator, and an
 - Some that keep their distance walked into the wall behind them. Now they look for a free way back, or circle.
 - Some stopped just out of reach of the generator.
 
-As a last resort, one that hasn't moved for 2.5 seconds goes to the middle of its square, and after three tries it comes in again by a gate. In the old version 2 of 12 endless test games stayed in one wave until the test ended. In 24 with the new one, none did. `npm test` checks that nobody gets stuck.
+As a last resort, one that hasn't moved for 2.5 seconds goes to the middle of its square, and after three tries it comes in again by a gate. In the old version 2 of 12 endless test games stayed in one wave until the test ended. In 24 with the new one, none did. `npm test` checks that nobody gets stuck. To look for more, which takes about half a minute and can be for one place only:
+
+    for f in 0 4 8 12; do node scripts/stuck-dawn.mjs $f 4 & done; wait
+    node scripts/stuck-dawn.mjs 0 4 roofs
 
 ## Changing things
 
