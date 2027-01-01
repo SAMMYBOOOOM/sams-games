@@ -1,6 +1,6 @@
 # The board games
 
-`/boards/` lists three games: Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Each can be played against the computer, by two people on one device, or online.
+`/boards/` lists five games: xiangqi, shogi, Endless Tic-Tac-Toe, Matryoshka and Ultimate Tic-Tac-Toe. Each can be played against the computer, by two people on one device, or online.
 
 | File | What it does |
 | --- | --- |
@@ -10,6 +10,9 @@
 | `site/boards/GAME/rules.js` | The rules and the computer player, used by both the page and the server |
 | `site/boards/GAME/GAME.js` | Draws that game's board and handles taps |
 | `site/boards/GAME/text.js`, `art.js` | That game's own wording and pictures |
+| `site/boards/chess.js`, `chess-text.js` | What the xiangqi and shogi pages share: moving pieces, captured pieces, wording |
+| `site/boards/xiangqi/computer.js`, `shogi/computer.js` | How those computer players judge a position |
+| `site/boards/search.js`, `thinker.js` | How they look ahead, and running that in the background |
 | `card-server/boards.mjs` | Online rooms, built on `rooms.mjs` |
 | `site/assets/lobby.js` | The open lobby, shared with the card room (see [open-lobby.md](open-lobby.md)) |
 | `site/assets/client.js`, `rooms.css` | Shared with the card room: connecting, storage, panels and buttons |
@@ -40,13 +43,25 @@ Nine small boards make one big one, and the square chosen decides the small boar
 
 **The computer** plays many quick random games from each position and favours the moves that do well. The level sets how many games, with a limit of 0.7 seconds.
 
-For all three, change `LEVELS` in `rules.js` to adjust the computer.
+For these three, change `LEVELS` in `rules.js` to adjust the computer.
+
+## Xiangqi and shogi
+
+Both have the full rules. `card-server/test/chess.test.mjs` counts the ways to play the first moves and compares them with the published numbers, which catches almost any mistake in how pieces move.
+
+- **Who starts:** players take turns to move first. Each player's own side is at the bottom of the screen. With two on one device, that is player 1.
+- **Pieces:** characters, or letters for people who can't read them. English starts with letters. The choice is remembered.
+- **Xiangqi, simplified:** the same position three times is a draw, and giving check for ever loses. Chasing a piece for ever, which tournaments forbid, is a draw here because its rules are long and differ between organisations. 60 moves each with no capture is a draw.
+- **Shogi:** the same position four times is a draw here. In official games it is replayed. 500 moves is a draw, and a king in the far rows can win by the 27-point rule.
+- **Clock:** 60 seconds a move, set by `moveTime` in each `rules.js`.
+
+**The computer** searches ahead: two moves on easy, three on medium, and on hard for 2 seconds (xiangqi) or 2.5 (shogi), which is often nine or ten in the opening on a PC and fewer on a phone. Easy and medium sometimes choose a slightly worse move. Change `LEVELS` in each `computer.js`. It is good enough for casual players, not for strong ones. It thinks in a web worker, so the page stays smooth. Only the page uses `computer.js`, so the server never needs it.
 
 ## Online
 
 Two seats and a five-letter code. The game starts when the second player joins. If one leaves, the other keeps the room and someone new can join. A code typed on the wrong game's page opens the right one.
 
-The optional clock gives 15 seconds a move, starting after the first move of a round. Running out loses the round. The server sends its own time with each message, so a phone that has been asleep still shows the time really left.
+The optional clock gives 15 seconds a move, or 60 in xiangqi and shogi, starting after the first move of a round. Running out loses the round. The server sends its own time with each message, so a phone that has been asleep still shows the time really left.
 
 `deploy.sh` copies every `rules.js` to `/srv/site/` as well, because the room server imports them from there.
 

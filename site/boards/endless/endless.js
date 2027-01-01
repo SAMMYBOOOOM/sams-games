@@ -16,7 +16,7 @@ runGame({
     cells = Array.from({ length: 9 }, (_, i) => h("button", { type: "button", onclick: () => press(ui, i) }));
     return (board = h("div", { class: "board", role: "group", "aria-label": ui.T("board") }, cells));
   },
-  small: (ui) => leaving(ui.game()) !== null && ui.T("fades"),
+  small: (ui) => ui.game().winner === null && leaving(ui.game()) !== null && ui.T("fades"),
   update(ui, still) {
     const g = ui.game(), going = leaving(g), mine = ui.mine(), { T } = ui;
     cells.forEach((b, i) => {

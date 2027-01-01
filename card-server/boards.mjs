@@ -2,27 +2,30 @@
 import { randomInt } from "node:crypto";
 import * as endless from "../site/boards/endless/rules.js";
 import * as matryoshka from "../site/boards/matryoshka/rules.js";
+import * as shogi from "../site/boards/shogi/rules.js";
 import * as ultimate from "../site/boards/ultimate/rules.js";
+import * as xiangqi from "../site/boards/xiangqi/rules.js";
 import { RuleError } from "./game.mjs";
 import { Rooms } from "./rooms.mjs";
 
-export const MOVE_TIME = 15000; // with the clock on, running out loses the round
+export const MOVE_TIME = 15000; // with the clock on, running out loses the round. A game's own moveTime comes first
 const GRACE = 700;              // for a move that is still on its way
 // Each game has newRound(starter) and play(state, move). A state has turn and winner: null while it
 // is being played, then 0, 1, or -1 for a draw.
-export const GAMES = { endless, matryoshka, ultimate };
+export const GAMES = { endless, matryoshka, ultimate, xiangqi, shogi };
 const rulesOf = (room) => GAMES[room.kind ?? "endless"]; // rooms saved before there were more games have no kind
 const fail = (code) => { throw new RuleError(code); };
 
 const kindOf = (m) => (m.kind === undefined ? "endless" : typeof m.kind === "string" && Object.hasOwn(GAMES, m.kind) ? m.kind : fail("bad_message"));
 
 export class BoardRooms extends Rooms {
-  constructor({ moveTime = MOVE_TIME, ...options } = {}) {
+  constructor({ moveTime = null, ...options } = {}) {
     super(options);
-    this.moveTime = moveTime;
+    this.moveTime = moveTime; // for tests: the same for every game
     this.clocks = new Map(); // room code -> timer
     for (const room of this.rooms.values()) if (room.match?.deadline) this.startClock(room); // after a restart
   }
+  timeFor(room) { return this.moveTime ?? rulesOf(room).moveTime ?? MOVE_TIME; }
   get maxSeats() { return 2; }
   settings(m) { return { kind: kindOf(m), timer: m.timer === true }; }
   listed(room) { return { kind: room.kind ?? "endless", timer: room.timer }; }
@@ -43,7 +46,7 @@ export class BoardRooms extends Rooms {
     const { starter, seen, ...game } = room.match ?? {};
     // "now" lets the page work out how far its clock is from this one. Sending only the time left
     // would be wrong whenever a message is read late, as when a phone has been asleep.
-    return { kind: room.kind ?? "endless", timer: room.timer, now: this.now(), game: room.match && { ...game, limit: this.moveTime } };
+    return { kind: room.kind ?? "endless", timer: room.timer, now: this.now(), game: room.match && { ...game, limit: this.timeFor(room) } };
   }
 
   command(conn, m) {
@@ -72,13 +75,13 @@ export class BoardRooms extends Rooms {
   startClock(room) {
     this.stopClock(room);
     if (!room.timer) return;
-    room.match.deadline = this.now() + this.moveTime;
+    room.match.deadline = this.now() + this.timeFor(room);
     this.clocks.set(room.code, setTimeout(() => {
       if (this.rooms.get(room.code) !== room || !room.match || room.match.winner !== null) return;
       room.match.late = true;
       this.finish(room, 1 - room.match.turn);
       this.update(room);
-    }, this.moveTime + GRACE).unref());
+    }, this.timeFor(room) + GRACE).unref());
   }
   stopClock(room) {
     clearTimeout(this.clocks.get(room.code));

@@ -1,6 +1,7 @@
 // Plays the board games in real browser pages: against the computer, two on one device, and online.
 //   node tests/check-boards.mjs [https://sams-games.duckdns.org] [--shots=FOLDER]
-// ONLY=endless or ONLY=new runs half of it: Endless Tic-Tac-Toe, or the other games and the open lobby.
+// ONLY=endless, ONLY=new or ONLY=chess runs part of it: Endless Tic-Tac-Toe, the next two games and the
+// open lobby, or xiangqi and shogi.
 // Without an address it starts its own copy of the site and the room server.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -266,7 +267,116 @@ async function online() {
 }
 const p2won = `/win|贏/.test(document.querySelector(".say").textContent)`;
 
-const parts = { endless: [oneDevice, computer, online, lateMessages], new: [matryoshka, ultimate, newComputers, openRooms, wrongPage] };
+// --- Xiangqi and shogi ---------------------------------------------------------------------------------
+const spotAt = (row, column) => `document.querySelectorAll("div.chess[role=group] > button")[${row * 9 + column}]`, CHESS = `div.chess[role=group]`;
+const fits = `document.querySelector(".say").getBoundingClientRect().bottom <= innerHeight`;
+async function chessPerson(name, lang, id) {
+  const p = await person(name, lang, `/boards/${id}/`);
+  p.at = (row, column) => p.run(`${spotAt(row, column)}.click()`);
+  p.go = async (...m) => { await p.at(m[0], m[1]); await p.at(m[2], m[3]); };
+  p.label = (row, column) => p.run(`${spotAt(row, column)}.getAttribute("aria-label")`);
+  p.small = () => p.run(small);
+  return p;
+}
+async function xiangqi() {
+  const p = await chessPerson("River", "zh", "xiangqi");
+  expect((await p.wide()) <= 0, "Xiangqi: the menu fits a phone");
+  await p.press("local");
+  const box = await p.run(`${spotAt(0, 0)}.getBoundingClientRect().width`);
+  expect(box >= 35 && (await p.wide()) <= 0 && (await p.run(fits)), `Xiangqi: the whole game fits a phone screen, with points ${box.toFixed(1)}px wide`);
+  await p.at(0, 0);
+  expect((await p.small()).includes("自己的"), "Xiangqi: the other side's pieces can't be picked up, and the page says so");
+  await p.at(9, 1);
+  expect((await p.run(`document.querySelectorAll(".can").length`)) === 2 && (await p.small()).includes("馬"), "Xiangqi: a horse shows its two points and how it moves");
+  await sleep(200);
+  await p.shoot("x1-picked-zh");
+  await p.at(7, 2);
+  expect((await p.label(7, 2)).includes("馬"), "Xiangqi: the horse moves");
+  for (const m of [[0, 1, 2, 2], [7, 7, 7, 4], [0, 3, 1, 4], [7, 4, 3, 4]]) await p.go(...m); // the cannon takes a soldier, with check
+  expect((await p.small()) === "將軍！" && (await p.run(`document.querySelectorAll(".danger").length`)) === 1, "Xiangqi: check is shown");
+  await p.at(3, 2);
+  expect((await p.small()).includes("解不了"), "Xiangqi: a piece that can't stop the check says why");
+  await sleep(400);
+  await p.shoot("x2-check-zh");
+  await p.press("pieces");
+  expect(await p.run(`${spotAt(0, 0)}.textContent.includes("R")`), "Xiangqi: pieces can show letters");
+  await p.press("resign");
+  expect((await p.score()) === "1-0", "Xiangqi: resigning gives the other player the game");
+  await p.press("next");
+  expect((await p.label(9, 4)).includes("黑方") && (await p.run(`document.querySelectorAll(".player")[1].classList.contains("turn")`)), "Xiangqi: in the next game the other player is red and starts");
+  await p.go(3, 0, 4, 0); // seen from black's side, red soldiers come down the screen
+  expect((await p.label(4, 0)).includes("紅方"), "Xiangqi: moves are right with the board turned round");
+  await p.shoot("x3-turned");
+}
+async function shogi() {
+  const p = await chessPerson("Drop", "en", "shogi");
+  await p.press("local");
+  const box = await p.run(`${spotAt(0, 0)}.getBoundingClientRect().width`);
+  expect(box >= 35 && (await p.wide()) <= 0 && (await p.run(fits)), `Shogi: the whole game fits a phone screen, with squares ${box.toFixed(1)}px wide`);
+  await p.shoot("s1-start");
+  for (const m of [[6, 2, 5, 2], [2, 6, 3, 6]]) await p.go(...m);
+  await p.go(7, 1, 1, 7); // the bishop takes the bishop
+  expect((await p.run(`document.querySelectorAll(".ask button").length`)) === 2, "Shogi: the page asks whether to promote");
+  await sleep(200);
+  await p.shoot("s2-promote");
+  await p.run(`document.querySelector(".ask [data-promote=true]").click()`);
+  expect((await p.label(1, 7)).includes("Promoted bishop"), "Shogi: the piece promotes");
+  await p.go(0, 6, 1, 7); // the silver takes it back
+  const hold = (player, type) => p.run(`document.querySelector(".hand[data-player='${player}'] [data-type='${type}']").click()`);
+  await hold(0, 5);
+  await sleep(300);
+  await p.shoot("s3-drop");
+  await p.at(4, 4);
+  expect((await p.label(4, 4)).includes("First player, Bishop") && (await p.run(`document.querySelectorAll(".hand button:not(.none)").length`)) === 1, "Shogi: a captured piece is dropped on the board");
+  await p.press("pieces");
+  await sleep(300);
+  await p.shoot("s4-characters");
+}
+const FREE_CHESS = `(() => { const pick = (l) => l[Math.floor(Math.random() * l.length)]; for (let i = 0; i < 40; i++) { pick([...document.querySelectorAll("${CHESS} > button[aria-disabled=false], .hand button[aria-disabled=false]")])?.click(); const can = pick([...document.querySelectorAll(".can")]); if (can) { can.click(); document.querySelector(".ask button")?.click(); return; } } })()`;
+const chessTurn = `!!document.querySelector("${CHESS} > button[aria-disabled=false]")`;
+async function chessComputers() {
+  await Promise.all([["xiangqi", "easy"], ["xiangqi", "hard"], ["shogi", "easy"], ["shogi", "hard"]].map(async ([id, level]) => {
+    const p = await chessPerson(`${id} ${level}`, "ja", id), moves = level === "hard" ? 4 : 12;
+    await p.press(level);
+    let longest = 0;
+    // Only the page's own work counts, not the whole PC being busy.
+    await p.run(`window.gap = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { gap = Math.max(gap, e.duration); })).observe({ type: "longtask" }); 0`);
+    for (let i = 0; i < moves && !(await p.run(done)); i++) {
+      const from = Date.now();
+      if (!(await p.waitFor(`${chessTurn} || ${done}`, 12000))) return expect(false, `${id}, ${level}: the computer did not move`);
+      longest = Math.max(longest, Date.now() - from);
+      await p.run(FREE_CHESS);
+    }
+    const gap = await p.run("window.gap");
+    expect((await p.waitFor(`${chessTurn} || ${done}`, 12000)) && gap < 600, `${id}: the ${level} computer plays (longest wait ${(longest / 1000).toFixed(1)}s, and the page was busy for at most ${Math.round(gap)}ms at once)`);
+    await p.shoot(`${id}-${level}-ja`);
+  }));
+}
+async function chessOnline() {
+  const a = await chessPerson("Kim", "en", "shogi");
+  await a.run(`${at("name")}.value = "Kim"; ${at("timed")}.checked = true`);
+  await a.press("create");
+  await a.waitFor(`!!${at("roomcode")}`, 8000);
+  const b = await person("Lee", "zh", "/boards/shogi/#" + (await a.run(`${at("roomcode")}.textContent`)));
+  await b.run(`${at("name")}.value = "Lee"; document.querySelector("#joinform button").click()`);
+  for (const p of [a, b]) await p.waitFor(`!!document.querySelector("${CHESS}")`, 8000);
+  const [first, second] = (await a.run(chessTurn)) ? [a, b] : [b, a], move = (p, ...m) => p.run(`${spotAt(m[0], m[1])}.click(); ${spotAt(m[2], m[3])}.click()`);
+  // Both see their own pieces at the bottom.
+  await move(first, 6, 2, 5, 2);
+  expect(await second.waitFor(`${chessTurn} && !!${spotAt(3, 6)}.querySelector(".piece")`, 4000), "Shogi online: a move reaches the other player, the right way round");
+  await move(second, 6, 2, 5, 2);
+  await first.waitFor(chessTurn, 4000);
+  const left = await first.run(`new DOMMatrix(getComputedStyle(document.querySelector(".clock div")).transform).a`);
+  await sleep(1500);
+  const then = await first.run(`new DOMMatrix(getComputedStyle(document.querySelector(".clock div")).transform).a`);
+  expect(left - then > 0.01 && left - then < 0.06, `Shogi online: the clock gives 60 seconds (${((left - then) * 60).toFixed(1)}s went in about 1.5s)`);
+  await first.press("resign");
+  for (const p of [a, b]) await p.waitFor(done, 4000);
+  expect((await second.run(p2won)) && (await first.score()).split("-").sort().join() === "0,1", "Shogi online: resigning ends the game for both");
+  for (const p of [a, b]) await p.press("leave");
+}
+
+const parts = { chess: [xiangqi, shogi, chessComputers, chessOnline], endless: [oneDevice, computer, online, lateMessages], new: [matryoshka, ultimate, newComputers, openRooms, wrongPage] };
 await Promise.all((parts[process.env.ONLY] ?? Object.values(parts).flat()).map((f) => f().catch((e) => { console.log("FAIL  " + e.message); problems.push(e.message); })));
 for (const p of problems) if (p.includes("rror")) console.log("FAIL  " + p);
 console.log(problems.length ? `\n${problems.length} problem(s)` : "\nPASS  board games");

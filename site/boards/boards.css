@@ -75,3 +75,37 @@ main .ultimate button.last { box-shadow: inset 0 0 0 2px var(--text); }
 .small.shared { opacity: .45; }
 @media (max-width: 40rem) { .ultimate { width: min(100% + 1rem, 66vh); margin: 0 max(-.5rem, (100% - 66vh) / 2); } }
 @media (prefers-reduced-motion: reduce) { .ultimate *, .dolls .won .doll { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+
+/* Xiangqi and shogi: a wooden board. The pieces stand on buttons laid over a picture of the lines. */
+.game.chess { max-width: 34rem; }
+.game.chess .player.turn { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.game.chess .player > span:first-child { display: block; }
+.game.chess .row .row { gap: .4rem; }
+.game.chess .row .row button { padding: .3rem .7rem; }
+.game.chess .say { min-height: 4.6rem; margin-bottom: .3rem; }
+div.chess[role=group] { --ink: #50361a; position: relative; display: grid; grid-template-columns: repeat(9, 1fr); margin: 0 auto; background: #cfa566; border-radius: .5rem; }
+[data-theme=night] div.chess[role=group] { background: #b08a51; }
+.chess.xiangqi { width: min(100%, 54vh); }
+.chess.shogi { width: min(100%, 50vh); }
+.lines, .lines svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+main div.chess[role=group] > button { position: relative; min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 0; background: none; -webkit-tap-highlight-color: transparent; }
+main .shogi[role=group] > button { aspect-ratio: 1 / 1.06; }
+main div.chess button[aria-disabled=true] { cursor: default; }
+.piece { display: block; width: 100%; height: 100%; }
+div.chess > button .piece { position: relative; padding: 2%; z-index: 1; }
+main div.chess > button.last { background: #ffe06670; }
+main div.chess > button.picked { background: #fff3a8c0; }
+main div.chess > button.danger { border-radius: 30%; background: #ff3b3090; box-shadow: 0 0 0 3px #ff3b30; z-index: 2; }
+div.chess > button.can::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: #0c6b3fd0; z-index: 2; }
+div.chess > button.take::after { inset: 2%; background: none; border: 3px solid #0c6b3f; }
+.chess .ask { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: .8rem; pointer-events: none; }
+main .ask button { display: grid; justify-items: center; gap: .3rem; width: 8rem; padding: .6rem; pointer-events: auto; border: 2px solid var(--accent); box-shadow: 0 4px 20px #0009; }
+.ask button span { width: 4rem; }
+.hand { display: grid; grid-template-columns: repeat(7, 1fr); gap: .2rem; width: min(100%, 50vh); margin: .3rem auto; }
+main .hand button { position: relative; min-height: 0; height: 2.6rem; padding: .15rem; border: 2px solid transparent; border-radius: .5rem; background: var(--panel); -webkit-tap-highlight-color: transparent; }
+main .hand button[aria-disabled=true] { cursor: default; }
+main .hand button.none { opacity: .22; }
+main .hand button.picked { border-color: var(--accent); background: var(--raised); }
+.hand span { display: block; height: 100%; }
+.hand small { position: absolute; right: .15rem; bottom: 0; min-width: 1.1rem; font-weight: 800; }
+.hand small:not(:empty) { background: var(--accent); color: var(--on-accent); border-radius: 1rem; font-size: .75rem; line-height: 1.1rem; }

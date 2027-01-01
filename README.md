@@ -4,7 +4,7 @@ A free browser games site: https://sams-games.duckdns.org
 
 - **Puzzles:** 40 games from [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/), compiled to WebAssembly, with previews, touch controls and a night mode.
 - **Card room:** two online bluffing games for 2 to 6 players around a virtual table: a classic one with four themes, and Letters from the Deep, a fan version of Lovecraft Letter.
-- **Board games:** Endless Tic-Tac-Toe, where your fourth mark makes your oldest disappear; Matryoshka, where big dolls cover small ones; and Ultimate Tic-Tac-Toe, nine boards in one. Play the computer, someone beside you, or a friend online.
+- **Board games:** Xiangqi (Chinese chess) and shogi (Japanese chess), with the full rules; Endless Tic-Tac-Toe, where your fourth mark makes your oldest disappear; Matryoshka, where big dolls cover small ones; and Ultimate Tic-Tac-Toe, nine boards in one. Play the computer, someone beside you, or a friend online.
 - **Open lobby:** hosts can make a room public, so anyone can join it without a code.
 
 The whole site is in English, Traditional Chinese and Japanese. There are no accounts, ads or tracking.

@@ -46,6 +46,8 @@ const COMMON = {
 export const TITLES = {
   endless: { en: "Endless Tic-Tac-Toe", zh: "無限井字棋", ja: "無限三目並べ" },
   matryoshka: { en: "Matryoshka", zh: "俄羅斯娃娃棋", ja: "マトリョーシカ" },
+  xiangqi: { en: "Xiangqi (Chinese Chess)", zh: "象棋", ja: "シャンチー（中国象棋）" },
+  shogi: { en: "Shogi (Japanese Chess)", zh: "日本將棋", ja: "将棋" },
   ultimate: { en: "Ultimate Tic-Tac-Toe", zh: "終極井字棋", ja: "アルティメット三目並べ" },
 };
 export const withCommon = (id, own) => Object.fromEntries(Object.keys(COMMON).map((l) => [l, { title: TITLES[id][l], ...COMMON[l], ...own[l] }]));

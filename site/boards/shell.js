@@ -4,12 +4,16 @@
 // A game gives runGame():
 //   id, TEXT          its folder name and its wording, from withCommon() in text.js
 //   levels            the names of the computer's levels
-//   rules             newRound(starter), play(state, move) and choose(state, level), as in its rules.js
+//   rules             newRound(starter), play(state, move) and choose(state, level), as in its rules.js.
+//                     choose can also return a promise
+//   pause             optional: milliseconds before the computer starts to think
 //   warm()            optional: work to do early, while the player looks at the board
-//   badge(player)     a small picture of that player's piece
+//   badge(player, state)  a small picture of that player's piece
+//   kind              optional: a class for the styles of related games
+//   tools(ui)         optional: more buttons for the top of the game
 //   build(ui)         makes the elements of the board
 //   update(ui, still) brings them up to date with ui.game(). "still" means without movement
-//   small(ui)         optional: a line of help under the status
+//   small(ui)         optional: a line of help under the status, or about how the round ended
 // ui has T (words), game() (the state), mine() (whether this device may move), seat() (which player
 // this device is, or null with two on one device), act(move), and hint(text) to explain why something can't be done.
 import { codeFromLink, connection, h, storage } from "/assets/client.js";
@@ -143,7 +147,12 @@ const ui = { T, game, mine, act, seat: () => me(), hint(text) { if (parts) { par
 function computerMove() {
   if (mode !== "computer" || solo.winner !== null || solo.turn !== 1) return;
   const g = solo;
-  thinking = setTimeout(() => { if (solo === g && mode === "computer") move(rules.choose(g, level)); }, 700 + Math.random() * 400);
+  const current = () => solo === g && mode === "computer";
+  thinking = setTimeout(async () => {
+    if (!current()) return;
+    const m = await rules.choose(g, level);
+    if (current()) move(m);
+  }, def.pause ?? 700 + Math.random() * 400);
 }
 
 // --- Screens --------------------------------------------------------------------------------------------
@@ -202,12 +211,13 @@ function waitingRoom() {
 function board() {
   parts = { hint: "" };
   parts.round = h("span", { class: "muted" });
-  parts.players = [0, 1].map((p) => h("div", {}, h("span", { svg: def.badge(p) }), h("span", {}), h("span", { class: "score" })));
+  parts.players = [0, 1].map((p) => h("div", {}, h("span"), h("span", {}), h("span", { class: "score" })));
+  parts.badges = [];
   parts.board = [def.build(ui)].flat();
   parts.clock = h("div", { class: "clock", "aria-hidden": "true" }, h("div"));
   parts.say = h("div", { class: "say", role: "status" });
   parts.next = h("button", { class: "main", id: "next", onclick: next }, T("next"));
-  return [h("div", { class: "game" }, h("div", { class: "row spread" }, parts.round, h("button", { id: "leave", onclick: leave }, T(mode === "online" ? "leave" : "menu"))),
+  return [h("div", { class: `game ${def.kind ?? ""}` }, h("div", { class: "row spread" }, parts.round, h("div", { class: "row" }, def.tools?.(ui) ?? [], h("button", { id: "leave", onclick: leave }, T(mode === "online" ? "leave" : "menu")))),
     h("div", { class: "players" }, parts.players), parts.board, parts.clock, parts.say, h("div", { class: "row centre" }, parts.next)), guide()];
 }
 function nameOf(p) {
@@ -223,13 +233,15 @@ function update(still = false) {
   parts.round.textContent = T("round", g.round);
   parts.players.forEach((e, p) => {
     e.className = `player ${p ? "ring" : "cross"}-side${!over && g.turn === p ? " turn" : ""}`;
+    const badge = def.badge(p, g);
+    if (badge !== parts.badges[p]) e.children[0].innerHTML = parts.badges[p] = badge;
     e.children[1].replaceChildren(h("b", {}, nameOf(p)), ...(mode === "online" && !room.seats[p].online ? [h("small", {}, T("offline"))] : []));
     e.children[2].textContent = g.score[p];
   });
   def.update(ui, still);
   const words = over ? g.winner < 0 ? T("draw") : (me() === null ? T("wins", nameOf(g.winner)) : T(g.winner === me() ? "youWin" : "youLose"))
     : mode === "computer" && g.turn === 1 ? T("thinking") : me() === g.turn ? T("yourTurn") : T("turn", nameOf(g.turn));
-  const small = over ? g.late && T("late") : (myTurn && parts.hint) || def.small?.(ui);
+  const small = over ? (g.late ? T("late") : def.small?.(ui)) : (myTurn && parts.hint) || def.small?.(ui);
   const said = [h("p", { class: "status" }, words), h("small", {}, small || "")];
   if (parts.say.textContent !== said.map((e) => e.textContent).join("")) parts.say.replaceChildren(...said);
   parts.next.style.visibility = over ? "" : "hidden";

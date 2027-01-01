@@ -15,7 +15,7 @@ setTimeout(() => { console.log("FAIL  gave up after 80 seconds"); process.exit(1
 const list = readFileSync(join(import.meta.dirname, "../site/puzzles/index.html"), "utf8");
 const games = [...list.matchAll(/href="play\/(\w+)\.html"/g)].map((m) => m[1]).filter((g) => !process.env.ONLY || process.env.ONLY.split(",").includes(g));
 // Names, and letters that mean the same in every language.
-const FINE = /Sam's Games|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|Backspace|Shift|\bID\b|\bOK\b/g;
+const FINE = /Sam's Games|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
 const LEFT = `(() => { const out = new Set(), fine = ${FINE};
   const add = (t) => { if (/[A-Za-z]{2,}/.test(t.replace(fine, ""))) out.add(t.trim().replace(/\\s+/g, " ").slice(0, 90)); };
   const walk = document.createTreeWalker(document.body, 4);
@@ -110,7 +110,7 @@ for (const [l, home, room, puzzle, tag] of [["zh", "紙牌室", "紙牌室", "�
   await v.go("/boards/");
   const game = l === "zh" ? "無限井字棋" : "無限三目並べ";
   report((await v.run(text)).includes(game) && !(await v.run(LEFT)).length, `Board games in ${l}`, (await v.run(LEFT)).join(" | "));
-  for (const [id, name] of [["endless", game], ["matryoshka", l === "zh" ? "俄羅斯娃娃棋" : "マトリョーシカ"], ["ultimate", l === "zh" ? "終極井字棋" : "アルティメット三目並べ"]]) {
+  for (const [id, name] of [["endless", game], ["matryoshka", l === "zh" ? "俄羅斯娃娃棋" : "マトリョーシカ"], ["ultimate", l === "zh" ? "終極井字棋" : "アルティメット三目並べ"], ["xiangqi", l === "zh" ? "象棋" : "シャンチー"], ["shogi", l === "zh" ? "日本將棋" : "将棋"]]) {
     await v.go(`/boards/${id}/`);
     const menu = await v.run(LEFT);
     await v.run(`document.getElementById("local").click()`);
