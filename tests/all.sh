@@ -1,6 +1,6 @@
 #!/bin/bash
 # Every browser test, in two lanes, then the two that must run alone. Run npm test in card-server/ on its own, not beside this.
-#   bash tests/all.sh                                      this folder, 7 to 8 minutes
+#   bash tests/all.sh                                      this folder, about 7 minutes
 #   bash tests/all.sh https://sams-games.duckdns.org       the live site, with the puzzles too
 #   ONLY_SUITES="schnauzer languages" bash tests/all.sh    only some, by the start of their names
 # What each one said is in the folder named at the end.
