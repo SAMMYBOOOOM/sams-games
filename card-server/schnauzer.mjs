@@ -1,6 +1,6 @@
 // Rooms for Sit. Stay. Hide. The rules run here, and computers take the seats nobody has or that someone left.
 // A page is only sent what its player may see: never where the others are still hiding theirs.
-import { hurry, think } from "../site/schnauzer/computer.js";
+import { SKILLS, hurry, think } from "../site/schnauzer/computer.js";
 import { LEVELS, deal, map } from "../site/schnauzer/hide.js";
 import * as rules from "../site/schnauzer/rules.js";
 import { PLACE_KINDS, paint } from "../site/schnauzer/scenes.js";
@@ -22,10 +22,10 @@ export class SchnauzerRooms extends Rooms {
   }
   get maxSeats() { return rules.MOST; }
   get pace() { return { burst: 60, perSecond: 12 }; } // people tap quickly
-  settings(m, old = {}) { return { kind: "schnauzer", mode: one(rules.MODES, m.mode, old.mode ?? "race"), level: one(Object.keys(LEVELS), m.level, old.level ?? "normal"), style: one(STYLES, m.style, old.style ?? "any"), rounds: one(rules.ROUNDS, m.rounds, old.rounds ?? 3), powers: typeof m.powers === "boolean" ? m.powers : old.powers ?? true, size: Number.isInteger(m.size) && m.size >= 2 && m.size <= rules.MOST ? m.size : old.size ?? 2 }; }
+  settings(m, old = {}) { return { kind: "schnauzer", mode: one(rules.MODES, m.mode, old.mode ?? "race"), level: one(Object.keys(LEVELS), m.level, old.level ?? "normal"), skill: one(SKILLS, m.skill, old.skill ?? old.level ?? "normal"), style: one(STYLES, m.style, old.style ?? "any"), rounds: one(rules.ROUNDS, m.rounds, old.rounds ?? 3), powers: typeof m.powers === "boolean" ? m.powers : old.powers ?? true, size: Number.isInteger(m.size) && m.size >= 2 && m.size <= rules.MOST ? m.size : old.size ?? 2 }; }
   listed(room) { return { kind: room.kind, mode: room.mode, level: room.level }; }
   shown(room, at) {
-    const g = room.match, base = { kind: room.kind, mode: room.mode, level: room.level, style: room.style, rounds: room.rounds, powers: room.powers, size: room.size, now: this.now(), game: null };
+    const g = room.match, base = { kind: room.kind, mode: room.mode, level: room.level, skill: room.skill, style: room.style, rounds: room.rounds, powers: room.powers, size: room.size, now: this.now(), game: null };
     if (!g) return base;
     const p = g.places.indexOf(at);
     return { ...base, game: { ...rules.view(g.state, Math.max(0, p)), people: g.places.map((i) => { const s = room.seats[i]; return s && !s.gone ? { name: s.name, online: this.sockets.has(s) } : { bot: true, ...(s && { name: s.name }) }; }) } };
@@ -95,10 +95,10 @@ export class SchnauzerRooms extends Rooms {
         const bots = g.places.flatMap((at, p) => (room.seats[at] && !room.seats[at].gone ? [] : [p]));
         for (const p of bots) {
           if (g.state.phase === "done") break;
-          const m = think(g.state, p, room.level, now, step / 1000, this.rnd, scene);
+          const m = think(g.state, p, room.skill ?? room.level, now, step / 1000, this.rnd, scene);
           if (m && m.a !== "go" && rules.act(g.state, p, m, now, scene)) news = true;
         }
-        if (hurry(g.state, bots, room.level, now, this.rnd, scene)) news = true;
+        if (hurry(g.state, bots, room.skill ?? room.level, now, this.rnd, scene)) news = true;
         if (news) { this.after(room); this.update(room); }
       } catch (e) { console.error("Sit. Stay. Hide. stumbled:", e); this.playing.delete(room); }
     }

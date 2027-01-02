@@ -7,7 +7,7 @@ After=painter.service nightly.service forge.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/node --max-old-space-size=200 /srv/card-server/pictures.mjs
-# How long to look for good pictures. The server's day then ends near 7:20 am.
+# How long to look for good pictures. The server's day then ends near 5:50 am.
 Environment=MINUTES=40 PICTURES_DIR=/var/lib/schnauzer ZONE=America/Chicago
 TimeoutStartSec=3h
 

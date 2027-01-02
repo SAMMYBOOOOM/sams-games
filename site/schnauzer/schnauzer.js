@@ -4,6 +4,7 @@ import { PICTURES } from "./art.js";
 import { codeFromLink, connection, h, storage } from "/assets/client.js";
 import { openLobby, openSwitch } from "/assets/lobby.js";
 import { ALBUM, FREE, KINDS, VARIETY, build, happyFace, happySits, inColour, outline } from "./dogs.js";
+import { SKILL, SKILLS } from "./computer.js";
 import { Editor } from "./editor.js";
 import { LEVELS, deal, map, party, picture } from "./hide.js";
 import { rng, seedOf } from "./pen.js";
@@ -16,7 +17,7 @@ import { TEXT, TITLE } from "./words.js";
 const app = document.getElementById("app"), box = document.getElementById("play"), store = storage("schnauzer."), still = matchMedia("(prefers-reduced-motion: reduce)"), COLOURS = ["#2f7fd6", "#e0483e", "#2e9d5b", "#a65bd0", "#e88a1a", "#12a5b5"], TABS = ["classic", "daily", "race", "seek", "together"];
 const read = (k, or) => { try { return JSON.parse(store.get(k)) ?? or; } catch { return or; } }, write = (k, v) => store.set(k, JSON.stringify(v));
 let lang = I18N.lang, room = null, code = codeFromLink(), notice = "", copied = "", ahead = Infinity, play = null, paused = false;
-let wish = { tab: "classic", level: "normal", style: "any", hearts: false, free: false, size: 2, rounds: 3, powers: true, ...read("wish", {}) };
+let wish = { tab: "classic", level: "normal", skill: read("wish", {}).level ?? "normal", style: "any", hearts: false, free: false, size: 2, rounds: 3, powers: true, ...read("wish", {}) };
 if (!TABS.includes(wish.tab)) wish.tab = "classic";
 if (new URLSearchParams(location.search).has("daily")) wish.tab = "daily";
 let days = [], day = null; // the nights there are pictures of, and which is shown
@@ -62,6 +63,7 @@ const choices = (id, label, list, now, pick, off = false) => h("div", { class: "
 const tick = (id, label, on, change, off = false) => h("label", { class: "check" }, h("input", { type: "checkbox", id, checked: on, disabled: off, onchange: (e) => change(e.target.checked) }), h("span", {}, label));
 const want = (x) => { Object.assign(wish, x); write("wish", wish); render(); };
 const levels = (now, change, off) => choices("level", T("level"), Object.keys(LEVELS).map((l) => [l, T(l)]), now, (level) => change({ level }), off);
+const skills = (now, change, off, own) => choices("skill", T("skill"), [...SKILLS, ...(own ? ["me"] : [])].map((l) => [l, T(l)]), now, (skill) => change({ skill }), off);
 const style = (now, change, off) => choices("style", T("style"), ["any", "colour", "book"].map((s) => [s, T(s)]), now, (v) => change({ style: v }), off);
 const tabs = () => h("div", { class: "family plays", role: "tablist", "aria-label": T("play") }, TABS.map((k) => h("button", { role: "tab", id: "tab-" + k, "data-k": "tab:" + k, "aria-selected": String(wish.tab === k), onclick: () => { want({ tab: k }); } }, h("span", { class: "picture", svg: PICTURES[k]() }), h("strong", {}, T(k)), h("small", {}, T("c_" + k)))));
 const thumbs = new Map(), queue = [];
@@ -76,7 +78,7 @@ function thumb(p) { // painted one after another, so that the menu is there at o
 const done = () => read("done", {}), starsOf = (p, level = wish.level) => done()[keyOf(p)]?.[level] ?? 0;
 const shown = () => (sets.get(day)?.pictures ?? []).filter((p) => wish.style === "any" || (p.style ?? "colour") === wish.style);
 function classic() {
-  const list = shown(), half = read("half", null), open = list.find((p) => !starsOf(p)), ready = list.length - list.filter((p) => !starsOf(p)).length;
+  const list = shown(), half = unfinished(), open = list.find((p) => !starsOf(p)), ready = list.length - list.filter((p) => !starsOf(p)).length;
   return [h("div", { class: "panel" },
     h("div", { class: "row" }, half && h("button", { id: "goon", class: "main", onclick: () => begin(half.pic, { half }) }, T("goOnWith")), h("button", { id: "begin", class: half ? "" : "main", disabled: !list.length, onclick: () => (open ? begin(open) : surprise()) }, T("play")), h("button", { id: "surprise", title: T("surpriseAbout"), onclick: surprise }, `✨ ${T("surprise")}`)),
     h("div", { class: "options2" }, levels(wish.level, want), style(wish.style, want), h("div", {}, tick("hearts", T("hearts"), wish.hearts, (hearts) => want({ hearts })), tick("free", T("free"), wish.free, (free) => want({ free }))))),
@@ -94,20 +96,21 @@ function daily() {
     h("div", { class: "row" }, h("button", { id: "begin", class: was ? "" : "main", onclick: () => begin(p, { daily: d }) }, T(was ? "dailyAgain" : "dailyPlay")), was && h("button", { id: "shareresult", class: "main", onclick: () => copy(result(d, was), "result") }, T(copied === "result" ? "copied" : "share"))),
     days.length > 1 && h("div", { class: "days" }, days.map((x) => h("button", { "aria-pressed": String(x === day), "data-k": "day:" + x, onclick: () => pick(x) }, `${dailies()[x] ? "✓ " : ""}${x.slice(5).replace("-", "/")}`)))))];
 }
+const unfinished = () => { const x = read("half", null); return x?.v === VERSION ? x : null; }; // one from before the pictures changed wouldn't fit
 function album() {
   const a = read("album", {}), n = ALBUM.filter((k) => a[k]).length, example = (k) => { if (KINDS.includes(k)) return [k, 3]; for (const p of ["face", "sit", "stand", "sleep"]) for (let v = 1; v < 300; v++) if (build(p, v).traits.includes(k) && build(p, v).traits.length < 4) return [p, v]; return ["sit", 0]; };
   return h("details", { class: "panel", id: "album" }, h("summary", {}, `${T("album")} ${n}/${ALBUM.length}`), h("p", { class: "muted" }, T("albumAbout", n, ALBUM.length, store.get("count") ?? 0)), h("div", { class: "album" }, ALBUM.map((k) => { const [p, v] = example(k); return h("figure", { class: a[k] ? "" : "unknown" }, h("span", { svg: `<svg viewBox="-6 -14 112 112">${a[k] ? inColour(p, v) : outline(p, v, "currentColor", "currentColor", 3)}</svg>` }), h("figcaption", {}, a[k] ? W().things[k] : "？")); })));
 }
 function settings(o, change, off) { // what a game with others can be
   const m = o.mode ?? o.tab;
-  return [levels(o.level, change, off), m !== "seek" && style(o.style, change, off), m !== "together" && choices("size", T("players"), [2, 3, 4, 5, 6].map((n) => [n, String(n)]), o.size, (size) => change({ size }), off), m === "seek" && choices("rounds", T("rounds"), rules.ROUNDS.map((n) => [n, String(n)]), o.rounds, (rounds) => change({ rounds }), off), m === "race" && tick("powers", T("powers"), o.powers, (powers) => change({ powers }), off)];
+  return [m !== "seek" && levels(o.level, change, off), m !== "together" && skills(o.skill, change, off, !o.mode), m !== "seek" && style(o.style, change, off), m !== "together" && choices("size", T("players"), [2, 3, 4, 5, 6].map((n) => [n, String(n)]), o.size, (size) => change({ size }), off), m === "seek" && choices("rounds", T("rounds"), rules.ROUNDS.map((n) => [n, String(n)]), o.rounds, (rounds) => change({ rounds }), off), m === "race" && tick("powers", T("powers"), o.powers, (powers) => change({ powers }), off)];
 }
 function others() {
   const m = wish.tab, name = h("label", {}, h("span", {}, T("yourName")), h("input", { type: "text", id: "name", maxlength: 16, autocomplete: "nickname", value: savedName() }));
   return [h("div", { class: "panel" }, h("p", {}, T("a_" + m)), m === "race" && h("details", { id: "cardlist" }, h("summary", {}, T("powers")), h("dl", { class: "cardlist" }, rules.CARD_KINDS.map((c) => [h("dt", {}, `${SIGN[c]} ${W().cards[c][0]}`), h("dd", {}, W().cards[c][1])]))), h("div", { class: "options2" }, settings(wish, want))),
     h("div", { class: "two" }, m !== "together" && h("div", { class: "panel" }, h("h2", {}, T("play")), h("div", { class: "row" }, h("button", { id: "begin", class: code ? "" : "main", onclick: () => alone(m) }, `🤖 ${T("vsComputer")}`), m === "seek" && h("button", { id: "pass", onclick: () => alone(m, true) }, `📱 ${T("onePhone")}`))),
       h("div", { class: "panel" }, h("h2", {}, T("online")), name, h("form", { id: "joinform", onsubmit: (e) => { e.preventDefault(); enter(document.getElementById("code").value.trim().toUpperCase(), typedName()); } }, h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })), h("button", { class: code ? "main" : "" }, T("join"))),
-        h("p", { class: "muted" }, m === "together" ? "" : T("fills")), h("button", { id: "create", class: code || m !== "together" ? "" : "main", onclick: () => { notice = ""; net.connect({ t: "create", name: typedName(), mode: m, level: wish.level, style: wish.style, size: wish.size, rounds: wish.rounds, powers: wish.powers }); } }, T("create")))), lobby.element];
+        h("p", { class: "muted" }, m === "together" ? "" : T("fills")), h("button", { id: "create", class: code || m !== "together" ? "" : "main", onclick: () => { notice = ""; net.connect({ t: "create", name: typedName(), mode: m, level: wish.level, skill: wish.skill, style: wish.style, size: wish.size, rounds: wish.rounds, powers: wish.powers }); } }, T("create")))), lobby.element];
 }
 function waitingRoom() {
   const host = room.host === room.you, set = (x) => net.send({ t: "setup", ...x });
@@ -139,7 +142,7 @@ function dailyOf(d) { const own = sets.get(d)?.daily; if (own) return own; if (!
 function surprise() { const s = wish.style === "any" ? (Math.random() < 0.33 ? "book" : "colour") : wish.style; let pic; for (let k = 0; k < 6; k++) { ({ pic } = picture(PLACE_KINDS[Math.floor(Math.random() * PLACE_KINDS.length)], Math.floor(Math.random() * 2 ** 31), wish.level, { style: s })); if (pic.dogs.length >= (s === "book" ? { easy: 15, normal: 22, hard: 30 } : { easy: 10, normal: 15, hard: 20 })[wish.level]) break; } begin(pic); }
 // p: a picture of the night, with dogs for every level, or one of its own with a plain list
 function begin(p, { half = null, daily: d = null } = {}) {
-  const level = half?.level ?? (d ? "normal" : wish.level), dogs = half?.pic.dogs ?? (Array.isArray(p.dogs) ? p.dogs : p.dogs[level]), pic = { place: p.place, seed: p.seed, style: p.style, level, dogs }, same = half ?? [read("half", null)].find((x) => x && !d && !x.daily && keyOf(x.pic) === keyOf(pic) && x.level === level && x.pic.dogs.length === dogs.length);
+  const level = half?.level ?? (d ? "normal" : wish.level), dogs = half?.pic.dogs ?? (Array.isArray(p.dogs) ? p.dogs : p.dogs[level]), pic = { place: p.place, seed: p.seed, style: p.style, level, dogs }, same = half ?? [unfinished()].find((x) => x && !d && !x.daily && keyOf(x.pic) === keyOf(pic) && x.level === level && x.pic.dogs.length === dogs.length);
   const g = rules.newCalm({ mode: "classic", pic, n: 1, hearts: !d && wish.hearts, free: !d && wish.free, now: Date.now() });
   if (same) { for (const i of same.found) g.found[i] = 0; Object.assign(g, { hints: same.hints, used: same.used, slips: same.slips, hearts: same.hearts, free: same.free, began: Date.now() - same.ms }); g.score[0] = same.found.length; }
   local(g, { daily: d ?? same?.daily ?? null, level });
@@ -149,10 +152,10 @@ function alone(mode, pass = false) { // against the computer, or one phone for e
   let g;
   if (mode === "seek") g = rules.newSeek({ n, now, seed, pass, places: some(wish.rounds).map((p) => [p, Math.floor(Math.random() * 2 ** 31)]) });
   else for (let k = 0; k < 8; k++) { const s = wish.style === "any" ? (Math.random() < 0.33 ? "book" : "colour") : wish.style, pic = { place: some(1)[0], seed: Math.floor(Math.random() * 2 ** 31), ...(s === "book" && { style: "book" }) }, all = party(sceneOf(pic), pic.seed); g = rules.newRace({ pic: deal({ ...pic, ...all }, { mode, n, level }, Math.random), n, powers: wish.powers, now, seed }); if (all.dogs.length >= 26) break; }
-  local(g, { level, bots: pass ? [] : [...Array(n).keys()].slice(1), pass });
+  local(g, { level: wish.skill === "me" ? read("pace", null)?.s ?? SKILL.normal : wish.skill, bots: pass ? [] : [...Array(n).keys()].slice(1), pass });
 }
 function local(g, { daily: d = null, level, bots = [], pass = false }) {
-  const s = new Local(g, { level, bots, show, no: (w) => play?.editor?.refused(w.why), scene: () => sceneOf(play.v.pic) });
+  const s = new Local(g, { level, bots, show, no: (w) => play?.editor?.refused(w.why), scene: () => sceneOf(play.v.pic), paced: (s) => { const was = read("pace", null), v = Math.min(0.6, Math.max(0.03, s)); write("pace", { s: was ? Math.round((was.s * 0.55 + v * 0.45) * 1000) / 1000 : v, n: (was?.n ?? 0) + 1 }); } });
   open(s, false);
   Object.assign(play, { daily: d, people: Array.from({ length: g.n }, (_, p) => (pass ? { name: T("player", p + 1) } : p ? { bot: true } : { name: T("you") })), again: () => (g.mode === "classic" ? null : alone(g.mode, pass)) });
   s.tell();
@@ -160,7 +163,7 @@ function local(g, { daily: d = null, level, bots = [], pass = false }) {
 }
 
 // --- The picture, over the whole screen ---------------------------------------------------------------------------------------------
-const SIGN = { mist: "🌫️", dark: "🔦", mirror: "🪞", mud: "🐾", malou: "🦋", nose: "👃", whistle: "📣", treat: "🦴", coat: "🧥", squirrel: "🐿️" };
+const SIGN = { pack: "🐕", dark: "🔦", mirror: "🪞", mud: "🐾", malou: "🦋", nose: "👃", whistle: "📣", treat: "🦴", coat: "🧥", squirrel: "🐿️" };
 function open(session, late) {
   shut(false);
   const canvas = h("canvas", { id: "stage", "aria-label": T("intro") }), part = (id, more = {}) => h("div", { id, ...more });
@@ -207,7 +210,7 @@ function show(v) {
   p.v = v;
   s.ahead = p.session.now() - Date.now();
   if (p.place !== place) { if (p.place) { p.seen = 0; p.late = false; p.told.clear(); } p.place = place; s.show(sceneOf(v.pic)); p.streak = []; }
-  if (p.key !== key) { p.key = key; p.dogs = new Map(); p.fresh = true; p.editor?.stop(); p.editor = null; s.rings = []; s.mist([]); if (v.mode === "seek" && v.phase === "seek") s.mist(v.mist); p.stopped = null; }
+  if (p.key !== key) { p.key = key; p.dogs = new Map(); p.fresh = true; p.editor?.stop(); p.editor = null; s.rings = []; p.stopped = null; }
   if (v.phase === "cover") { s.dogs = []; } else if (v.phase === "hide") hiding(v); else if (v.phase === "show" || (v.phase === "done" && v.mode === "seek")) reveal(v); else if (v.mode === "seek") seeking(v); else finding(v);
   if (p.seen === Infinity) p.seen = v.news;
   news(v);
@@ -262,7 +265,7 @@ function reveal(v) {
   const p = play, s = p.stage;
   if (!p.fresh) return;
   const at = performance.now();
-  s.mist([]); s.zoom(0.01);
+  s.zoom(0.01);
   s.dogs = [...v.all.map((d, i) => ({ ...d, colour: true, mark: COLOURS[d.own], born: at + i * 60 })), ...v.decoys.map((d) => ({ ...d, colour: true }))];
 }
 function hiding(v) {
@@ -312,7 +315,7 @@ function collect(d) {
   if (fresh.length && play.v.n < 2) setTimeout(() => play && toast(`📒 ${T("newOne", fresh.map((k) => W().things[k]).join(", "))}`, 2200, "good"), 700);
 }
 // One unfinished picture is kept, to go on later.
-function keep(v) { if (v.mode !== "classic" || play.net) return; if (v.phase === "done") return v.won ? write("half", null) : undefined; if (!v.found.some((f) => f !== null)) return; write("half", { pic: v.pic, level: v.pic.level, daily: play.daily, found: v.found.flatMap((f, i) => (f === null ? [] : [i])), hints: v.hints, used: v.used, slips: v.slips, hearts: v.hearts, free: v.free, ms: play.session.now() - v.began }); }
+function keep(v) { if (v.mode !== "classic" || play.net) return; if (v.phase === "done") return v.won ? write("half", null) : undefined; if (!v.found.some((f) => f !== null)) return; write("half", { v: VERSION, pic: v.pic, level: v.pic.level, daily: play.daily, found: v.found.flatMap((f, i) => (f === null ? [] : [i])), hints: v.hints, used: v.used, slips: v.slips, hearts: v.hearts, free: v.free, ms: play.session.now() - v.began }); }
 function finished(v) {
   play.looking = false; play.waits = true;
   const p = play, mine = v.winners?.includes(v.you) || v.won, show2 = () => { if (play === p) { p.waits = false; sheet(p.v); } };

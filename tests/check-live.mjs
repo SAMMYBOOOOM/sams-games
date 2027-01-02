@@ -30,11 +30,13 @@ const report = (ok, name, detail = "") => {
 // --- HTTP and certificate ---------------------------------------------------
 const url = new URL(base);
 const [host, port] = via ? via.split(":") : [url.hostname, url.port || (url.protocol === "https:" ? 443 : 80)];
+// Six connections, as a browser has. With 80 new ones in the same moment about 1 in 300 never connected (1 Jan 2027).
+const few = { http: new http.Agent({ keepAlive: true, maxSockets: 6 }), https: new https.Agent({ keepAlive: true, maxSockets: 6 }) };
 const get = (path, { plain = false } = {}) =>
   new Promise((resolve, reject) => {
     const lib = plain || url.protocol === "http:" ? http : https;
     const req = lib.get({
-      host: plain ? url.hostname : host, port: plain ? 80 : port, path, timeout: 15000,
+      host: plain ? url.hostname : host, port: plain ? 80 : port, path, timeout: 15000, agent: lib === http ? few.http : few.https,
       servername: url.hostname, headers: { host: url.host },
     }, (res) => {
       let body = "";

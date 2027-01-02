@@ -4,8 +4,8 @@
 import { HAPPY, build, placed } from "./dogs.js";
 import { H, W } from "./scenes.js";
 
-const still = matchMedia("(prefers-reduced-motion: reduce)"), paths = new Map(), FOG = 175;
-const path = (d) => { let p = paths.get(d); if (!p) paths.set(d, (p = new Path2D(d))); return p; };
+const still = matchMedia("(prefers-reduced-motion: reduce)"), paths = new Map();
+const path = (d) => { let p = paths.get(d); if (!p) { if (paths.size > 15000) paths.clear(); paths.set(d, (p = new Path2D(d))); } return p; };
 const ease = (t) => 1 - (1 - t) ** 3;
 
 // Paints a picture on any canvas. view: what to multiply by, as for setTransform. part: [x0, y0, x1, y1] to paint only that.
@@ -37,12 +37,30 @@ export function drawDog(ctx, d, [a, e, f], { colour = false, grow = 1, alpha = 1
   for (const l of o.dots) within(l.m, () => ctx.fill(path(l.d)));
   ctx.restore();
 }
+// One that is behind something: painted on a sheet of its own, and everything in front of him is cut out of it.
+export function drawBehind(ctx, scene, d, v, how, keep) {
+  const k = v[0], far = d.z * 0.92, x0 = d.x - far, y0 = d.y - far, size = Math.max(1, Math.ceil(far * 2 * k)), key = `${!!how.colour}${d.i}${d.v}${d.x},${d.y},${d.z},${d.t}${d.f}${d.u}`, { alpha = 1, ...rest } = how;
+  let c = d.sheet;
+  if (!keep || !c || c.key !== key || Math.abs(c.k / k - 1) > keep) {
+    c ??= d.sheet = { canvas: document.createElement("canvas") };
+    Object.assign(c, { key, k });
+    if (c.canvas.width !== size) c.canvas.width = c.canvas.height = size;
+    const g = c.canvas.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, size, size);
+    drawDog(g, d, [k, -x0 * k, -y0 * k], rest);
+    g.globalCompositeOperation = "destination-out"; g.lineJoin = g.lineCap = "round"; g.fillStyle = g.strokeStyle = "#000";
+    if (c.over !== d.u + key) { c.over = d.u + key; c.front = scene.shapes.filter((s, i) => i >= d.u && !s.over && s.box[2] > x0 && s.box[0] < x0 + far * 2 && s.box[3] > y0 && s.box[1] < y0 + far * 2); }
+    for (const s of c.front) { const m = s.m, p = path(s.d); g.setTransform(k * m[0], k * m[1], k * m[2], k * m[3], k * (m[4] - x0), k * (m[5] - y0)); if (s.fill) g.fill(p); if (s.line) { g.lineWidth = s.w / Math.hypot(m[0], m[1]); g.stroke(p); } }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = alpha;
+  ctx.drawImage(c.canvas, x0 * k + v[1], y0 * k + v[2], c.canvas.width * (k / c.k), c.canvas.height * (k / c.k));
+  ctx.globalAlpha = 1;
+}
 
 export class Stage {
   // tap(x, y, slack, sure): sure is false for a clumsy tap, which may find one but never counts as wrong.
   // grab(x, y): may return something to drag instead of the picture, and dragged(it, x, y, done) moves it.
   constructor(canvas, { tap, grab = () => null, dragged = () => {} }) {
-    Object.assign(this, { canvas, ctx: canvas.getContext("2d"), tap, grab, dragged, scene: null, base: null, sharp: null, x: 0, y: 0, s: 1, w: 0, h: 0, dpr: 1, dogs: [], rings: [], fx: {}, bits: [], words: [], patches: [], fingers: new Map(), glide: null, going: null, last: [0, 0], wake: performance.now(), dirty: true, running: false });
+    Object.assign(this, { canvas, ctx: canvas.getContext("2d"), tap, grab, dragged, scene: null, base: null, sharp: null, x: 0, y: 0, s: 1, w: 0, h: 0, dpr: 1, dogs: [], rings: [], fx: {}, bits: [], words: [], pack: [], fingers: new Map(), glide: null, going: null, last: [0, 0], wake: performance.now(), dirty: true, running: false });
     const on = (t, f, o) => canvas.addEventListener(t, f, o);
     on("pointerdown", (e) => this.down(e)); on("pointermove", (e) => this.move(e)); on("pointerup", (e) => this.up(e)); on("pointercancel", (e) => this.up(e, true)); on("lostpointercapture", (e) => this.fingers.has(e.pointerId) && this.up(e, true));
     on("wheel", (e) => { e.preventDefault(); const [x, y] = this.at(e); if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { this.x += e.deltaX / this.s; this.settle(); } else this.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), x, y); }, { passive: false });
@@ -51,8 +69,8 @@ export class Stage {
     window.addEventListener("focus", this.woke); document.addEventListener("visibilitychange", this.woke);
     this.watch = new ResizeObserver(() => this.size()); this.watch.observe(canvas.parentElement);
   }
-  stop() { this.watch.disconnect(); window.removeEventListener("focus", this.woke); document.removeEventListener("visibilitychange", this.woke); this.running = false; this.gone = true; clearTimeout(this.sharpen); }
-  show(scene) { this.scene = scene; this.base = this.sharp = null; this.dogs = []; this.rings = []; this.bits = []; this.words = []; this.patches = []; this.fx = {}; this.glide = this.going = null; this.size(true); }
+  stop() { this.watch.disconnect(); window.removeEventListener("focus", this.woke); document.removeEventListener("visibilitychange", this.woke); this.running = false; this.gone = true; clearTimeout(this.sharpen); clearTimeout(this.calmed); }
+  show(scene) { this.scene = scene; this.base = this.sharp = null; this.dogs = []; this.rings = []; this.bits = []; this.words = []; this.pack = []; this.fx = {}; this.glide = this.going = null; this.size(true); }
   size(first = false) {
     const r = this.canvas.parentElement, w = r.clientWidth, h = r.clientHeight;
     if (!w || !h || !this.scene || (!first && w === this.w && h === this.h)) return;
@@ -81,7 +99,7 @@ export class Stage {
       this.sharp = { x: this.x, y: this.y, w: this.w / this.s, h: this.h / this.s }; this.redraw();
     }, 130);
   }
-  zoom(by, cx = this.w / 2, cy = this.h / 2) { const s = Math.min(this.most, Math.max(this.least, this.s * by)); this.x += cx / this.s - cx / s; this.y += cy / this.s - cy / s; this.s = s; this.going = null; this.settle(); }
+  zoom(by, cx = this.w / 2, cy = this.h / 2) { const s = Math.min(this.most, Math.max(this.least, this.s * by)); this.x += cx / this.s - cx / s; this.y += cy / this.s - cy / s; this.s = s; this.going = null; this.zoomed = performance.now(); clearTimeout(this.calmed); this.calmed = setTimeout(() => this.redraw(), 190); this.settle(); }
   // Slides to a spot, as for a hint
   go(x, y) { const to = [Math.min(W - this.w / this.s, Math.max(0, x - this.w / 2 / this.s)), Math.min(H - this.h / this.s, Math.max(0, y - this.h / 2 / this.s))]; this.glide = null; if (still.matches) { [this.x, this.y] = to; return this.settle(); } this.going = { from: [this.x, this.y], to, at: performance.now(), ms: 520 }; this.redraw(); }
   middle() { return [this.x + this.w / 2 / this.s, this.y + this.h / 2 / this.s]; }
@@ -98,8 +116,8 @@ export class Stage {
     this.glide = this.going = null;
     this.fingers.set(e.pointerId, { p, start: p, t: e.timeStamp, moved: 0, trail: [[e.timeStamp, ...p]] });
     this.last = p;
-    this.held = fresh ? this.wipes(p) ? "wipe" : this.grab(...this.world(p), 14 / this.s) : this.held;
-    if (!fresh && this.held && this.held !== "wipe") { this.dragged(this.held, null, null, true); this.held = null; }
+    this.held = fresh ? this.grab(...this.world(p), 14 / this.s) : this.held;
+    if (!fresh && this.held) { this.dragged(this.held, null, null, true); this.held = null; }
     this.rub(p);
     this.redraw();
   }
@@ -113,8 +131,7 @@ export class Stage {
     if (this.fingers.size === 1) {
       const far = e.pointerType === "mouse" ? 5 : 9;
       if (f.moved > far) {
-        if (this.held === "wipe") this.rub(p, 34);
-        else if (this.held) this.dragged(this.held, ...this.world(p), false);
+        if (this.held) this.dragged(this.held, ...this.world(p), false);
         else if (!this.many || f.free) { const k = f.sliding ? [p[0] - ox, p[1] - oy] : [0, 0]; f.sliding = true; this.x -= k[0] / this.s; this.y -= k[1] / this.s; this.settle(); }
       }
       this.rub(p);
@@ -134,7 +151,7 @@ export class Stage {
     if (this.fingers.size) { for (const o of this.fingers.values()) { o.sliding = false; o.free = true; } return; } // the finger that stays may go on sliding
     const held = this.held, ms = e.timeStamp - f.t;
     this.held = null;
-    if (held && held !== "wipe" && f.moved > 9) return this.dragged(held, ...(lost ? [null, null] : this.world(f.p)), true);
+    if (held && f.moved > 9) return this.dragged(held, ...(lost ? [null, null] : this.world(f.p)), true);
     if (lost || this.many || this.caught || f.moved > 9 || ms > 700 || performance.now() - this.wake < 350) { // not a tap
       const [t0, x0, y0] = f.trail[0], dt = e.timeStamp - t0;
       if (!lost && f.sliding && !this.many && dt > 0 && dt < 160 && !still.matches) { const v = [(f.p[0] - x0) / dt, (f.p[1] - y0) / dt]; if (Math.hypot(...v) > 0.25) this.glide = { v, at: performance.now() }; }
@@ -146,26 +163,24 @@ export class Stage {
     this.tap(x, y, Math.min(46, (touch ? 13 : 7) / this.s), f.moved < 5 && ms < 380 && !(touch && performance.now() - (this.pinched ?? 0) < 400));
   }
 
-  // --- Mist, mud and other tricks ---------------------------------------------------------------------------------------------
-  // fog: over the whole screen until it is rubbed off. mud: prints on the glass. dark, mirror. fx: { name: until }
+  // --- Mud and other tricks ---------------------------------------------------------------------------------------------------
+  // mud: prints on the glass. pack: dogs that run across it. dark, mirror. fx: { name: until }
   trick(name, until, seed = 1) {
     this.fx[name] = until;
-    if (name === "mist") { const c = this.fog = document.createElement("canvas"); c.width = Math.ceil(this.w / 4); c.height = Math.ceil(this.h / 4); this.cloud(c.getContext("2d"), c.width, c.height, 1); }
+    if (name === "pack") this.pack = Array.from({ length: 13 }, (_, i) => { const r = (n) => ((i * n + seed * 0.37) % 1 + 1) % 1, z = Math.min(this.w, this.h) * (0.24 + r(0.61) * 0.16); return { v: Math.floor(r(0.377) * 700), z, y: this.h * (0.06 + ((i * 5) % 13) / 14.5), way: i % 2 ? 1 : -1, at: performance.now() + (i % 7) * 260 * (still.matches ? 0 : 1), ms: 2300 + r(0.83) * 1500, x: r(0.271) * this.w }; });
     if (name === "mud") this.prints = Array.from({ length: 8 }, (_, i) => ({ x: (((i * 0.37 + seed * 0.13) % 1) * 0.8 + 0.1) * this.w, y: (((i * 0.61 + seed * 0.29) % 1) * 0.8 + 0.1) * this.h, t: (i * 47 + seed * 13) % 360, left: 1 }));
     if (name === "mirror") this.canvas.classList.add("mirror");
     this.redraw();
     setTimeout(() => this.redraw(), until - Date.now() - (this.ahead ?? 0) + 40); // nothing else may move when it is over
   }
   calm(name) { delete this.fx[name]; if (name === "mirror") this.canvas.classList.remove("mirror"); this.redraw(); }
-  cloud(c, w, h, alpha) { c.fillStyle = `rgba(236,240,246,${alpha * 0.97})`; c.fillRect(0, 0, w, h); for (let i = 0; i < 22; i++) { const x = ((i * 0.37) % 1) * w, y = ((i * 0.61) % 1) * h, r = Math.min(w, h) * (0.2 + (i % 4) * 0.05), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, i % 2 ? "rgba(255,255,255,.5)" : "rgba(190,200,216,.34)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, w, h); } }
-  rub([x, y], reach = 62) {
-    if (this.fx.mist && this.fog) { const c = this.fog.getContext("2d"), r = reach / 4, g = c.createRadialGradient(x / 4, y / 4, 0, x / 4, y / 4, r); g.addColorStop(0, "rgba(0,0,0,.95)"); g.addColorStop(0.6, "rgba(0,0,0,.7)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.globalCompositeOperation = "destination-out"; c.fillStyle = g; c.fillRect(x / 4 - r, y / 4 - r, r * 2, r * 2); c.globalCompositeOperation = "source-over"; this.redraw(); }
-    if (this.fx.mud) for (const q of this.prints) if (this.fingers.size && q.left > 0 && Math.hypot(q.x - x, q.y - y) < 46) { q.left -= 0.14; this.redraw(); }
-    for (const q of this.patches) { const [a, b] = this.world([x, y]); if (this.fingers.size && Math.hypot(a - q.x, b - q.y) < FOG + 40) { const c = q.c.getContext("2d"), r = (40 / this.s / FOG) * 32, u = ((a - q.x) / FOG) * 32 + 40, v = ((b - q.y) / FOG) * 32 + 40, g = c.createRadialGradient(u, v, 0, u, v, r); g.addColorStop(0, "rgba(0,0,0,.9)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.globalCompositeOperation = "destination-out"; c.fillStyle = g; c.fillRect(u - r, v - r, r * 2, r * 2); q.rubbed += r; this.redraw(); } }
+  rub([x, y]) { if (this.fx.mud) for (const q of this.prints) if (this.fingers.size && q.left > 0 && Math.hypot(q.x - x, q.y - y) < 46) { q.left -= 0.14; this.redraw(); } }
+  // Where each one of the pack is now. They run across and come back until it is over, or until they are tapped.
+  runs(q, now) { const t = (now - q.at) / q.ms, far = this.w + q.z * 1.6; if (still.matches) return [q.x, q.y]; if (t < 0) return [-9999, 0]; const way = Math.floor(t) % 2 ? -q.way : q.way, u = (t % 1) * far - q.z * 0.8; q.f = way < 0 ? 1 : 0; return [way > 0 ? u : this.w - u, q.y - Math.abs(Math.sin(t * 16)) * q.z * 0.12]; }
+  clean([x, y]) {
+    if (this.fx.pack) { const now = performance.now(), q = this.pack.findLast((o) => { const [a, b] = this.runs(o, now); return Math.hypot(a - x, b - y) < o.z * 0.44; }); if (q) { const [a, b] = this.runs(q, now); this.pack.splice(this.pack.indexOf(q), 1); this.words.push({ x: this.x + a / this.s, y: this.y + b / this.s, text: "💨", at: now, c: "#fff", t: 0 }); this.redraw(); return true; } }
+    if (!this.fx.mud) return false; const q = this.prints.find((o) => o.left > 0.1 && Math.hypot(o.x - x, o.y - y) < 44); if (q) { q.left = 0; this.redraw(); } return !!q;
   }
-  wipes(p) { const [x, y] = this.world(p); return this.patches.some((q) => q.rubbed < 620 && Math.hypot(x - q.x, y - q.y) < FOG * 0.9); } // rubbing a patch of mist doesn't slide the picture
-  clean([x, y]) { if (!this.fx.mud) return false; const q = this.prints.find((o) => o.left > 0.1 && Math.hypot(o.x - x, o.y - y) < 44); if (q) { q.left = 0; this.redraw(); } return !!q; }
-  mist(list) { this.patches = list.map(([x, y]) => { const c = document.createElement("canvas"), g = (c.width = c.height = 80, c.getContext("2d")); for (let i = 0; i < 9; i++) { const a = (i / 8) * 6.283, r = i === 8 ? 0 : 17, f = g.createRadialGradient(40 + Math.cos(a) * r, 40 + Math.sin(a) * r, 0, 40 + Math.cos(a) * r, 40 + Math.sin(a) * r, 21); f.addColorStop(0, "rgba(240,244,250,.95)"); f.addColorStop(0.55, "rgba(240,244,250,.8)"); f.addColorStop(1, "rgba(240,244,250,0)"); g.fillStyle = f; g.fillRect(0, 0, 80, 80); } return { x, y, c, rubbed: 0 }; }); this.redraw(); }
 
   // --- What moves ----------------------------------------------------------------------------------------------------------------
   pop(d, word, colour) { // the one that was found jumps, and bits of paper fly
@@ -183,7 +198,7 @@ export class Stage {
     if (this.going) { const g = this.going, t = Math.min(1, (now - g.at) / g.ms), k = ease(t); this.x = g.from[0] + (g.to[0] - g.from[0]) * k; this.y = g.from[1] + (g.to[1] - g.from[1]) * k; if (t >= 1) { this.going = null; this.settle(); } alive = true; }
     if (this.glide) { const g = this.glide, dt = Math.min(40, now - g.at); g.at = now; this.x -= (g.v[0] * dt) / this.s; this.y -= (g.v[1] * dt) / this.s; const k = Math.exp(-dt / 210); g.v = g.v.map((v) => v * k); this.settle(); if (Math.hypot(...g.v) < 0.04) this.glide = null; alive = true; }
     this.paint(now);
-    alive ||= this.bits.length > 0 || this.words.length > 0 || this.rings.length > 0 || !!this.fx.dark || !!this.fx.mist || this.dogs.some((d) => d.wag || d.born || d.done);
+    alive ||= this.bits.length > 0 || this.words.length > 0 || this.rings.length > 0 || !!this.fx.dark || (!!this.fx.pack && this.pack.length > 0) || this.dogs.some((d) => d.wag || d.born || d.done);
     if (alive || this.glide || this.going) requestAnimationFrame((t) => this.frame(t)); else this.running = false;
   }
   paint(now) {
@@ -195,19 +210,19 @@ export class Stage {
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(this.base, v[1], v[2], W * k, H * k);
     if (this.sharp) { const q = this.sharp; ctx.drawImage(this.sharpCanvas, (q.x - this.x) * k, (q.y - this.y) * k, q.w * k, q.h * k); }
+    const keep = now - (this.zoomed ?? 0) < 180 ? 0.35 : 0.0001, dog = (d, how = {}, moving = false) => (d.u !== undefined ? drawBehind(ctx, this.scene, d, v, how, moving ? 0 : keep) : drawDog(ctx, d, v, how));
     const seen = [this.x - 90, this.y - 90, this.x + this.w / s + 90, this.y + this.h / s + 90];
     for (const d of this.dogs) {
       if (d.x < seen[0] || d.y < seen[1] || d.x > seen[2] || d.y > seen[3]) { if (d.done && now - d.done > 420) { if (d.stays) d.colour = true; else d.hide = true; d.done = 0; } if (d.born && now - d.born > 500) d.born = 0; continue; }
       if (d.hide) continue;
       if (d.done) { const t = (now - d.done) / 380; if (t < 1 && !still.matches) { drawDog(ctx, d, v, { colour: d.stays, grow: 1 + 0.28 * Math.sin(t * Math.PI), alpha: d.stays ? 1 : 1 - t * t }); continue; } if (d.stays) { d.done = 0; d.colour = true; } else { d.hide = true; continue; } }
-      if (d.born) { const t = Math.min(1, (now - d.born) / 420); if (now < d.born) continue; drawDog(ctx, d, v, { colour: d.colour, grow: still.matches ? 1 : 0.4 + 0.6 * ease(t) + 0.16 * Math.sin(t * Math.PI), alpha: t }); if (t >= 1) d.born = 0; continue; }
+      if (d.born) { const t = Math.min(1, (now - d.born) / 420); if (now < d.born) continue; dog(d, { colour: d.colour, grow: still.matches ? 1 : 0.4 + 0.6 * ease(t) + 0.16 * Math.sin(t * Math.PI), alpha: t }, true); if (t >= 1) d.born = 0; continue; }
       const wag = d.wag && now < d.wag && !still.matches;
       if (d.wag && now >= d.wag) d.wag = 0;
-      drawDog(ctx, d, v, { colour: d.colour, tilt: wag ? Math.sin(now / 70) * 9 : 0, grow: wag ? 1.05 : 1, alpha: d.alpha ?? 1 });
+      dog(d, { colour: d.colour, tilt: wag ? Math.sin(now / 70) * 9 : 0, grow: wag ? 1.05 : 1, alpha: d.alpha ?? 1 }, wag);
       if (d.mark) { ctx.setTransform(k, 0, 0, k, v[1], v[2]); ctx.strokeStyle = d.mark; ctx.lineWidth = 7; ctx.setLineDash(d.dash ? [16, 12] : []); ctx.beginPath(); ctx.arc(d.x, d.y, d.z * 0.72, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     }
     ctx.setTransform(k, 0, 0, k, v[1], v[2]);
-    for (const q of this.patches) ctx.drawImage(q.c, q.x - FOG * 1.25, q.y - FOG * 1.25, FOG * 2.5, FOG * 2.5);
     for (const r of this.rings) {
       if (r.until && now > r.until) continue;
       const big = r.r ?? 105, t = ((now - r.at) / 1100) % 1;
@@ -242,7 +257,7 @@ export class Stage {
     const { ctx, dpr, w, h } = this, time = Date.now() + (this.ahead ?? 0);
     for (const k of Object.keys(this.fx)) if (time > this.fx[k]) this.calm(k);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (this.fx.mist && this.fog) { const c = this.fog.getContext("2d"); if (now - (this.grew ?? 0) > 90) { this.grew = now; c.globalAlpha = 0.016; this.cloud(c, this.fog.width, this.fog.height, 1); c.globalAlpha = 1; } ctx.globalAlpha = Math.min(1, (this.fx.mist - time) / 700); ctx.drawImage(this.fog, 0, 0, w, h); ctx.globalAlpha = 1; }
+    if (this.fx.pack) { for (const q of this.pack) { const [x, y] = this.runs(q, now); if (x > -q.z && x < w + q.z) drawDog(ctx, { k: "run", v: q.v, x, y, z: q.z, f: q.f, t: still.matches ? 0 : Math.sin(now / 60 + q.v) * 5 }, [dpr, 0, 0], { colour: true, w: 3, alpha: Math.min(1, Math.max(0, (this.fx.pack - time) / 400)) }); } ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     if (this.fx.mud) for (const q of this.prints) if (q.left > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, q.left + 0.15) * 0.97; ctx.translate(q.x, q.y); ctx.rotate((q.t * Math.PI) / 180); ctx.fillStyle = "#5d4030"; for (const [x, y, a, b] of [[0, 14, 25, 20], [-25, -11, 10, 14], [-9, -25, 10, 14], [10, -25, 10, 14], [26, -11, 10, 14]]) { ctx.beginPath(); ctx.ellipse(x, y, a, b, 0, 0, 7); ctx.fill(); } ctx.restore(); }
     if (this.fx.dark) { const [x, y] = this.last[0] || this.last[1] ? this.last : [w / 2, h / 2], r = Math.min(w, h) * 0.24, g = ctx.createRadialGradient(x, y, r * 0.55, x, y, r); g.addColorStop(0, "rgba(6,8,16,0)"); g.addColorStop(1, "rgba(6,8,16,.985)"); ctx.globalAlpha = Math.min(1, (this.fx.dark - time) / 500); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);

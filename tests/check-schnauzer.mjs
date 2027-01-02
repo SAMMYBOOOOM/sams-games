@@ -3,7 +3,7 @@
 // the computer and with one phone, and all three ways online. It also checks that no page is sent where the others
 // are still hiding theirs.
 //   node tests/check-schnauzer.mjs [https://sams-games.duckdns.org] [--shots=FOLDER]
-//   ONLY=menus, touch, mouse, classic, race, seek, pass or online runs a part. They can run side by side.
+//   ONLY=menus, touch, mouse, behind, classic, race, seek, pass or online runs a part. They can run side by side.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SchnauzerRooms } from "../card-server/schnauzer.mjs";
@@ -145,7 +145,8 @@ run("classic", async () => {
 });
 
 run("race", async () => {
-  const p = await person("race", { w: 1366, h: 768, lang: "en", wish: { tab: "race", size: 3, level: "easy", style: "colour", powers: true } });
+  const p = await person("race", { w: 1366, h: 768, lang: "en", wish: { tab: "race", size: 3, level: "easy", skill: "easy", style: "colour", powers: true } });
+  await p.click(`[data-choice="skill:me"]`); expect((await p.run(`document.querySelector('[data-choice="skill:me"]').getAttribute("aria-checked")`)) === "true" && (await p.run(`document.querySelectorAll('[data-choice^="skill:"]').length`)) === 5, "the computers can be as quick as the player");
   await p.click("#begin"); await p.playing(); await p.shot("race-count");
   expect(await p.waitFor(`G().phase === "play"`, 8000), "a race against two computers starts");
   const first = await p.run(`G().found.findIndex((f) => f === null)`);
@@ -153,9 +154,13 @@ run("race", async () => {
   expect((await p.run(`G().cards.length + G().charge`)) > 0 && (await p.run(`G().score[0]`)) >= 4, "finding some brings points and a card", await p.run(`JSON.stringify([G().cards, G().charge, G().score])`));
   await p.shot("race");
   await p.click("[data-card]"); await sleep(300); expect(await p.run(`G().log.some((e) => e.p === 0 && ["used", "blocked", "wait"].includes(e.k))`), "a card can be played");
-  for (const c of ["mist", "dark", "mirror", "mud"]) { await p.run(`S().trick("${c}", Date.now() + 1500, 5)`); await sleep(400); await p.shot("trick-" + c); if (c === "mirror") { const open = await p.run(`G().found.findIndex((f) => f === null)`), d = await p.run(`G().pic.dogs[${open}]`); const n = await p.run(`G().many[0]`); await p.find(d); await sleep(200); expect((await p.run(`G().many[0]`)) === n + 1 || (await p.run(`G().found[${open}]`)) > 0, "taps land in the right place in the mirror"); } await sleep(1300); const late = await p.run(`new Promise((done) => { const t = performance.now(), real = () => G().fx.some((f) => f.to === 0 && f.k === "${c}" && Date.now() < f.until), look = () => { const ms = Math.round(performance.now() - t); if (!S().fx.${c} || real() || ms > 3000) return done({ ms, real: real(), there: !!S().fx.${c}, ahead: S().ahead, running: S().running, over: Date.now() - S().fx.${c} }); setTimeout(look, 15); }; look(); })`); if (late.ms > 30 || late.real) console.log(`note  ${c}:`, JSON.stringify(late)); expect(late.real || (!late.there && late.ms < 700), `${c} goes away`, JSON.stringify(late)); }
+  const miss = await p.run(`G().log.filter((e) => e.k === "miss").length`); await p.run(`S().trick("pack", Date.now() + 4000, 5)`); await sleep(1500); await p.shot("trick-pack");
+  let shooed = false; for (let k = 0; k < 6 && !shooed; k++) { const q = await p.run(`(() => { const s = S(), r = s.canvas.getBoundingClientRect(), t = performance.now(); for (const o of s.pack) { const [x, y] = s.runs(o, t); if (x > 90 && x < s.w - 90 && y > 20 && y < s.h - 20) return { x: r.left + x, y: r.top + y, n: s.pack.length }; } return null; })()`); if (!q) { await sleep(120); continue; } await p.tap(q.x, q.y); await sleep(60); shooed = (await p.run(`S().pack.length`)) < q.n; }
+  expect(shooed && (await p.run(`G().log.filter((e) => e.k === "miss").length`)) === miss, "a tap shoos one of the pack away, and isn't a wrong tap"); await sleep(2600);
+  for (const c of ["dark", "mirror", "mud"]) { await p.run(`S().trick("${c}", Date.now() + 1500, 5)`); await sleep(400); await p.shot("trick-" + c); if (c === "mirror") { const open = await p.run(`G().found.findIndex((f) => f === null)`), d = await p.run(`G().pic.dogs[${open}]`); const n = await p.run(`G().many[0]`); await p.find(d); await sleep(200); expect((await p.run(`G().many[0]`)) === n + 1 || (await p.run(`G().found[${open}]`)) > 0, "taps land in the right place in the mirror"); } await sleep(1300); const late = await p.run(`new Promise((done) => { const t = performance.now(), real = () => G().fx.some((f) => f.to === 0 && f.k === "${c}" && Date.now() < f.until), look = () => { const ms = Math.round(performance.now() - t); if (!S().fx.${c} || real() || ms > 3000) return done({ ms, real: real(), there: !!S().fx.${c}, ahead: S().ahead, running: S().running, over: Date.now() - S().fx.${c} }); setTimeout(look, 15); }; look(); })`); if (late.ms > 30 || late.real) console.log(`note  ${c}:`, JSON.stringify(late)); expect(late.real || (!late.there && late.ms < 700), `${c} goes away`, JSON.stringify(late)); }
   for (let k = 0; k < 40 && (await p.run(`G()?.phase`)) === "play"; k++) { const d = await p.run(`G().pic.dogs[G().found.findIndex((f) => f === null)]`); if (d) await p.find(d); await sleep(140); }
   expect(await p.waitFor(`!!document.getElementById("again") && !!document.querySelector(".ranking .first")`, 9000), "the race ends with a ranking"); await sleep(900); await p.shot("race-end");
+  const pace = await p.run(`JSON.parse(localStorage.getItem("schnauzer.pace"))`); expect(pace?.s > 0 && pace.n === 1, "how quick the player was is kept for the next race", JSON.stringify(pace));
   await p.click("#again"); await sleep(600); expect((await p.run(`G().phase`)) === "count", "and can be played again");
   await p.close();
 });
@@ -178,6 +183,26 @@ run("mouse", async () => {
 });
 
 const PLACE = async (p, n) => { for (let k = 0; k < n; k++) { await p.click(`[data-add="${["sit", "run", "face", "lie", "stand"][k]}"]`); await sleep(60); await p.click("#okay"); await sleep(40); await p.run(`(() => { const s = S(); s.x = ${(k + 1) * 380}; s.y = ${k % 2 ? 300 : 0}; s.settle(); })()`); } };
+// What is in front of somebody has to stay exactly as it is without him.
+run("behind", async () => {
+  for (const [w, h, place, style] of [[393, 760, "bedroom", "colour"], [1366, 768, "laundry", "book"]]) {
+    const p = await person("behind " + place, { w, h, wish: { tab: "classic", level: "hard" } });
+    await p.run(`(async () => { const { picture } = await import("/schnauzer/hide.js"), { VERSION } = await import("/schnauzer/scenes.js"), { pic } = picture("${place}", 77, "hard", { style: "${style}" }); localStorage.setItem("schnauzer.half", JSON.stringify({ v: VERSION, pic, level: "hard", found: [], hints: 3, used: 0, slips: 0, hearts: 5, free: false, ms: 0 })); })()`);
+    await p.load("/schnauzer/?again"); await p.click("#goon"); await p.playing();
+    const r = await p.run(`(async () => { const { points } = await import("/schnauzer/dogs.js"), { map, MOST } = await import("/schnauzer/hide.js"), { paint } = await import("/schnauzer/scenes.js"), s = S(), scene = map(s.scene), all = s.dogs, some = all.filter((d) => d.u !== undefined), out = { some: some.length, spoilt: 0, shown: 0, most: 0 };
+      for (const k of [1.3, 2.4]) for (const d of some) { s.s = s.least * k; s.x = d.x - s.w / 2 / s.s; s.y = d.y - s.h / 2 / s.s; s.sharp = null; s.settle();
+        const look = (dogs) => { s.dogs = dogs; s.paint(performance.now()); return s.ctx.getImageData(0, 0, s.canvas.width, s.canvas.height).data; }, a = look([]), b = look([d]), q = s.s * s.dpr, W2 = s.canvas.width;
+        for (let y = 2; y < s.canvas.height - 2; y += 2) for (let x = 2; x < W2 - 2; x += 2) { const i = (y * W2 + x) * 4; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) < 12) continue; out.shown++; const at = (u, v) => scene.top(s.x + (x + u) / q, s.y + (y + v) / q) >= d.u; if (at(0, 0) && at(3, 0) && at(-3, 0) && at(0, 3) && at(0, -3)) out.spoilt++; }
+        const area = points(d, "area"); out.most = Math.max(out.most, area.filter(([x, y]) => scene.top(x, y) >= d.u).length / area.length); }
+      s.dogs = all; s.zoom(0.01); return out; })()`);
+    expect(r.some >= 4 && r.shown > 2000 && r.spoilt === 0 && r.most <= 0.4, `${place}: ${r.some} are behind something, never more than 40%, and nothing in front of them is painted over`, JSON.stringify(r));
+    await p.shot("behind-" + place);
+    const d = await p.run(`G().pic.dogs.find((d) => d.u !== undefined)`); await p.find(d); await sleep(120); await p.shot("behind-found-" + place); await sleep(700);
+    expect((await p.run(`G().found.filter((f) => f !== null).length`)) === 1 && (await p.run(`G().hearts`)) === 5, `${place}: a tap finds one of them`); await p.shot("behind-after-" + place);
+    await p.close();
+  }
+});
+
 run("seek", async () => {
   const p = await person("seek", { lang: "zh", wish: { tab: "seek", size: 2, rounds: 1, level: "easy" } });
   await p.click("#begin"); await p.playing(); await p.shot("hide-empty");
@@ -188,7 +213,11 @@ run("seek", async () => {
   expect(Math.abs(moved.x - d.x - 60 / view) < 25 / view && Math.abs(moved.y - d.y + 50 / view) < 25 / view, "one can be dragged to another place", JSON.stringify([d, moved]));
   await p.click("#size2"); await p.click("#turnr"); await p.click("#look"); await sleep(80); await p.shot("hide-one");
   expect((await p.run(`S().dogs[0].z`)) === 78 && (await p.run(`document.querySelector(".treats").textContent`)).includes("8"), "a small one costs two treats");
-  await p.click("#okay"); await p.click(`[data-add="mist"]`); await p.click("#okay"); await p.click(`[data-add="malou"]`); await p.click("#okay"); await sleep(50);
+  // behind something: dragged to the edge of a thing, and then the button
+  const to = await p.run(`(async () => { const { behind, check } = await import("/schnauzer/hide.js"), s = S(), o = s.dogs[0], at = s.world([s.w / 2, s.h / 2]); let best = null; for (let x = s.x + 60; x < s.x + s.w / s.s - 60; x += 14) for (let y = s.y + 70; y < s.y + s.h / s.s - 60; y += 14) { const d = { k: o.k, v: o.v, x: Math.round(x), y: Math.round(y), z: o.z, t: o.t, f: o.f }, c = behind(s.scene, d)[0]; if (c && c.covered > 0.2 && c.covered < 0.34 && check(s.scene, d, { deep: 1 }).dog && check(s.scene, d).dog && [-9, 9].every((e) => check(s.scene, { ...d, x: d.x + e }, { deep: 1 }).dog && check(s.scene, { ...d, y: d.y + e }, { deep: 1 }).dog)) { const far = Math.hypot(x - o.x, y - o.y); if (far > 30 && (!best || far < best.far)) best = { x: d.x, y: d.y, far }; } } return best; })()`);
+  expect(!!to, "there is something to hide behind"); const o1 = await p.run(`S().dogs[0]`); await p.drag(await p.run(`where(${JSON.stringify(o1)})`), await p.run(`where(${JSON.stringify(to)})`), { steps: 12, wait: 10 }); await sleep(100);
+  await p.click("#behind"); await sleep(100); const o2 = await p.run(`S().dogs[0]`); expect(o2.u > 0 && o2.mark === "#16d9f2" && (await p.run(`document.querySelector(".treats").textContent`)).includes("7"), "the button puts him behind it, for a treat", JSON.stringify([to, o2, await p.run(`document.getElementById("bottom").textContent`)])); await p.shot("hide-behind");
+  await p.click("#okay"); await p.click(`[data-add="malou"]`); await p.click("#okay"); await sleep(50);
   await p.click("#ready"); expect(/五/.test(await p.run(`document.querySelector("#bottom .why")?.textContent ?? ""`)), "all five have to be hidden first");
   await p.click("#fill"); await sleep(200); await p.shot("hide-five"); const bad = await p.run(FITS); expect(!bad.length, "the buttons fit", bad.join());
   await p.click("#ready"); await sleep(200);

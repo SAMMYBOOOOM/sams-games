@@ -7,7 +7,7 @@ After=painter.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/node --max-old-space-size=200 /srv/card-server/nightly.mjs
-Environment=DATA_DIR=%S/cards ZONE=America/Chicago HOURS=3.5 PUZZLE_HOURS=2
+Environment=DATA_DIR=%S/cards ZONE=America/Chicago HOURS=2 PUZZLE_HOURS=0.5
 TimeoutStartSec=5h
 
 # Anything else the server has to do comes first.

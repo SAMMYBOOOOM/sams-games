@@ -55,7 +55,7 @@ function calm(g, p, m, now) {
 export const COUNT = 3500, RACE = 150000, NEED = 3, HOLD = 2, LATE = 4, CALM = 4500; // LATE: the last four count double
 // tricks go to the one in front, helps to oneself. ms: how long. w: how often it comes up
 export const CARDS = {
-  mist: { kind: "trick", ms: 9000, w: 1 }, dark: { kind: "trick", ms: 8000, w: 1 }, mirror: { kind: "trick", ms: 10000, w: 1 }, mud: { kind: "trick", ms: 11000, w: 1 }, malou: { kind: "trick", ms: 12000, w: 1 },
+  pack: { kind: "trick", ms: 9000, w: 1 }, dark: { kind: "trick", ms: 8000, w: 1 }, mirror: { kind: "trick", ms: 10000, w: 1 }, mud: { kind: "trick", ms: 11000, w: 1 }, malou: { kind: "trick", ms: 12000, w: 1 },
   nose: { kind: "help", ms: 6000, w: 1.1 }, whistle: { kind: "help", ms: 5000, w: 1.1 }, treat: { kind: "help", ms: 20000, w: 1 }, coat: { kind: "help", ms: 40000, w: 0.9 }, squirrel: { kind: "all", ms: 4000, w: 0.7 },
 };
 export const CARD_KINDS = Object.keys(CARDS);
@@ -116,24 +116,23 @@ function race(g, p, m, now) {
 function finish(g, now) { g.phase = "done"; g.ended = now; const best = Math.max(...g.score); g.winners = g.score.flatMap((s, p) => (s === best ? [p] : [])); say(g, now, "over"); }
 
 // --- Hide and seek ------------------------------------------------------------------------------------------------------------------
-export const DOGS = 5, TREATS = 10, SIZES = [128, 100, 78], COST = { size: [0, 1, 2], faint: 1, runs: 2, mist: 2, malou: 1 }, MAX = { runs: 2, mist: 2, malou: 3 }, FOG = 175; // FOG: how far a patch of mist reaches
+export const DOGS = 5, TREATS = 10, SIZES = [128, 100, 78], COST = { size: [0, 1, 2], faint: 1, behind: 1, runs: 2, malou: 1 }, MAX = { runs: 2, malou: 3, deep: 3 }; // deep: behind how many things one can be
 export const TIMES = { hide: 120000, show: 16000, find: (k) => Math.min(120000, 35000 + 6000 * k) };
 export const ROUNDS = [1, 3, 5];
-export const cost = (plan) => (plan.dogs ?? []).reduce((n, d) => n + (COST.size[d?.s] ?? 0) + (d?.e ? COST.faint : 0) + (d?.r ? COST.runs : 0), 0) + (plan.mist ?? []).length * COST.mist + (plan.decoys ?? []).length * COST.malou;
+export const cost = (plan) => (plan.dogs ?? []).reduce((n, d) => n + (COST.size[d?.s] ?? 0) + (d?.e ? COST.faint : 0) + (d?.b ? COST.behind : 0) + (d?.r ? COST.runs : 0), 0) + (plan.decoys ?? []).length * COST.malou;
 const number = (v, low, high) => Number.isFinite(v) && v >= low && v <= high;
-// What a player chose, checked. Returns { dogs, mist, decoys }, or { why, at } for the first thing that is wrong.
+// What a player chose, checked. Returns { dogs, decoys }, or { why, at } for the first thing that is wrong.
 export function settle(scene, plan, { whole = true } = {}) {
-  const { dogs = [], mist = [], decoys = [] } = plan ?? {}, out = { dogs: [], mist: [], decoys: [] };
-  if (![dogs, mist, decoys].every(Array.isArray) || dogs.length > DOGS || mist.length > MAX.mist || decoys.length > MAX.malou || dogs.filter((d) => d?.r).length > MAX.runs || (whole && dogs.length < DOGS)) return { why: "count" };
+  const { dogs = [], decoys = [] } = plan ?? {}, out = { dogs: [], decoys: [] };
+  if (![dogs, decoys].every(Array.isArray) || dogs.length > DOGS || decoys.length > MAX.malou || dogs.filter((d) => d?.r).length > MAX.runs || (whole && dogs.length < DOGS)) return { why: "count" };
   if (cost(plan) > TREATS) return { why: "treats" };
   for (const [at, d] of dogs.entries()) {
     if (!d || !KINDS.includes(d.k) || ![0, 1, 2].includes(d.s) || !number(d.x, 0, W) || !number(d.y, 0, H) || !number(d.t ?? 0, -180, 180)) return { why: "count" };
-    const r = check(scene, { k: d.k, v: Number.isInteger(d.v) && d.v >= 0 && d.v < VARIETY ? d.v : 0, x: d.x, y: d.y, z: SIZES[d.s], t: Math.round(d.t ?? 0), f: d.f ? 1 : 0 }, { faint: !!d.e, near: out.dogs });
+    const r = check(scene, { k: d.k, v: Number.isInteger(d.v) && d.v >= 0 && d.v < VARIETY ? d.v : 0, x: d.x, y: d.y, z: SIZES[d.s], t: Math.round(d.t ?? 0), f: d.f ? 1 : 0 }, { faint: !!d.e, near: out.dogs, deep: [1, 2, 3].includes(d.b) ? d.b : d.b ? 1 : 0 });
     if (!r.dog) return { why: r.why, at };
-    out.dogs.push({ ...r.dog, ...(d.r && { r: 1 }) });
+    out.dogs.push({ ...r.dog, ...(d.r && { r: 1 }), ...(d.b && { deep: [1, 2, 3].includes(d.b) ? d.b : 1 }) });
   }
   for (const d of decoys) { if (!d || !number(d.x, 0, W) || !number(d.y, 0, H)) return { why: "count" }; const r = check(scene, { k: "malou", v: number(d.v ?? 0, 0, 2) ? Math.floor(d.v ?? 0) : 0, x: d.x, y: d.y, z: 100, t: Math.round(number(d.t ?? 0, -180, 180) ? d.t ?? 0 : 0), f: d.f ? 1 : 0 }, { near: [...out.dogs, ...out.decoys] }); if (!r.dog) return { why: r.why, malou: 1 }; out.decoys.push(r.dog); }
-  for (const q of mist) { if (!Array.isArray(q) || !number(q[0], 0, W) || !number(q[1], 0, H)) return { why: "count" }; out.mist.push([Math.round(q[0]), Math.round(q[1])]); }
   return out;
 }
 // places: [place, seed] for each round. pass: one device goes round, so only one player acts at a time.
@@ -145,7 +144,7 @@ export function newSeek({ n, places, now = 0, seed = 1, pass = false }) {
 function hiding(g, now) { Object.assign(g, { phase: g.pass ? "cover" : "hide", turn: 0, then: "hide", started: now, until: g.pass ? null : now + TIMES.hide, hid: Array(g.n).fill(null), dogs: [], got: [], ran: [], clean: Array(g.n).fill(false) }); [g.place, g.seedNow] = g.places[g.round]; }
 function seeking(g, scene, now) {
   // Anyone who ran out of time has the rest hidden for them, in the plainest way.
-  for (let p = 0; p < g.n; p++) if ((g.hid[p]?.dogs.length ?? 0) < DOGS) { const mine = g.hid[p] ?? { dogs: [], mist: [], decoys: [] }; mine.dogs.push(...hide(scene, rng(g.seed + p * 31 + g.round * 977), { n: DOGS - mine.dogs.length, size: [SIZES[0], SIZES[0]], near: mine.dogs, solid: 0 })); g.hid[p] = mine; }
+  for (let p = 0; p < g.n; p++) if ((g.hid[p]?.dogs.length ?? 0) < DOGS) { const mine = g.hid[p] ?? { dogs: [], decoys: [] }; mine.dogs.push(...hide(scene, rng(g.seed + p * 31 + g.round * 977), { n: DOGS - mine.dogs.length, size: [SIZES[0], SIZES[0]], near: mine.dogs, solid: 0 })); g.hid[p] = mine; }
   g.dogs = g.hid.flatMap(({ dogs }, own) => dogs.map((d) => ({ ...d, own })));
   const near = g.dogs.slice();
   for (const d of g.dogs) if (d.r) { const [to] = hide(scene, rng(g.seed + g.round * 977 + Math.round(d.x * 7 + d.y)), { n: 1, size: [d.z, d.z], near, solid: 0, peeks: 0 }); if (to) { d.to = to; near.push(to); } }
@@ -218,7 +217,7 @@ export function tick(g, now, scene) {
 // In the show, everyone who is there may want to go on sooner. who: the players to wait for
 export function goOn(g, who, now) { if (g.mode !== "seek" || g.phase !== "show" || !who.every((p) => g.went.includes(p))) return false; next(g, now); return true; }
 
-const plain = ({ k, v, x, y, z, t, f, i, b }) => ({ k, v, x, y, z, ...(t && { t }), ...(f && { f }), i, ...(b && { b }) });
+const plain = ({ k, v, x, y, z, t, f, i, b, u }) => ({ k, v, x, y, z, ...(t && { t }), ...(f && { f }), i, ...(b && { b }), ...(u !== undefined && { u }) });
 export function view(g, p) {
   const all = { mode: g.mode, n: g.n, you: p, phase: g.phase, news: g.news, log: g.log.filter((e) => e.p === p || !["miss", "fooled", "ran", "tired", "wait"].includes(e.k)).map((e) => (e.k === "card" && e.p !== p ? { ...e, c: undefined } : g.mode === "seek" && e.k === "found" && e.p !== p ? { ...e, i: undefined } : e)), stop: g.stop[p], score: g.score, began: g.began, ended: g.ended ?? null, winners: g.winners ?? null };
   if (g.mode === "race") {
@@ -230,7 +229,7 @@ export function view(g, p) {
     if (g.phase === "hide" || (g.phase === "cover" && g.then === "hide")) return { ...out, ready: g.clean, mine: g.phase === "hide" ? g.hid[p] : null };
     const open = g.phase === "show" || g.phase === "done";
     if (open) return { ...out, gain: g.gain, took: g.took, went: g.went, all: g.dogs.map((d, i) => ({ ...plain(d), own: d.own, by: g.got[i].flatMap((t, q) => (t !== null ? [q] : [])) })), decoys: g.hid.flatMap((h, own) => h.decoys.map((c) => ({ ...plain(c), own }))) };
-    return { ...out, left: Array.from({ length: g.n }, (_, q) => left(g, q)), total: g.dogs.length - DOGS, ...(g.phase === "seek" && { dogs: g.dogs.flatMap((d, i) => (d.own === p ? [] : [{ id: i, ...plain((g.ran[i][p] && d.to) || d), ...(g.got[i][p] !== null && { got: 1, own: d.own }) }])), own: g.dogs.flatMap((d) => (d.own === p ? [plain(d)] : [])), mist: g.hid.flatMap((h, own) => (own === p ? [] : h.mist)), decoys: g.hid.flatMap((h, own) => (own === p ? [] : h.decoys.map(plain))) }) };
+    return { ...out, left: Array.from({ length: g.n }, (_, q) => left(g, q)), total: g.dogs.length - DOGS, ...(g.phase === "seek" && { dogs: g.dogs.flatMap((d, i) => (d.own === p ? [] : [{ id: i, ...plain((g.ran[i][p] && d.to) || d), ...(g.got[i][p] !== null && { got: 1, own: d.own }) }])), own: g.dogs.flatMap((d) => (d.own === p ? [plain(d)] : [])), decoys: g.hid.flatMap((h, own) => (own === p ? [] : h.decoys.map(plain))) }) };
   }
   return { ...all, pic: { place: g.pic.place, seed: g.pic.seed, style: g.pic.style, level: g.pic.level, dogs: g.pic.dogs.map(plain) }, found: g.found, won: g.won ?? null, hearts: g.hearts, free: g.free, hints: g.hints, used: g.used, slips: g.slips, ring: g.ring };
 }

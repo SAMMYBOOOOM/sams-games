@@ -2,12 +2,13 @@
 //   map(scene)            for asking that quickly
 //   hide(scene, ...)      hides a number of them, for the computer and for the pictures of the night
 //   check(scene, dog)     whether a place a player chose is fair: never impossible to see
+//   behind(scene, dog)    what he could be behind at his place, such as a curtain or a tree
 // A hidden one is as in dogs.js, and h: how hard it is, 0 to 1
-import { FREE, VARIETY, onPicture, placed, within } from "./dogs.js";
+import { FREE, VARIETY, onPicture, placed, points, within } from "./dogs.js";
 import { apart, inside, lab, rng, shade, tint } from "./pen.js";
 import { BLACK, H, W, WHITE, paint } from "./scenes.js";
 
-export const LEVELS = { easy: { n: 10, size: [112, 156], by: 0.17 }, normal: { n: 15, size: [82, 128], by: 0.13 }, hard: { n: 20, size: [60, 98], by: 0.1 } };
+export const LEVELS = { easy: { n: 10, size: [112, 156], by: 0.17, tucks: 0.2 }, normal: { n: 15, size: [82, 128], by: 0.13, tucks: 0.36 }, hard: { n: 20, size: [60, 98], by: 0.1, tucks: 0.5 } }; // tucks: how many of them are partly behind something
 export const BOOK = { easy: 15, normal: 22, hard: 30 }; // in the colouring book there are more, as they stay once found
 const CELL = 100, ACROSS = Math.ceil(W / CELL), DOWN = Math.ceil(H / CELL);
 
@@ -27,11 +28,28 @@ export function map(scene) {
     for (const i of cells[Math.floor(y / CELL) * ACROSS + Math.floor(x / CELL)]) { const s = shapes[i]; if (i < below && x >= s.box[0] && x <= s.box[2] && y >= s.box[1] && y <= s.box[3] && inside(s.parts, x, y)) return i; }
     return -1;
   };
+  scene.start = new Map(); // the first shape of every thing. Whoever is behind it is drawn before that one.
+  shapes.forEach((s, i) => { if (!scene.start.has(s.thing)) scene.start.set(s.thing, i); });
+  scene.seams = shapes.flatMap((s, i) => (s.seam && s.fill ? [i] : [])); // curtains, blankets and such, made to be behind
   scene.busy = (x, y) => marks[Math.min(DOWN - 1, Math.max(0, Math.floor(y / CELL))) * ACROSS + Math.min(ACROSS - 1, Math.max(0, Math.floor(x / CELL)))];
   return scene;
 }
+// At least this much of him always shows (Sam's rule). Less than LEAST doesn't count as being behind something.
+export const MOST = 0.4, LEAST = 0.1;
+// From the nearest thing to the furthest: { u: where it begins, covered: how much of him would be behind it and all that is nearer }
+export function behind(scene, d) {
+  const tops = points(d, "area").map(([x, y]) => scene.top(x, y)), out = [], { shapes } = map(scene);
+  for (let rest = [...new Set(tops)].sort((a, b) => b - a); rest.length && rest[0] >= 0; ) {
+    const s = shapes[rest[0]], u = scene.start.get(s.thing);
+    if (s.flat || u < 1) break; // nobody is behind a wall or the floor
+    const covered = tops.filter((t) => t >= u).length / tops.length;
+    if (covered >= LEAST && covered - (out.at(-1)?.covered ?? 0) >= 0.06) out.push({ u, covered }); else if (out.length) Object.assign(out.at(-1), { u, covered });
+    rest = rest.filter((i) => i < u);
+  }
+  return out;
+}
 // Small, faint and among many lines is hard.
-export const hardness = (scene, d, by) => { const small = 1 - Math.min(1, Math.max(0, (d.z - 50) / 110)), faint = 1 - Math.min(1, Math.max(0, (by - 0.07) / 0.12)), busy = Math.min(1, scene.busy(d.x, d.y) / 60), side = Math.min(1, Math.abs(d.x - W / 2) / (W / 2)) * 0.5 + Math.min(1, Math.abs(d.y - H * 0.55) / (H * 0.55)) * 0.5; return Math.round(Math.min(1, small * 0.42 + faint * 0.24 + busy * 0.16 + side * 0.1 + (d.k === "peek" ? 0.06 : 0)) * 100) / 100; };
+export const hardness = (scene, d, by, covered = 0) => { const small = 1 - Math.min(1, Math.max(0, (d.z - 50) / 110)), faint = 1 - Math.min(1, Math.max(0, (by - 0.07) / 0.12)), busy = Math.min(1, scene.busy(d.x, d.y) / 60), side = Math.min(1, Math.abs(d.x - W / 2) / (W / 2)) * 0.5 + Math.min(1, Math.abs(d.y - H * 0.55) / (H * 0.55)) * 0.5; return Math.round(Math.min(1, small * 0.42 + faint * 0.24 + busy * 0.16 + side * 0.1 + (d.k === "peek" ? 0.06 : 0) + covered * 0.45) * 100) / 100; };
 const INNER = [[0, 0], [-14, 6], [16, -8], [8, 14], [-6, -6]]; // a few points inside, as well as the outline
 const around = (d) => { const m = placed(d); return [...onPicture(d), ...INNER.map(([x, y]) => [m[0] * (x + 50) + m[2] * (y + 48) + m[4], m[1] * (x + 50) + m[3] * (y + 48) + m[5]])]; };
 
@@ -53,8 +71,29 @@ function peek(scene, rnd, z, by, v) {
   }
   return null;
 }
+// Partly behind something: his face shows, and the rest of what shows lies on one colour.
+function tuck(scene, rnd, z, by, k, v) {
+  const { shapes, top } = scene, book = scene.style === "book";
+  for (let t = 0; t < 26; t++) {
+    const seam = scene.seams.length && rnd() < 0.4, i = seam ? scene.seams[Math.floor(rnd() * scene.seams.length)] : Math.floor(rnd() * shapes.length), s = shapes[i], wide = s.box[2] - s.box[0], high = s.box[3] - s.box[1];
+    if (!s.fill || s.over || s.flat || wide < z * 0.55 || high < z * 0.55 || (wide > 1500 && high > 700)) continue;
+    const p = s.parts[0], j = Math.floor((rnd() * p.length) / 2) * 2, from = [(s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2], a = Math.atan2(p[j + 1] - from[1], p[j] - from[0]) + (rnd() - 0.5) * 1.6, far = z * (0.02 + rnd() * 0.3), x = Math.round(p[j] + Math.cos(a) * far), y = Math.round(p[j + 1] + Math.sin(a) * far);
+    if (x < z * 0.62 || y < z * 0.62 || x > W - z * 0.62 || y > H - z * 0.62) continue;
+    const d = { k, v, x, y, z, t: Math.round((rnd() - 0.5) * 30), f: rnd() < 0.5 ? 1 : 0 }, c = behind(scene, d).filter((o) => o.covered >= 0.14 && o.covered <= MOST - 0.02).at(-1);
+    if (!c || points(d, "face").filter(([a, b]) => top(a, b) < c.u && top(a, b) >= 0).length < 5) continue;
+    const on = onPicture(d).map(([a, b]) => top(a, b)).filter((o) => o < c.u);
+    if (on.includes(-1)) continue;
+    const count = new Map(); for (const o of on) count.set(shapes[o].fill, (count.get(shapes[o].fill) ?? 0) + 1);
+    const [main, n] = [...count].sort((a, b) => b[1] - a[1])[0];
+    if (book) { if (on.length < 12) continue; return { ...d, i: BLACK, b: WHITE, u: c.u, on: on[0], c: c.covered }; }
+    const ink = tint(main, by);
+    if (n < on.length * 0.9 || lab(main)[0] > 0.988 || on.filter((o) => apart(shapes[o].fill, ink) < 0.05).length > on.length * 0.06) continue;
+    return { ...d, i: ink, b: main, u: c.u, on: on.find((o) => shapes[o].fill === main), c: c.covered };
+  }
+  return null;
+}
 // n of them, and some spare places for those that run away. near: others that are already there.
-export function hide(scene, rnd, { n = 15, size = [82, 128], by = 0.13, near = [], peeks = 0.2, solid = 0.14 } = {}) {
+export function hide(scene, rnd, { n = 15, size = [82, 128], by = 0.13, near = [], peeks = 0.2, solid = 0.14, tucks = 0 } = {}) {
   map(scene);
   const { shapes, top } = scene, book = scene.style === "book", out = [], used = new Map(), columns = [], poses = [], grounds = Math.ceil(n * 0.2);
   let wide = 0;
@@ -64,6 +103,7 @@ export function hide(scene, rnd, { n = 15, size = [82, 128], by = 0.13, near = [
     if (book) peeks = 0.34;
     const col = next(columns, Array.from({ length: Math.max(1, n) }, (_, i) => i)), k = next(poses, FREE), v = Math.floor(rnd() * VARIETY), want = rnd() < peeks;
     let found = null;
+    if (rnd() < tucks) for (let t = 0; t < 14 && !found; t++) { const d = tuck(scene, rnd, Math.round(size[0] + rnd() * (size[1] - size[0])), by, k, v); if (d && clear(d, t < 9 ? 230 : 150) && !out.some((o) => o.u === d.u)) found = d; }
     for (let t = 0; t < 420 && !found; t++) {
       const loose = t > 260, z = Math.round(size[0] + rnd() * (size[1] - size[0]) * (loose ? 0.5 : 1)), gap = t < 200 ? 230 : 130;
       if (want && t < 8) { const d = peek(scene, rnd, z, by, v); if (d && clear(d, gap)) found = d; continue; }
@@ -86,8 +126,8 @@ export function hide(scene, rnd, { n = 15, size = [82, 128], by = 0.13, near = [
     }
     if (!found) continue;
     used.set(found.on, (used.get(found.on) ?? 0) + 1);
-    const { on, ...d } = found;
-    d.h = hardness(scene, d, by);
+    const { on, c: covered = 0, ...d } = found;
+    d.h = hardness(scene, d, by, covered);
     if (!d.f) delete d.f;
     if (!d.t) delete d.t;
     out.push(d);
@@ -97,20 +137,27 @@ export function hide(scene, rnd, { n = 15, size = [82, 128], by = 0.13, near = [
 
 // Players hide theirs anywhere they like, if enough of it can be seen. Returns the finished one, or why not.
 export const FAINT = 0.088, PLAIN = 0.13;
-export function check(scene, d, { faint = false, near = [] } = {}) {
+// deep: behind how many things he should be. With fewer there, he is behind them all.
+export function check(scene, d, { faint = false, near = [], deep = 0 } = {}) {
   map(scene);
   const { shapes, top } = scene, z = d.z, dog = { k: d.k, v: d.v ?? 0, x: Math.round(d.x), y: Math.round(d.y), z, ...(d.t && { t: d.t }), ...(d.f && { f: 1 }) };
   if (d.x < z * 0.5 || d.x > W - z * 0.5 || d.y < z * 0.5 || d.y > H - z * 0.5) return { why: "edge" };
   if (near.some((o) => Math.hypot(o.x - d.x, o.y - d.y) < (o.z + z) * 0.42)) return { why: "near" };
-  const under = around(dog).map(([x, y]) => shapes[Math.max(0, top(x, y))].fill), count = new Map();
+  let covered = 0;
+  if (deep) {
+    const all = behind(scene, dog), some = all.filter((o) => o.covered <= MOST), c = some[Math.min(deep, some.length) - 1];
+    if (!c) return { why: all.length ? "buried" : "front", seen: 1 - (all[0]?.covered ?? 0) };
+    dog.u = c.u; covered = c.covered;
+  }
+  const shown = ([x, y]) => top(x, y) < (dog.u ?? Infinity), fill = ([x, y]) => shapes[Math.max(0, top(x, y))].fill, line = onPicture(dog).filter(shown).map(fill), under = around(dog).filter(shown).map(fill), count = new Map();
   for (const c of under) count.set(c, (count.get(c) ?? 0) + 1);
   const main = [...count].sort((a, b) => b[1] - a[1])[0][0], by = faint ? FAINT : PLAIN; // the colour that most of it lies on
   dog.i = tint(main, by);
   dog.b = main;
-  const line = under.slice(0, -INNER.length), seen = line.filter((c) => apart(c, dog.i) >= 0.055).length / line.length;
+  const seen = line.filter((c) => apart(c, dog.i) >= 0.055).length / line.length;
   if (seen < 0.72 || count.get(main) / under.length < 0.45) return { why: "busy", seen };
-  dog.h = Math.min(1, hardness(scene, dog, by) + (1 - seen) * 0.3);
-  return { dog, seen };
+  dog.h = Math.min(1, hardness(scene, dog, by, covered) + (1 - seen) * 0.3);
+  return { dog, seen, covered };
 }
 
 // Whether a tap is on one. slack: how far beside it still counts, in the picture's own units
@@ -129,7 +176,7 @@ export function picture(place, seed, level = "normal", { style = "colour", ...mo
 }
 // For playing together: more of them, large and small, some spare places to run to, and decoys for a trick
 export function party(scene, seed) {
-  const r = rng(seed ^ 0x77a1), set = { size: [64, 136], by: 0.125 }, dogs = hide(scene, r, { ...set, n: 32 }), spare = hide(scene, r, { ...set, n: 6, near: dogs, peeks: 0 }), decoys = hide(scene, r, { ...set, size: [84, 116], n: 4, near: [...dogs, ...spare], peeks: 0 }).map((d) => ({ ...d, k: "malou" }));
+  const r = rng(seed ^ 0x77a1), set = { size: [64, 136], by: 0.125, tucks: 0.36 }, dogs = hide(scene, r, { ...set, n: 32 }), spare = hide(scene, r, { ...set, n: 6, near: dogs, peeks: 0 }), decoys = hide(scene, r, { ...set, size: [84, 116], n: 4, near: [...dogs, ...spare], peeks: 0, tucks: 0 }).map((d) => ({ ...d, k: "malou" }));
   return { dogs, spare, decoys };
 }
 // Some of those dogs for one game: the easiest of them to see, or the hardest. n: the number of players

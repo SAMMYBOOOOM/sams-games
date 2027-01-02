@@ -12,13 +12,27 @@
 | Hide and seek | 2 to 6, for 1, 3 or 5 rounds. Everyone hides five in the same picture and spends ten treats, then looks for the others'. Against the computer, online, or passing one phone around |
 | Together | Online, one picture and shared hints |
 
+## Half behind things
+
+Sam's idea: a Schnauzer may be partly behind something, such as his head in the window and his body behind the curtain, but at least 60% of him always shows. About 20, 35 and 50% of them are on the three levels. His face always shows, except when a player hides him.
+
+A picture is a list of shapes from back to front, and every thing in it has its own stretch of that list. A dog with `u` is drawn just before shape `u`, so everything from there on is in front of him. In a thing's drawing, `p.cut()` marks a place where he fits in between, such as before a blanket or the front of a tent. Walls and floors are `p.ground()`: nobody is behind those. `behind(scene, dog)` in `hide.js` lists what he could be behind at his place. On the screen he is painted on a small sheet of his own and everything in front is cut out of it (`drawBehind` in `stage.js`). When he is found he jumps out in front.
+
+## Found ones
+
 In colour pictures a found one bursts into confetti and is gone, as Sam's sample does. In the colouring book (Sam's idea too) he is coloured in and stays.
 
-**Cards in the race.** Tricks go to whoever is ahead and isn't busy with one already: mist (wipe it off), lights out, mirror, muddy paws (tap them off), and Malou. Help is for yourself: good nose, dog whistle, treats, raincoat (sends the next trick back). Squirrel moves three for everyone. Whoever is behind draws more tricks, and gets a card faster when 2 or more behind. The last four count double.
+**Cards in the race.** Tricks go to whoever is ahead and isn't busy with one already: zoomies (a pack runs across the screen; tap one to shoo him off), lights out, mirror, muddy paws (tap them off), and Malou. Help is for yourself: good nose, dog whistle, treats, raincoat (sends the next trick back). Squirrel moves three for everyone. Whoever is behind draws more tricks, and gets a card faster when 2 or more behind. The last four count double.
 
-**Treats in hide and seek.** Smaller 1 or 2, fainter 1, running away once 2, a patch of mist 2, Malou 1. Each one found gives the finder 2 points, and each one somebody misses gives whoever hid him 2.
+**Treats in hide and seek.** Smaller 1 or 2, fainter 1, behind something 1, running away once 2, Malou 1. Mist was removed from both ways to play on 1 January, as Sam found it weird. Each one found gives the finder 2 points, and each one somebody misses gives whoever hid him 2.
 
 **Malou** is a friend's Papillon, and the decoy. Sam chose Malou in place of a cat and then a fox. Malou never appears in the other ways to play, and is told apart by the butterfly ears and having no beard.
+
+## The computers
+
+Sam won races too easily on Hard, so the computers now have their own choice beside the difficulty of the pictures: easy, normal, hard, champion, and against the computer also "Like you". To find all 20 in a picture alone they need about 2½ minutes, 85 seconds, 55 and 35. The old Hard is now Normal. In hide and seek they are about as good as they were, with champion on top.
+
+"Like you" measures how quick the player was in each race and plays that well in the next (`measure` in `computer.js`, `watch` in `session.js`). It knows how hard each one was to see and which tricks were on, and keeps one number in the browser. In tests it came within about 10% of the real speed, and the player won 42 to 55% of the races.
 
 ## Moving must never cost a heart
 
@@ -29,14 +43,14 @@ Sam's rule. In `stage.js` a tap only counts if one finger went down and up on th
 | File in `site/schnauzer/` | What it does |
 | --- | --- |
 | `pen.js` | Random numbers, colours and shapes |
-| `things.js`, `outside.js` | About 150 drawn objects, animals and children |
-| `scenes.js` | 12 places, and `paint({ place, seed, style })`, which draws the same picture in every browser and on the server |
-| `dogs.js` | The Schnauzers: 11 poses, with ears, hair, mouths, clothes, hats and toys chosen by a number, and Malou |
+| `things.js`, `outside.js`, `more.js` | About 200 drawn objects, animals and children. `more.js` has those made to be half behind, and all for the newest places |
+| `scenes.js` | 16 places, and `paint({ place, seed, style })`, which draws the same picture in every browser and on the server |
+| `dogs.js` | The Schnauzers: 15 poses, with ears, hair, mouths, clothes, hats and toys chosen by a number, and Malou |
 | `hide.js` | Where one can hide, how hard it is, whether a place somebody chose is fair, and whether a tap hits |
 | `rules.js` | The rules of everything. `view(g, p)` is all that player p may know |
 | `computer.js` | The computer players |
 | `session.js` | A game that runs in the browser, without the server |
-| `stage.js` | The picture on the screen: fingers, zooming, confetti, mist and the other tricks |
+| `stage.js` | The picture on the screen: fingers, zooming, confetti and the tricks |
 | `editor.js` | Hiding your own |
 | `schnauzer.js`, `schnauzer.css`, `words.js`, `art.js` | The page, its wording and small pictures |
 | `starter.json` | The first pictures, for a new server and as a fallback |
@@ -57,7 +71,17 @@ A picture is only a place, a number and where the Schnauzers are, so a whole nig
 
 ## Fairness
 
-`scripts/balance-schnauzer.mjs race 1200` and `seek 40` play games between computers. On 1 January 2027, always having one card against someone with the usual cards won 43 to 52%, except treats, 61%. In hide and seek large ones were found about 80% of the time, medium 70%, small 58%, running ones 48% and ones in mist 28 to 44%. With people it may differ.
+`scripts/balance-schnauzer.mjs race 360`, `people 150` and `seek 60` play games between computers, and can run side by side in about a minute. On the evening of 1 January 2027, always having one card against someone with the usual cards won 41 to 53%, and the squirrel, which helps everybody, 38%. How often people of different speeds beat one computer:
+
+| Finds all 20 alone in | Easy | Normal | Hard | Champion | Like you |
+| --- | --- | --- | --- | --- | --- |
+| 119 s | 68% | 23% | 2% | 0% | 44% |
+| 77 s | 93% | 54% | 10% | 1% | 43% |
+| 59 s | 99% | 86% | 38% | 10% | 46% |
+| 46 s | 100% | 96% | 64% | 24% | 42% |
+| 35 s | 100% | 98% | 84% | 54% | 55% |
+
+In hide and seek with 3 players, easy computers found 62% of them, normal 76%, hard 86% and champion 94%. Being behind something makes one a few percent harder to find, so 1 treat is a fair price. With people all of this may differ.
 
 ## Private
 

@@ -4,8 +4,7 @@
 //   ZONE       whose 2 am it is, which also decides the date of the puzzles
 //   HOURS      how long it may take in all
 //   PUZZLE_HOURS  how much of that goes on finding puzzles. It uses all of it, since the longer it
-//              looks the better they are. It also keeps the server busy enough that Oracle doesn't
-//              count it as idle (docs/server.md)
+//              looks the better they are. A whole day's puzzles need 1 to 7 minutes for each game
 import { pathToFileURL } from "node:url";
 import { Archive, KEEP_GAMES, KEEP_PUZZLES } from "./archive.mjs";
 import { GAMES, fingerprintOf, makePuzzles } from "./puzzles.mjs";
@@ -14,7 +13,7 @@ import { review } from "./review.mjs";
 const DAY = 24 * 60 * 60 * 1000;
 export const dayIn = (zone, when = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(when);
 
-export function nightly({ folder, zone = "America/Chicago", hours = 3.5, puzzleHours = 2, log = console.log, wanted, enough, effort }) {
+export function nightly({ folder, zone = "America/Chicago", hours = 2, puzzleHours = 0.5, log = console.log, wanted, enough, effort }) {
   const archive = new Archive(folder), started = Date.now(), ends = started + hours * 60 * 60 * 1000, today = dayIn(zone);
   const old = (days) => started - days * DAY;
   for (const id of archive.ids("games")) if ((archive.read("games", id)?.when ?? 0) < old(KEEP_GAMES)) archive.remove("games", id);
@@ -41,5 +40,5 @@ export function nightly({ folder, zone = "America/Chicago", hours = 3.5, puzzleH
   log(`${done} of ${waiting.length} games reviewed`);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  nightly({ folder: process.env.DATA_DIR, zone: process.env.ZONE, hours: Number(process.env.HOURS ?? 3.5), puzzleHours: Number(process.env.PUZZLE_HOURS ?? 2) });
+  nightly({ folder: process.env.DATA_DIR, zone: process.env.ZONE, hours: Number(process.env.HOURS ?? 2), puzzleHours: Number(process.env.PUZZLE_HOURS ?? 0.5) });
 }

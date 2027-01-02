@@ -4,9 +4,9 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { hurry, plan, think } from "../../site/schnauzer/computer.js";
-import { ALBUM, FREE, KINDS, VARIETY, build, onPicture } from "../../site/schnauzer/dogs.js";
-import { BOOK, LEVELS, check, deal, hide, hit, map, party, picture, touches } from "../../site/schnauzer/hide.js";
+import { SKILLS, hurry, measure, plan, think } from "../../site/schnauzer/computer.js";
+import { ALBUM, FREE, KEPT, KINDS, VARIETY, build, onPicture, points, remembered } from "../../site/schnauzer/dogs.js";
+import { BOOK, LEVELS, MOST, behind, check, deal, hide, hit, map, party, picture, touches } from "../../site/schnauzer/hide.js";
 import { apart, rng } from "../../site/schnauzer/pen.js";
 import * as rules from "../../site/schnauzer/rules.js";
 import { H, PLACE_KINDS, VERSION, W, paint } from "../../site/schnauzer/scenes.js";
@@ -32,16 +32,25 @@ test("every level hides as many as it should, all on the picture, apart, and pos
       for (const [x, y] of onPicture(d)) assert.ok(x > -12 && y > -12 && x < W + 12 && y < H + 12, `${place}: off the picture`);
       assert.ok(Math.abs(d.t ?? 0) <= 30, "none is upside down");
       assert.ok(pic.dogs.every((o, k) => k === i || Math.hypot(o.x - d.x, o.y - d.y) > 100), `${place}: too close`);
-      if (style === "colour") { const under = d.k === "peek" ? d.b : scene.shapes[scene.top(d.x, d.y)].fill; assert.ok(apart(under, d.i) > 0.05, `${place}: can't be seen`); }
+      if (style === "colour") { const under = d.k === "peek" || d.u !== undefined ? d.b : scene.shapes[scene.top(d.x, d.y)].fill; assert.ok(apart(under, d.i) > 0.05, `${place}: can't be seen`); }
       assert.equal(hit(pic.dogs, d.x, d.y, 0), i);
     }
   }
+});
+
+test("behind something: at most 40% is covered, the face shows, and harder levels have more of them", () => {
+  const share = {};
+  for (const level of ["easy", "normal", "hard"]) { let all = 0, some = 0; for (const [n, place] of PLACE_KINDS.entries()) for (const style of ["colour", "book"]) { const { scene, pic } = picture(place, 700 + n, level, { style }); for (const d of pic.dogs) { all++; if (d.u === undefined) continue; some++;
+    const area = points(d, "area"), covered = area.filter(([x, y]) => scene.top(x, y) >= d.u).length / area.length; assert.ok(covered > 0.1 && covered <= MOST, `${place}: ${covered}`);
+    assert.ok(points(d, "face").every(([x, y]) => scene.top(x, y) < d.u), `${place}: the face is covered`); assert.ok(behind(scene, d).some((o) => o.u === d.u)); assert.ok(d.u > 0 && !scene.shapes[d.u].flat); } } share[level] = some / all; }
+  assert.ok(share.easy > 0.1 && share.easy < share.normal && share.normal < share.hard && share.hard < 0.6, JSON.stringify(share));
 });
 
 test("the dogs: many kinds, none a cat or a fox, and all in the album", () => {
   const seen = new Set();
   for (const k of KINDS) for (let v = 0; v < VARIETY; v++) for (const t of build(k, v).traits) seen.add(t);
   assert.deepEqual([...seen].sort(), [...ALBUM].sort());
+  assert.ok(remembered() <= KEPT, "only the last ones are remembered, or the work at night runs out of memory");
   assert.ok(!FREE.includes("malou") && !KINDS.includes("malou"), "the decoy is never one to find");
   assert.ok(new Set([...Array(VARIETY).keys()].map((v) => JSON.stringify(build("sit", v).parts))).size > 150);
 });
@@ -99,8 +108,12 @@ test("hide and seek: hiding places are checked, and treats can't be overspent", 
   const why = (p, more) => rules.settle(scene, p, more).why;
   assert.equal(why({ dogs: dogs.slice(1) }), "count"); assert.equal(why({ dogs: dogs.slice(1) }, { whole: false }), undefined);
   assert.equal(why({ dogs: dogs.map((d) => ({ ...d, s: 2, e: 1 })) }), "treats"); assert.equal(why({ dogs: [dogs[0], dogs[0], ...dogs.slice(2)] }), "near"); assert.equal(why({ dogs: [{ ...dogs[0], x: 10 }, ...dogs.slice(1)] }), "edge");
-  for (const bad of [null, {}, { dogs: 3 }, { dogs: [null, 1, 2, 3, 4] }, { dogs: dogs.map((d) => ({ ...d, k: "malou" })) }, { dogs: dogs.map((d) => ({ ...d, s: 9 })) }, { dogs, mist: [[1]] }, { dogs, decoys: [{}] }, { dogs: dogs.map((d) => ({ ...d, r: 1 })) }, { dogs, mist: Array(3).fill([500, 500]) }]) assert.ok(why(bad), JSON.stringify(bad)?.slice(0, 60));
+  for (const bad of [null, {}, { dogs: 3 }, { dogs: [null, 1, 2, 3, 4] }, { dogs: dogs.map((d) => ({ ...d, k: "malou" })) }, { dogs: dogs.map((d) => ({ ...d, s: 9 })) }, { dogs, decoys: [{}] }, { dogs: dogs.map((d) => ({ ...d, r: 1 })) }, { dogs, decoys: Array(4).fill({ x: 500, y: 500 }) }]) assert.ok(why(bad), JSON.stringify(bad)?.slice(0, 60));
   const odd = rules.settle(scene, { dogs: dogs.map((d) => ({ ...d, v: 1e9, t: 3.7, f: "x", i: "red" })) }).dogs; assert.ok(odd.every((d) => d.v === 0 && /^#/.test(d.i)), "the page can't choose its own colours");
+  // Behind something: paid for, and only where there is something, with enough of him showing
+  const d = { k: "stand", v: 1, s: 0, t: 0, f: 0, b: 1 }; let good = null; const no = new Set();
+  for (let k = 0; k < 3000; k++) { const at = { ...d, x: 100 + (k * 373) % 2400, y: 100 + (k * 197) % 1400 }, r = rules.settle(scene, { dogs: [at] }, { whole: false }); if (r.why) no.add(r.why); else good ??= [at, r.dogs[0]]; }
+  assert.ok(good && good[1].u > 0 && good[1].deep === 1 && no.has("front") && no.has("buried"), [...no].join()); assert.equal(rules.cost({ dogs: [good[0]] }), 1); assert.equal(rules.settle(scene, { dogs: [{ ...good[0], b: 0, u: 5 }] }, { whole: false }).dogs?.[0]?.u, undefined, "the page can't choose the layer itself");
   let busy = 0; for (let k = 0; k < 400; k++) { const r = check(scene, { k: "run", v: 1, x: 100 + (k * 373) % 2400, y: 100 + (k * 197) % 1400, z: 128 }); if (r.why === "busy") busy++; if (r.dog) assert.ok(r.seen >= 0.72); } assert.ok(busy > 20, "some places are refused");
 });
 test("hide and seek: a whole game, with running away, and only what each may know", () => {
@@ -110,7 +123,7 @@ test("hide and seek: a whole game, with running away, and only what each may kno
   assert.ok(rules.act(g, 0, { a: "hide", plan: { dogs: mine }, done: true }, 10, at));
   assert.ok(!rules.view(g, 1).mine && !JSON.stringify(rules.view(g, 1)).includes(`"x":${mine[1].x}`), "nothing is told while hiding");
   assert.ok(!rules.act(g, 0, { a: "hide", plan: { dogs: theirs }, done: true }, 11, at), "no second thoughts");
-  rules.act(g, 1, { a: "hide", plan: { dogs: theirs, mist: [[900, 900]], decoys: [] }, done: true }, 20, at);
+  rules.act(g, 1, { a: "hide", plan: { dogs: theirs, decoys: [] }, done: true }, 20, at);
   assert.equal(g.phase, "seek");
   const v = rules.view(g, 1); assert.ok(v.dogs.length === 5 && v.dogs.every((d) => d.own === undefined && !d.r && !d.to) && v.own.length === 5);
   const first = g.dogs.find((d) => d.r); assert.ok(first.to, "there is somewhere to run to");
@@ -129,8 +142,11 @@ test("hide and seek: whoever runs out of time still has five, and nobody waits f
 });
 
 test("computers: fair plans everywhere, and they finish every kind of game", () => {
-  for (const [i, place] of PLACE_KINDS.entries()) for (const level of ["easy", "normal", "hard"]) { const s = map(paint({ place, seed: 900 + i })), p = plan(s, level, rng(i + 1)), r = rules.settle(s, p); assert.ok(!r.why, `${place} ${level}: ${r.why}`); assert.ok(rules.cost(p) <= rules.TREATS); }
-  for (const level of ["easy", "normal", "hard"]) { const g = race(4), rnd = rng(7); for (let now = rules.COUNT; g.phase === "play"; now += 250) { for (let p = 0; p < 4; p++) { const m = think(g, p, level, now, 0.25, rnd); if (m) rules.act(g, p, m, now); } rules.tick(g, now); } assert.ok(g.winners.length); }
+  for (const [i, place] of PLACE_KINDS.entries()) for (const level of [...SKILLS, 0.2]) { const s = map(paint({ place, seed: 900 + i })), p = plan(s, level, rng(i + 1)), r = rules.settle(s, p); assert.ok(!r.why, `${place} ${level}: ${r.why}`); assert.ok(rules.cost(p) <= rules.TREATS); }
+  const quickest = SKILLS.map((level) => { let sum = 0; for (let k = 0; k < 5; k++) { const g = race(2, { powers: false }), rnd = rng(k + 1); for (let now = rules.COUNT; g.phase === "play"; now += 250) { const m = think(g, 0, level, now, 0.25, rnd); if (m) rules.act(g, 0, m, now); rules.tick(g, now); } sum += g.ended; } return sum; });
+  assert.ok(quickest.every((t, i) => !i || t < quickest[i - 1]), "each is quicker than the one before: " + quickest.join());
+  assert.ok(measure(20, [[10, 30], [3, 30]]) > measure(20, [[10, 60], [3, 60]]) && measure(5, [[10, 60]]) < measure(15, [[10, 60]]), "someone quicker is measured as quicker");
+  for (const level of [...SKILLS, 0.15]) { const g = race(4), rnd = rng(7); for (let now = rules.COUNT; g.phase === "play"; now += 250) { for (let p = 0; p < 4; p++) { const m = think(g, p, level, now, 0.25, rnd); if (m) rules.act(g, p, m, now); } rules.tick(g, now); } assert.ok(g.winners.length); }
 });
 
 test("the night: pictures for the page and for playing together, seven nights kept, and a fallback", async () => {

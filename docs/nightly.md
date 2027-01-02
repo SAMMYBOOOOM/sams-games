@@ -18,7 +18,7 @@ Each game gets six a day: one mate in 1, two in 2, two in 3 and one in 4. Shogi 
 
 The computer plays itself, and the last moves of each game are searched for a forced mate. Every possible move is tried, so it is certain that the mate can't be stopped, that there is no quicker one, and that only one first move works. In shogi every move must also give check, as is usual.
 
-It looks for 2 hours and keeps the best: those that give a piece up, start with a quiet move, or come from a position that isn't already won. Puzzles are kept for 60 days and never repeat in that time. The page remembers what was solved on that device.
+It looks for 30 minutes, 10 for each game, and keeps the best: those that give a piece up, start with a quiet move, or come from a position that isn't already won. The server needs 1 to 2 minutes for a whole day's six, and 7 at worst (measured on 1 January 2027). It was 2 hours at first, to keep the server busy, but Sam had it cut once there was enough other work at night. Puzzles are kept for 60 days and never repeat in that time. The page remembers what was solved on that device.
 
 ## The reviews
 

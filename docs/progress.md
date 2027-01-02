@@ -29,7 +29,7 @@ Fan versions of published games have their own names, pictures and wording, and 
 
 ## Why the server works at 2 am
 
-Oracle can reclaim a free server that sits idle. For ours, idle means under 20% processor use at the 95th percentile over 7 days, together with low network use. People playing hardly use the processor at all, so the daily puzzles and game reviews do two jobs: they are worth having, and they keep the server busy. They start every day at 2 am US Central time, when few people play, at the lowest priority.
+Oracle can reclaim a free server that sits idle. For ours, idle means under 20% processor use at the 95th percentile over 7 days, together with low network use. People playing hardly use the processor at all, so the work at night does two jobs: it makes something new for every morning, and it keeps the server busy. It starts every day at 2 am US Central time, when few people play, at the lowest priority.
 
 | Measured on 1 January 2027 | Processor in use |
 | --- | --- |
@@ -37,7 +37,7 @@ Oracle can reclaim a free server that sits idle. For ours, idle means under 20% 
 | During the nightly work | About 24% by our own programs. Another 28% was time the machine waited for Oracle |
 
 - **Oracle holds the machine at 25%.** One busy program and two gave the same 25%, and with two each did only 38% as much. So the night's jobs run one after the other, never together.
-- The rule needs about 72 busy minutes a day. The pictures for The 2 A.M. Ghost take about an hour and a half, the puzzles at least 2 hours more, the maps for Hold Till Dawn an hour after that, and the pictures for Sit. Stay. Hide. 40 minutes.
+- The rule needs about 72 busy minutes a day. The pictures for The 2 A.M. Ghost take about an hour and a half, the puzzles half an hour, the maps for Hold Till Dawn an hour after that, and the pictures for Sit. Stay. Hide. 40 minutes.
 - 24% is not far above 20%, and it isn't known whether Oracle counts the waiting time. **Check it:** on the instance's page in the Oracle website, look at **CPU utilization** under **Metrics** after a week.
 - That measurement was 10 minutes into the work, on one night. There is no full week of figures yet.
 - If Oracle sends a warning email, raise the hours as [server.md](server.md) says, or move to another host.
@@ -53,5 +53,6 @@ How to go about the next change, and what is worth improving, is in [developing.
 - **Held keys:** count the time from the press itself. A stall just before a key press was once counted as holding it, and the piece flew to the wall.
 - **Fairness can be measured.** Thousands of rounds between computers showed one power winning 88% of the time, which nobody would have guessed from its description.
 - **Look at the screen, not only the test results.** Every phone test passed while the sideways board was too small to play on.
+- **A cache needs a limit.** Finished dogs were all remembered, which just fitted until new poses and clothes made five times as many. Then the night's picture run ran out of memory on the server, though every test on the PC passed. After adding content, run the night job on the server once for a few minutes before the night comes.
 - **A canvas remembers its settings.** In Sit. Stay. Hide. the fading confetti left the brush see-through, so after the first find the picture was dim and left trails. Every test passed, and the screenshots showed it, but nobody noticed until Sam did. Set what a frame needs at its start, and compare a played picture with a clean one.
 - **Browser tests** are heavy. Run at most two at once, and the unit tests on their own.

@@ -49,7 +49,7 @@ Play The 2 A.M. Ghost on a phone, on a PC as the ghost, tonight's case, every st
     node tests/check-ghost.mjs
     node tests/check-ghost.mjs https://sams-games.duckdns.org
 
-Play Sit. Stay. Hide. with real touches: sliding, pinching and every clumsy touch must cost nothing. Then whole pictures, a race, hide and seek with the computer and with one phone, and all three ways online. `mouse` zooms and drags with a real wheel after finding some, and compares the picture with the same moment painted on a clean sheet. `ONLY=menus`, `touch`, `mouse`, `classic`, `race`, `seek`, `pass` or `online` runs a part, and two can run side by side:
+Play Sit. Stay. Hide. with real touches: sliding, pinching and every clumsy touch must cost nothing. Then whole pictures, a race, hide and seek with the computer and with one phone, and all three ways online. `mouse` zooms and drags with a real wheel after finding some, and compares the picture with the same moment painted on a clean sheet. `behind` checks that nothing in front of a half-hidden one is painted over. `ONLY=menus`, `touch`, `mouse`, `behind`, `classic`, `race`, `seek`, `pass` or `online` runs a part, and two can run side by side:
 
     node tests/check-schnauzer.mjs
     node tests/check-schnauzer.mjs https://sams-games.duckdns.org
@@ -97,7 +97,7 @@ Two lanes side by side, then the two that must run alone. In Git Bash, from this
     run() { local n=$1; shift; "$@" > "$OUT/$n.txt" 2>&1; echo "$n: exit $?, $(grep -c ^PASS "$OUT/$n.txt") passed"; }
     part() { run "$1-$2" env ONLY=$2 node tests/check-$1.mjs $SITE; }
     (for p in menus,looks road,phone; do part dawn $p; done; for p in menus phone online; do part arcade $p; done; for p in menus,daily investigator,events; do part ghost $p; done; for p in menus classic online; do part schnauzer $p; done; for p in computer online safe last; do part poker $p; done; run cards node tests/check-cards.mjs $SITE) &
-    (for p in keys,same online; do part dawn $p; done; for p in keys modes; do part arcade $p; done; for p in ghost online; do part ghost $p; done; for p in touch mouse race seek pass; do part schnauzer $p; done; for p in endless new chess more extras; do part boards $p; done; run sea node tests/check-sea.mjs $SITE
+    (for p in keys,same online; do part dawn $p; done; for p in keys modes; do part arcade $p; done; for p in ghost online; do part ghost $p; done; for p in touch mouse behind race seek pass; do part schnauzer $p; done; for p in endless new chess more extras; do part boards $p; done; run sea node tests/check-sea.mjs $SITE
      for p in arcade dawn site; do run languages-$p env ONLY=$p node tests/check-languages.mjs ${SITE:-site}; done) &
     wait; run sounds node tests/check-sounds.mjs $SITE; run tabs node tests/check-tabs.mjs $SITE; grep ^FAIL "$OUT"/*.txt
 

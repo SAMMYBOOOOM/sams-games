@@ -72,8 +72,8 @@ export const times = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * 
 export class Pen {
   // colours: lists by name. mood: { to, by }, mixed into everything that isn't lit.
   constructor(seed, { colours = {}, ink = "#4a2f2a", mood = null, things = {} } = {}) {
-    Object.assign(this, { rnd: rng(seed), colours, ink, mood, things, shapes: [], m: [1, 0, 0, 1, 0, 0], lit: false, over: false, thing: 0 });
-    for (const k of ["num", "int", "pick", "chance", "path", "line", "poly", "rect", "oval", "dot", "put", "sh", "c", "at", "glow"]) this[k] = this[k].bind(this);
+    Object.assign(this, { rnd: rng(seed), colours, ink, mood, things, shapes: [], m: [1, 0, 0, 1, 0, 0], lit: false, over: false, flat: false, thing: 0 });
+    for (const k of ["num", "int", "pick", "chance", "path", "line", "poly", "rect", "oval", "dot", "put", "sh", "c", "at", "glow", "cut", "ground"]) this[k] = this[k].bind(this);
   }
   num(a, b) { return a + this.rnd() * (b - a); }
   int(a, b) { return a + Math.floor(this.rnd() * (b - a + 1)); }
@@ -85,7 +85,8 @@ export class Pen {
   add(d, fill, line, w) {
     const m = [...this.m], parts = flatten(d, m), box = [Infinity, Infinity, -Infinity, -Infinity];
     for (const p of parts) for (let i = 0; i < p.length; i += 2) { box[0] = Math.min(box[0], p[i]); box[1] = Math.min(box[1], p[i + 1]); box[2] = Math.max(box[2], p[i]); box[3] = Math.max(box[3], p[i + 1]); }
-    this.shapes.push({ d, m, fill: fill && this.dye(fill), line: line && this.dye(line), w, parts, box, over: this.over, thing: this.thing });
+    this.shapes.push({ d, m, fill: fill && this.dye(fill), line: line && this.dye(line), w, parts, box, over: this.over, thing: this.thing, ...(this.flat && { flat: true }), ...(this.seam && { seam: true }) });
+    this.seam = false;
   }
   path(d, fill, w = 3, line = this.ink) { this.add(d, fill, w ? line : null, w); }
   line(d, line = this.ink, w = 2.4) { this.add(d, null, line, w); }
@@ -101,5 +102,9 @@ export class Pen {
     this.m = old;
   }
   put(name, x, y, scale = 1, how) { this.at(x, y, scale, this.things[name].draw, how); }
+  // Everything drawn after this is nearer, and a Schnauzer can be between it and what came before.
+  cut() { this.thing++; this.seam = true; }
+  // Walls and floors: nobody can be behind those
+  ground(f) { this.thing++; this.flat = true; f(); this.flat = false; this.thing++; }
   glow(f) { const old = this.lit; this.lit = true; f(); this.lit = old; } // lamps and lit windows keep their colour at night
 }
