@@ -49,6 +49,7 @@ Test the live site (Node 22 or newer, with Edge or Chrome, after `npm ci` in `ca
     node tests/check-dawn.mjs https://sams-games.duckdns.org
     node tests/check-ghost.mjs https://sams-games.duckdns.org
     node tests/check-schnauzer.mjs https://sams-games.duckdns.org
+    bash tests/all.sh https://sams-games.duckdns.org    # all of these
     node tests/check-tabs.mjs https://sams-games.duckdns.org
     node tests/check-sounds.mjs https://sams-games.duckdns.org
 

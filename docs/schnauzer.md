@@ -61,13 +61,31 @@ A picture is only a place, a number and where the Schnauzers are, so a whole nig
 
 **After changing how any picture is drawn**, raise `VERSION` in `scenes.js` and run `node card-server/pictures.mjs starter` (a minute). Otherwise old recipes would be drawn with the Schnauzers in the wrong places. A test notices if this was forgotten. Nights made with another version aren't offered, so a night's pictures may be missing until the next run.
 
+## Adding to it
+
+Everything is drawn in code, with the few shapes of `pen.js`: `rect`, `oval`, `path`, `line`, and `p.c("cloth")` for a colour from the picture's own set.
+
+| To add | Do this |
+| --- | --- |
+| A thing | `def(name, width, height, draw)` in `more.js`, drawn from the middle of its foot upwards. If it hangs, draw it from its top edge down. Big flat areas are where Schnauzers hide. Put `p.cut()` where one fits in between, such as before a blanket. Then put its name in the lists of some places in `scenes.js` |
+| A place | `PLACES` in `scenes.js`, and its name in `words.js` in all three languages. Wall and floor go in `p.ground()` |
+| A pose | `SIDE` in `dogs.js`: the body, and where the head goes (`neck`). Its name goes under `things` in `words.js` |
+| Something to wear | `SIDE_EXTRA` and `FRONT_EXTRA` in `dogs.js`, and its name in `words.js`. If it sits on top of the head, add it to `HATS`, and if he holds it in his mouth, to `MOUTH` |
+| A card for the race | `CARDS` in `rules.js`, `WORSE` and `BEST` in `computer.js`, `SIGN` in `schnauzer.js`, its words, and `trick()` in `stage.js` if it changes the screen |
+
+Then, in this order:
+
+1. Look at it: `node scripts/look-schnauzer.mjs OUT.png things bed kennel`, or `dogs howl chef`, `pictures theatre:3:normal`, `behind camp:9:hard`. Show Sam such a sheet before building on it.
+2. Raise `VERSION` in `scenes.js` and run `node card-server/pictures.mjs starter`. A card doesn't need this.
+3. `npm test` in `card-server/`. It fails if an album name, a word or a language is missing, or if a pose or a piece of clothing never comes up (then raise `VARIETY`).
+4. A minute of the night's work with the server's memory limit, as in [nightly.md](nightly.md).
+5. After a card or anything about hiding: `scripts/balance-schnauzer.mjs`. Then `ONLY=speed node tests/check-schnauzer.mjs`, which measures a slow phone.
+
+**What Sam likes here:** simple thin outlines, only a small tuft of hair, nobody upside down, few people, and lots of variety. Spiky hair, a cat, an upside-down dog and mist were all taken out again.
+
 ## New pictures every night
 
-`pictures.service` runs last, after the painter, the puzzles and the maps. It tries pictures for 40 minutes and keeps the best ones that are unlike each other: 24 and the picture of the day, and 24 for playing together. The page offers the last seven nights. When all are finished, "Surprise me" draws new ones in the browser, so nobody runs out. To run it by hand for a minute:
-
-    sudo systemctl edit --runtime pictures   # Environment=MINUTES=1
-    sudo systemctl start pictures
-    sudo journalctl -u pictures -n 20
+`pictures.service` runs last, after the painter, the puzzles and the maps. It tries pictures for 40 minutes and keeps the best ones that are unlike each other: 24 and the picture of the day, and 24 for playing together. The page offers the last seven nights. When all are finished, "Surprise me" draws new ones in the browser, so nobody runs out. To run it by hand for a few minutes, see [nightly.md](nightly.md).
 
 ## Fairness
 

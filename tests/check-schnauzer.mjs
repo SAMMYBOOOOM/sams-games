@@ -4,6 +4,7 @@
 // are still hiding theirs.
 //   node tests/check-schnauzer.mjs [https://sams-games.duckdns.org] [--shots=FOLDER]
 //   ONLY=menus, touch, mouse, behind, classic, race, seek, pass or online runs a part. They can run side by side.
+//   ONLY=speed measures how smooth it is at a sixth of this PC's speed, like a slow phone. Run it alone.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SchnauzerRooms } from "../card-server/schnauzer.mjs";
@@ -201,6 +202,19 @@ run("behind", async () => {
     expect((await p.run(`G().found.filter((f) => f !== null).length`)) === 1 && (await p.run(`G().hearts`)) === 5, `${place}: a tap finds one of them`); await p.shot("behind-after-" + place);
     await p.close();
   }
+});
+
+only === "speed" && run("speed", async () => {
+  const p = await person("speed", { wish: { tab: "classic", style: "colour", level: "hard" } }); await sleep(2500); await p.s("Emulation.setCPUThrottlingRate", { rate: 6 });
+  await p.run(`window.long = []; new PerformanceObserver((l) => l.getEntries().forEach((e) => long.push(Math.round(e.duration)))).observe({ entryTypes: ["longtask"] });`);
+  await p.click("#begin"); await p.playing();
+  console.log(`opening: ${await p.run("long.reduce((a, b) => a + b, 0)")} ms of work, ${await p.run("S().dogs.filter((d) => d.u !== undefined).length")} half behind something`);
+  await p.run(`window.times = []; { const s = S(), f = s.paint; s.paint = (n) => { const t = performance.now(); f.call(s, n); times.push(performance.now() - t); }; }`);
+  const told = async (what) => { const [n, mid, worst] = await p.run(`(() => { const l = times.splice(0).sort((a, b) => a - b); return [l.length, l[l.length >> 1], l[Math.floor(l.length * 0.95)]]; })()`); expect(n > 10 && worst < 16, `${what}: a frame takes ${mid.toFixed(1)} ms, and 95% are under ${worst.toFixed(1)}`); };
+  const slide = async () => { for (let k = 0; k < 3; k++) await p.drag([330, 400], [60, 380], { steps: 20, wait: 16 }); };
+  await slide(); await told("sliding");
+  for (const far of [6, 2]) { await p.touch("touchStart", [180, 400], [220, 400]); for (let i = 1; i <= 20; i++) { await p.touch("touchMove", [180 - i * far, 400], [220 + i * far, 400]); await sleep(16); } await p.touch("touchEnd"); await sleep(300); }
+  await told("zooming"); await slide(); await told("sliding while zoomed in"); await p.close();
 });
 
 run("seek", async () => {

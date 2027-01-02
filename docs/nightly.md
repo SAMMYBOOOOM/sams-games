@@ -31,6 +31,32 @@ Every online game gets a code such as `ABCDE-1`: the room's code, then the numbe
 
 Banqi isn't reviewed, since so much of it is luck.
 
-## Changing it
+## Adding or changing a night job
+
+Oracle holds the server at 25%, so the jobs run one after the other. On 1 January 2027 the plan was:
+
+| Job | Takes about | Ends near | More |
+| --- | --- | --- | --- |
+| `painter` | 95 minutes | 3:35 am | [ghost.md](ghost.md) |
+| `nightly` | 30 minutes, and the reviews | 4:10 am | this page |
+| `forge` | 60 minutes | 5:10 am | [dawn.md](dawn.md) |
+| `pictures` | 40 minutes | 5:50 am | [schnauzer.md](schnauzer.md) |
+
+Only about 72 busy minutes a day are needed (see [server.md](server.md)), so a new job should be there because it makes something worth having. Stop searching when more time no longer makes it better: measure how long a full set takes, as was done for the puzzles.
+
+- A new one needs a `.service` and a `.timer` in `deploy/`, `After=` all the others, its files in `scripts/deploy.sh`, and a place in Caddy if pages read what it makes. Copy `pictures.service`.
+- **Try it on the PC with the server's memory limit first.** The PC has plenty, so nothing looks wrong without this. On 1 January the picture job ran out of memory on the server though every test had passed. With that fault put back in, this line shows it within a minute:
+
+      MINUTES=1 PICTURES_DIR=SOME_EMPTY_FOLDER node --max-old-space-size=200 card-server/pictures.mjs
+
+- **Then once on the server, for a few minutes, before the night comes:**
+
+      sudo systemctl edit --runtime pictures   # Environment=MINUTES=8
+      sudo systemctl start --no-block pictures
+      cat /sys/fs/cgroup/system.slice/pictures.service/memory.peak   # while it runs, in bytes
+      sudo journalctl -u pictures -n 5
+      sudo systemctl revert pictures           # or the next night is short too
+
+## Changing the puzzles
 
 `ZONE`, `HOURS` and `PUZZLE_HOURS` are in `deploy/nightly.service`, and the starting time in `deploy/nightly.timer`. If you change the time, change the wording in `site/boards/text.js`, `daily/text.js` and `review/text.js` too. `PER_DAY` in `puzzles.mjs` sets how many puzzles there are. The time also matters for keeping the server: see [server.md](server.md).

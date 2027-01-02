@@ -53,6 +53,17 @@ Play Sit. Stay. Hide. with real touches: sliding, pinching and every clumsy touc
 
     node tests/check-schnauzer.mjs
     node tests/check-schnauzer.mjs https://sams-games.duckdns.org
+    ONLY=speed node tests/check-schnauzer.mjs               # on its own: how smooth it is on a slow phone
+
+After changing a card, how well they hide or the computers, see who wins. The three can run side by side, and take a few seconds:
+
+    node scripts/balance-schnauzer.mjs race 360
+    node scripts/balance-schnauzer.mjs people 150
+    node scripts/balance-schnauzer.mjs seek 60
+
+See new drawings on one sheet:
+
+    node scripts/look-schnauzer.mjs OUT.png pictures bedroom:5:normal laundry:7:hard:book
 
 Play Rowdy Blocks with the keyboard, with the keys on a phone's screen, two on one keyboard, and online. `ONLY=menus`, `keys`, `phone`, `modes` or `online` runs a part. They don't need each other, so they can run side by side:
 
@@ -91,19 +102,15 @@ Check that no English is left on any page, menu or settings box in the other lan
 
 ## Everything at once
 
-Two lanes side by side, then the two that must run alone. In Git Bash, from this folder. Leave `SITE` empty to test this folder instead of the live site. It shows each suite's exit code, so one that was cut off doesn't look like a pass:
+Two lanes side by side, then the two that must run alone. In Git Bash:
 
-    SITE=https://sams-games.duckdns.org; OUT=$(mktemp -d)
-    run() { local n=$1; shift; "$@" > "$OUT/$n.txt" 2>&1; echo "$n: exit $?, $(grep -c ^PASS "$OUT/$n.txt") passed"; }
-    part() { run "$1-$2" env ONLY=$2 node tests/check-$1.mjs $SITE; }
-    (for p in menus,looks road,phone; do part dawn $p; done; for p in menus phone online; do part arcade $p; done; for p in menus,daily investigator,events; do part ghost $p; done; for p in menus classic online; do part schnauzer $p; done; for p in computer online safe last; do part poker $p; done; run cards node tests/check-cards.mjs $SITE) &
-    (for p in keys,same online; do part dawn $p; done; for p in keys modes; do part arcade $p; done; for p in ghost online; do part ghost $p; done; for p in touch mouse behind race seek pass; do part schnauzer $p; done; for p in endless new chess more extras; do part boards $p; done; run sea node tests/check-sea.mjs $SITE
-     for p in arcade dawn site; do run languages-$p env ONLY=$p node tests/check-languages.mjs ${SITE:-site}; done) &
-    wait; run sounds node tests/check-sounds.mjs $SITE; run tabs node tests/check-tabs.mjs $SITE; grep ^FAIL "$OUT"/*.txt
+    bash tests/all.sh                                       # this folder, about 7 minutes
+    bash tests/all.sh https://sams-games.duckdns.org        # the live site, with the puzzles too
+    ONLY_SUITES="schnauzer languages" bash tests/all.sh     # only some, by the start of their names
+
+It shows each suite's exit code, so one that was cut off doesn't look like a pass, and says where the details are. Don't run `npm test` beside it, or deploy while it runs on the live site. On this folder the two "Manual" lines of `languages-site` always fail, because the manual is only in the built site. Put a new suite, or a new part of one, in `tests/all.sh` too.
 
 On the live site some online parts can fail this way, as two did on 1 January, because the server lets one address make or join only 30 rooms a minute. Wait a minute, and run each of those again on its own.
-
-For the live site, also run `check-live.mjs`, with and without `--touch`, and `check-languages.mjs` without `ONLY`.
 
 ## Options
 
@@ -122,6 +129,7 @@ For the live site, also run `check-live.mjs`, with and without `--touch`, and `c
 3. Compare with the previous commit if the cause isn't clear.
 4. Fix the cause, in the game or in the test. Don't loosen what is checked.
 5. For an online part, look at what the page itself says before anything else. "Too many tries" stood on the page while the PC and the connection were being measured.
+6. If a different thing fails each time, ask for the same thing many times in a small script and count the answers. That showed why one random picture was "missing" on the live site on 1 January: the test opened 80 connections in the same moment, and about 1 in 300 never connected. With 6, as a browser has, all 960 did.
 
 If many suites say "gave up", see how fast the PC is before looking for faults. The line below takes about 190 ms on our PC. On 1 January it took 1,700 for a while: the processor had dropped to about a quarter of its base speed. Measured the same day, that happens when every core is busy, and it ends when they aren't. We don't know why it drops so far. So `npm test` runs only 4 files at once, which takes no longer, and never beside the browser suites. `PATIENCE=3` before a browser suite gives it three times as long to finish. What it checks stays the same.
 
