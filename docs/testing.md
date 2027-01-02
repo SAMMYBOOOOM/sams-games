@@ -65,6 +65,18 @@ See new drawings on one sheet:
 
     node scripts/look-schnauzer.mjs OUT.png pictures bedroom:5:normal laundry:7:hard:book
 
+Play The House Always Moves: the menus, the board at four sizes, every minigame with a finger, the end of a party in every mode, and online with someone who loses the connection, someone who joins in the middle, and a big screen with two phones. `ONLY=menus`, `board`, `sizes`, `two`, `minis1` to `minis3`, `ends` to `ends3`, `daily`, `online` or `screen` runs a part. It makes the waiting shorter, or a party would take ten minutes:
+
+    node tests/check-party.mjs
+    node tests/check-party.mjs https://sams-games.duckdns.org
+    ONLY=speed node tests/check-party.mjs                   # on its own: how long a picture takes
+
+After changing a rule, a minigame or the computers, see who wins, and how long it takes:
+
+    node scripts/balance-party.mjs minis 100 jam,crackers
+    node scripts/balance-party.mjs board 1000 fair          # or skill, or modes
+    node scripts/balance-party.mjs tune 200 popcorn         # looks for fair values
+
 Play Rowdy Blocks with the keyboard, with the keys on a phone's screen, two on one keyboard, and online. `ONLY=menus`, `keys`, `phone`, `modes` or `online` runs a part. They don't need each other, so they can run side by side:
 
     node tests/check-arcade.mjs
@@ -146,6 +158,7 @@ Known causes:
 | "With a finger, a wild asks for a colour" failed in `check-poker.mjs` | No wild came up in 100 seconds, in 2 of 3 games measured on the live site. It now deals again until the first hand has one: 35 of 35 games finished |
 | `check-poker.mjs` gives up after 150 seconds with `ONLY=last` | **Probably** a long online round. Three took 10, 36 and 68 seconds, and a few go over 100 |
 | `reading 'state'` in `check-boards.mjs` with `ONLY=more` | **Probably** a busy PC: making the puzzles has a time limit, and a game was left with none. It happened once beside another suite, and passed alone and live |
+| The game on the page stands still, and nothing has failed | The test browser stops drawing a window that has been behind for a while: on 1 January it drew 0 pictures in half a second, and went on after `Page.bringToFront`. `document.hidden` still says false. Bring the page to the front while waiting, as `waitFor` in `check-party.mjs` does |
 | A test with two pages stops for good at a touch, after about 30 seconds | The browser marks the page behind as hidden and stops giving it touches. An empty page does the same. `Emulation.setFocusEmulationEnabled` prevents it, as in `check-schnauzer.mjs` |
 | "the game can be played to the end" failed in `check-ghost.mjs`, live only | A game alone took 39 to 83 seconds in 17 live games, all finished, and the test allowed 70. It now allows 120 |
 | "shogi puzzles" failed in `npm test` after 25 seconds | A slow processor: the search stops after 25 seconds. With every core busy the PC drops to about 28% of its base speed, and then too few puzzles are found. At full speed they take 1 to 5 seconds. `npm test` now runs 4 files at once. The same goes for the chess and xiangqi puzzles and "the night's work" |

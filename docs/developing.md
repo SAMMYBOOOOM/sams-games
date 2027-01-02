@@ -62,5 +62,5 @@ Most useful first. None of these has been started.
 2. **Fixed cards for tests.** Last Card and other card games are shuffled differently each time, so a test sometimes waits minutes for a card or the end of a round. If a test could choose the shuffle, it would be quicker and always the same.
 3. **Only the tests a change affects.** `tests/all.sh` runs everything, or the suites you name. It could work out from `git diff` which ones those are.
 4. **Unit tests on GitHub after each push.** They need no browser and no server.
-5. **Shared menus and waiting rooms.** The connection (`client.js`) and the open lobby (`lobby.js`) are shared, but `cards.js`, `shell.js`, `table.js`, `rowdy.js`, `dawn.js`, `ghost.js` and `schnauzer.js` each have their own menus and waiting room. Compare them before writing another.
+5. **Shared menus and waiting rooms.** The connection (`client.js`) and the open lobby (`lobby.js`) are shared, but `cards.js`, `shell.js`, `table.js`, `rowdy.js`, `dawn.js`, `ghost.js`, `schnauzer.js` and `party.js` each have their own menus and waiting room. Compare them before writing another.
 6. **Japanese checked by a native speaker.** Nobody has done this yet.

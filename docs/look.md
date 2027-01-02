@@ -43,7 +43,7 @@ The menu beside the night/day button sets the language for the whole site, and t
 | `words.js` | Everything on the pages, menus, settings and status lines |
 | `rules.js` | How to play each puzzle |
 
-The card room keeps its own wording in `site/cards/text.js`, the board games in `site/boards/text.js` and each game's own `text.js`, the poker games in `site/poker/text.js`, Rowdy Blocks in `site/arcade/rowdy/words.js`, Hold Till Dawn in `site/arcade/dawn/words.js`, The 2 A.M. Ghost in `names.js` and `words.js` in `site/ghost/`, Sit. Stay. Hide. in `site/schnauzer/words.js`, and the open lobby in `site/assets/lobby.js`. The full puzzle manual is only in English.
+The card room keeps its own wording in `site/cards/text.js`, the board games in `site/boards/text.js` and each game's own `text.js`, the poker games in `site/poker/text.js`, Rowdy Blocks in `site/arcade/rowdy/words.js`, Hold Till Dawn in `site/arcade/dawn/words.js`, The 2 A.M. Ghost in `names.js` and `words.js` in `site/ghost/`, Sit. Stay. Hide. in `site/schnauzer/words.js`, The House Always Moves in `site/party/words.js`, and the open lobby in `site/assets/lobby.js`. The full puzzle manual is only in English.
 
 ## Board colours
 

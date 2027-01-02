@@ -61,7 +61,7 @@ async function oneSwitch() {
   const label = () => p.run(`document.getElementById("sound").getAttribute("aria-label")`), wide = () => p.run("document.documentElement.scrollWidth - innerWidth");
   expect((await label()) === "Turn sound off", "sound is on at first");
   await p.press("sound");
-  for (const path of ["/cards/", "/boards/", "/boards/endless/", "/boards/daily/", "/poker/", "/poker/lastcard/", "/arcade/", "/arcade/rowdy/", "/arcade/dawn/", "/schnauzer/"]) {
+  for (const path of ["/cards/", "/boards/", "/boards/endless/", "/boards/daily/", "/poker/", "/poker/lastcard/", "/arcade/", "/arcade/rowdy/", "/arcade/dawn/", "/schnauzer/", "/party/"]) {
     await p.go(path, `document.getElementById("sound")`);
     const fits = (await wide()) <= 0 && (await p.run(`[...document.querySelectorAll(".bar-buttons > *")].every((b) => b.getBoundingClientRect().right <= innerWidth)`));
     if ((await label()) !== "Turn sound on" || !fits) expect(false, `${path}: the switch is off here too, and fits`);

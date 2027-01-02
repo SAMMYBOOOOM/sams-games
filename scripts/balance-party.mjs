@@ -1,0 +1,61 @@
+// Lets computers play The House Always Moves against each other and counts who wins. Nothing is changed.
+//   node scripts/balance-party.mjs minis [games] [id,id or kind]      every minigame: how long it takes, and whether skill and seats matter
+//   node scripts/balance-party.mjs tune [games] vacuum or popcorn            looks for fair values for each number of players
+//   node scripts/balance-party.mjs board [games] [fair, skill or modes]   whole games: seats, guests, allies, items, and how the modes come out
+import { MINIS, SKILL, begin, scores, step, think, won } from "../site/party/minis.js";
+
+const [what = "minis", count = "", only = ""] = process.argv.slice(2), pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "-"), sum = (l) => l.reduce((a, b) => a + b, 0);
+export function playMini(id, skills, seed, sides = null) {
+  const M = begin(id, skills.length, seed, sides), mem = skills.map(() => ({})); let n = 0; while (!M.over && n++ < 4000) step(M, skills.map((k, i) => think(M, i, k, mem[i])));
+  for (const p of M.P) for (const v of [p.x, p.z, p.y, p.s]) if (!Number.isFinite(v)) throw new Error(`${id}: something is not a number`); if (!M.over) throw new Error(`${id} never ended`); return { M, s: scores(M), won: won(M), secs: M.t / 30 };
+}
+if (process.argv[1]?.endsWith("balance-party.mjs") && what === "tune") { // finds the values of TUNED for one of them:  tune [games] vacuum|popcorn
+  const { TUNED } = await import("../site/party/minis-sides.js"), N = +count || 160, up = only === "vacuum", [low, high] = up ? [0.7, 1.35] : [10, 110], found = [0, 0];
+  for (let n = 2; n < 8; n++) { let a = low, b = high, got = 0; for (let k = 0; k < 7; k++) { const v = (a + b) / 2; TUNED[only][n] = v; let w = 0; for (let i = 0; i < N; i++) if (playMini(only, Array(n + 1).fill(SKILL.hard), i * 31 + n + k * 7, [[0], Array.from({ length: n }, (_, q) => q + 1)]).won === 0) w++; got = w / N; if (got > 0.4 === up) b = v; else a = v; } found.push(+((a + b) / 2).toFixed(3)); console.log(`${only}, one against ${n}: ${found.at(-1)}, alone wins ${pct(got, 1)}`); } console.log(JSON.stringify(found));
+}
+const best = (s) => { const m = Math.max(...s); return s.flatMap((v, i) => (v === m ? [i] : [])); };
+if (process.argv[1]?.endsWith("balance-party.mjs") && what === "minis") {
+  const N = +count || 60; for (const [id, G] of Object.entries(MINIS)) {
+    if (only && !only.split(",").includes(id) && !only.split(",").includes(G.kind)) continue; const t0 = performance.now(); let out = id.padEnd(10) + G.kind.padEnd(6); let ticks = 0;
+    if (G.kind === "all") { const long = { 2: [], 4: [], 8: [] }, seat = [0, 0, 0, 0]; let good = 0, ties = 0, two = 0; for (let i = 0; i < N; i++) { for (const n of [2, 4, 8]) { const r = playMini(id, Array(n).fill(SKILL.hard), i * 31 + n); long[n].push(r.secs); ticks += r.M.t; if (n === 4) { const b = best(r.s); if (b.length > 1) ties++; for (const q of b) seat[q] += 1 / b.length; } } const r = playMini(id, [SKILL.easy, SKILL.normal, SKILL.hard, SKILL.champion], i * 17 + 5), b = best(r.s); if (b.includes(3)) good += 1 / b.length; const d = playMini(id, [SKILL.normal, SKILL.hard], i * 13 + 3), c = best(d.s); if (c.includes(1)) two += 1 / c.length; }
+      out += `seconds for 2, 4, 8: ${[2, 4, 8].map((n) => (sum(long[n]) / N).toFixed(0)).join(", ").padEnd(11)} seats ${seat.map((s) => pct(s, N)).join(" ").padEnd(17)} the best of 4 wins ${pct(good, N).padEnd(5)} hard beats normal ${pct(two, N).padEnd(5)} shared ${pct(ties, N)}`; }
+    else if (G.kind === "teams") { let a = 0, good = 0, none = 0, l = 0; for (let i = 0; i < N; i++) { const sides = [[0, 2], [1, 3]], r = playMini(id, Array(4).fill(SKILL.hard), i * 31, sides); l += r.secs; ticks += r.M.t; const w = r.won ?? (r.s[0] === r.s[1] ? null : r.s[0] > r.s[1] ? 0 : 1); if (w === 0) a++; if (w === null) none++; const q = playMini(id, [SKILL.normal, SKILL.hard, SKILL.normal, SKILL.hard], i * 7 + 2, sides), v = q.won ?? (q.s[0] === q.s[1] ? null : q.s[0] > q.s[1] ? 0 : 1); if (v === 1) good++; } out += `seconds ${(l / N).toFixed(0).padEnd(4)} left side ${pct(a, N)}, drawn ${pct(none, N)}, hard beats normal ${pct(good, N)}`; }
+    else if (G.kind === "one") out += [3, 4, 6, 8].map((n) => { let a = 0, l = 0; for (let i = 0; i < N; i++) { const r = playMini(id, Array(n).fill(SKILL.hard), i * 31 + n, [[0], Array.from({ length: n - 1 }, (_, q) => q + 1)]); ticks += r.M.t; l += r.secs; if (r.won === 0) a++; } return `${n}: alone wins ${pct(a, N)} (${(l / N).toFixed(0)} s)`; }).join("  ");
+    else out += [1, 2, 4, 8].map((n) => `${n}: ` + ["easy", "normal", "hard", "champion"].map((k) => { let a = 0; for (let i = 0; i < N; i++) { const r = playMini(id, Array(n).fill(SKILL[k]), i * 31 + n); ticks += r.M.t; if (r.won) a++; } return pct(a, N); }).join("/")).join("  ") + "  beaten by easy/normal/hard/champion";
+    console.log(out + `  | ${((performance.now() - t0) * 1000 / ticks).toFixed(0)} µs a step`);
+  }
+}
+
+// --- Whole games --------------------------------------------------------------------------------------------------------------
+const { ALLIES, ITEMS } = await import("../site/party/data.js"), { act, lasts, miniDone, newGame, teamsOf, view, waiting } = await import("../site/party/rules.js"), { decide } = await import("../site/party/computer.js");
+const dice = (seed) => { const r = { rng: seed | 0 }; return () => { r.rng = (r.rng + 0x6d2b79f5) | 0; let t = r.rng; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+export function playGame(options, skills, seed, { quick = false, seen } = {}) {
+  const rnd = dice(seed * 7 + 1), S = newGame({ ...options, seed }); let steps = 0, at = 0, ms = 0;
+  const hear = () => { for (const e of S.log) if (e.i > at) { at = e.i; ms += lasts(e); seen?.(e, S); } };
+  while (S.phase !== "over") { if (++steps > 6000) throw new Error("The game never ended"); hear();
+    if (S.mini) { const m = S.mini; if (quick) miniDone(S, { scores: m.players.map(() => rnd()), won: m.kind === "all" || m.kind === "teams" ? null : m.kind === "boss" ? rnd() < 0.7 : rnd() < 0.5 ? 0 : 1 }); else { const sides = m.sides && m.sides.map((l) => l.map((p) => m.players.indexOf(p))), r = playMini(m.id, m.players.map((p) => skills[p]), m.seed, sides); ms += r.secs * 1000 + 6000; miniDone(S, { scores: r.s, won: r.won }); } continue; }
+    const p = waiting(S)[0]; if (p === undefined) throw new Error("Nobody is asked, and nothing happens"); const v = view(S, p), m = decide(v, p, skills[p], rnd); if (!act(S, p, m)) throw new Error(`Not allowed: ${S.ask.kind} ${JSON.stringify(m)}`); ms += S.ask?.kind === "choose" ? 0 : 300; }
+  hear(); return { S, ms };
+}
+if (process.argv[1]?.endsWith("balance-party.mjs") && what === "board") {
+  const part = (k) => !only || only === k, N = +count || 200, t0 = performance.now(), { GUESTS } = await import("../site/party/data.js"), quick = true; const table = (title, rows) => console.log(title + "\n  " + rows.map(([k, v]) => `${k} ${v}`).join("  "));
+  const run = (o, n, k, i, more) => playGame({ ...o, players: Array.from({ length: n }, (_, p) => ({ guest: GUESTS[(i * 5 + p) % 12], team: o.mode === "teams" ? p % 2 : undefined })) }, Array(n).fill(k), i * 13 + n, { quick, ...more });
+  const boards = ["table", "bath", "clock", "train", "theatre"], seat = Array(4).fill(0), guest = {}, ally = {}, item = {}; let crowns = [], coins = [], long = [], lastly = 0, total = 0;
+  if (part("fair")) { for (let i = 0; i < N; i++) { const had = Array.from({ length: 4 }, () => new Set()), used = Array.from({ length: 4 }, () => new Set()), { S, ms } = run({ board: boards[i % 5], rounds: 9 }, 4, SKILL.hard, i, { seen: (e) => { if (e.t === "ally") had[e.p].add(e.ally); if (e.t === "use") used[e.p].add(e.item); } }); const first = S.players.filter((w) => w.place === 1).length; long.push(ms);
+    S.players.forEach((w, p) => { const win = w.place === 1 ? 1 / first : 0; seat[p] += win; (guest[w.guest] ??= [0, 0])[0] += win; guest[w.guest][1]++; for (const a of had[p]) { (ally[a] ??= [0, 0])[0] += win; ally[a][1]++; } for (const a of used[p]) { (item[a] ??= [0, 0])[0] += win; item[a][1]++; } crowns.push(w.crowns); coins.push(w.coins); total++; }); }
+  const rate = (o) => Object.entries(o).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1]).map(([k, [w, n]]) => [k, `${pct(w, n)}(${n})`]);
+  console.log(`${N} classic games for 4 over 9 rounds, minigames left to chance: crowns each ${(sum(crowns) / total).toFixed(2)}, coins at the end ${(sum(coins) / total).toFixed(0)}, board ${(sum(long) / N / 60000).toFixed(1)} minutes without minigames`);
+  table("Who wins, by seat (25% is fair)", seat.map((w, i) => [i + 1, pct(w, N)])); table("By guest", rate(guest)); table("By ally, for whoever had it", rate(ally)); table("By item, for whoever used it", rate(item)); table("Never seen", Object.keys(ALLIES).filter((a) => !ally[a]).concat(Object.keys(ITEMS).filter((a) => !item[a])).map((k) => [k, ""])); }
+  const M = Math.ceil(N / 4); let better = 0; if (part("skill")) { for (let i = 0; i < M; i++) { const { S } = playGame({ board: boards[i % 5], rounds: 9, players: [0, 1, 2, 3].map((p) => ({ guest: GUESTS[(i + p * 3) % 12] })) }, [SKILL.easy, SKILL.normal, SKILL.hard, SKILL.champion], i + 9, { quick: false }); if (S.players[3].place === 1) better++; }
+  console.log(`With real minigames, the best of four computers wins ${pct(better, M)}`);
+  for (const style of ["casual", "competitive"]) { let b = 0; for (let i = 0; i < M; i++) { const { S } = playGame({ style, board: boards[i % 5], rounds: 9, players: [0, 1].map((p) => ({ guest: GUESTS[(i + p * 3) % 12] })) }, [SKILL.normal, SKILL.champion], i + 77, { quick: false }); if (S.players[1].place === 1) b++; } console.log(`  ${style}, two players: the better one wins ${pct(b, M)}`); } }
+  if (part("modes")) { for (const level of ["easy", "normal", "hard", "champion"]) console.log(`Against the House, ${level}: beaten by ` + [1, 2, 4, 8].map((n) => { let b = 0; for (let i = 0; i < M; i++) if (run({ mode: "house", level, board: boards[i % 5], rounds: 9 }, n, SKILL.hard, i).S.beat) b++; return `${n}: ${pct(b, M)}`; }).join("  "));
+  for (const n of [4, 6, 8]) { let a = 0; for (let i = 0; i < M; i++) { const { S } = run({ mode: "teams", board: boards[i % 5], rounds: 9 }, n, SKILL.hard, i); if (S.players[0].place === 1) a++; } console.log(`Teams of ${n / 2}: the first team wins ${pct(a, M)}`); }
+  for (const mode of ["cup", "squares"]) for (const n of [2, 4, 8]) { const w = Array(n).fill(0); let r = 0; for (let i = 0; i < M; i++) { const { S } = run({ mode, rounds: 9 }, n, SKILL.hard, i); r += S.round; const f = S.players.filter((q) => q.place === 1).length; S.players.forEach((q, p) => { if (q.place === 1) w[p] += 1 / f; }); } console.log(`${mode} for ${n}: ${(r / M).toFixed(1)} minigames, by seat ${w.map((x) => pct(x, M)).join(" ")}`); }
+  for (const b of boards) { let c = 0, k = 0; for (let i = 0; i < M; i++) { const { S } = run({ board: b, rounds: 9 }, 4, SKILL.hard, i); c += sum(S.players.map((w) => w.crowns)); k += 4; } console.log(`  ${b}: ${(c / k).toFixed(2)} crowns each`); } }
+  console.log(`${((performance.now() - t0) / 1000).toFixed(0)} s`);
+}
+if (process.argv[1]?.endsWith("balance-party.mjs") && what === "goals") { // against the House: crowns less the Host's, for the goals in goalOf()
+  const N = +count || 100, { GUESTS } = await import("../site/party/data.js"), boards = ["table", "bath", "clock", "train", "theatre"];
+  for (const level of ["easy", "normal", "hard", "champion"]) for (const rounds of [6, 9, 16]) console.log(level.padEnd(9), String(rounds).padStart(2), "rounds:", [1, 2, 4, 6, 8].map((n) => { const got = []; let beat = 0, goal; for (let i = 0; i < N; i++) { const { S } = playGame({ mode: "house", level, board: boards[i % 5], rounds, players: Array.from({ length: n }, (_, p) => ({ guest: GUESTS[(i + p) % 12] })) }, Array(n).fill(SKILL.hard), i, { quick: true }); got.push(sum(S.players.map((w) => w.crowns)) - S.house.crowns); goal = S.house.goal; if (S.beat) beat++; } got.sort((a, b) => a - b); const q = (f) => got[Math.floor(f * (N - 1))]; return `${n}: ${q(0.25)}/${q(0.5)}/${q(0.75)} goal ${goal} beaten ${pct(beat, N)}`; }).join("  "));
+}
