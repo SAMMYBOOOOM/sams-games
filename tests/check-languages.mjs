@@ -15,7 +15,7 @@ giveUp(80);
 const list = readFileSync(join(import.meta.dirname, "../site/puzzles/index.html"), "utf8");
 const games = [...list.matchAll(/href="play\/(\w+)\.html"/g)].map((m) => m[1]).filter((g) => !process.env.ONLY || process.env.ONLY.split(",").includes(g));
 // Names, and letters that mean the same in every language.
-const FINE = /Happy|WASD|NDcube|three\.js|\bMIT\b|Sit\. Stay\. Hide\.|BoxHead|Sean Cooper|Chaos Wastes|Vermintide|\bRogue\b|Sam's Games|The Tetris Company|Tetris|Alexey Pajitnov|\bCPU\b|UNO|Battleship|Hasbro|Merle Robbins|Mattel|The Gang|John Cooper|Kory Heath|Kosmos|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Mysterium|Libellud|Oleksandr Nevskiy|Oleg Sidorenko|Art Institute of Chicago|Pearson Scott Foresman|Wikimedia Commons|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|Enter|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
+const FINE = /Happy|WASD|NDcube|three\.js|\bMIT\b|Sit\. Stay\. Hide\.|BoxHead|Sean Cooper|Chaos Wastes|Vermintide|\bRogue\b|Sam's Games|The Tetris Company|Tetris|Alexey Pajitnov|\bCPU\b|UNO|Battleship|Hasbro|Monopoly|Mega|Cheaters|Empire|Deal No Mercy|Deal|Merle Robbins|Mattel|The Gang|John Cooper|Kory Heath|Kosmos|Simon Tatham('s Portable Puzzle Collection)?|Lovecraft Letter|Seiji Kanai|Nicolas Bongiu|Vincent Dutrait|Alderac Entertainment Group|Mysterium|Libellud|Oleksandr Nevskiy|Oleg Sidorenko|Art Institute of Chicago|Pearson Scott Foresman|Wikimedia Commons|Gobblet Gobblers|Thierry Denoual|Blue Orange Games|Ctrl|Enter|ABCDE|ABC|Backspace|Shift|\bID\b|\bOK\b/g;
 const LEFT = `(() => { const out = new Set(), fine = ${FINE};
   const add = (t) => { if (/[A-Za-z]{2,}/.test(t.replace(fine, ""))) out.add(t.trim().replace(/\\s+/g, " ").slice(0, 90)); };
   const walk = document.createTreeWalker(document.body, 4);
@@ -204,7 +204,12 @@ for (const [l, home, room, puzzle, tag] of [["zh", "紙牌室", "紙牌室", "�
   for (const tab of ["classic", "daily", "race", "seek", "together"]) { await v.run(`document.getElementById("tab-${tab}").click(); document.querySelectorAll("details").forEach((d) => { d.open = true; })`); await new Promise((r) => setTimeout(r, 200)); shown.push(...(await v.run(LEFT))); }
   await v.run(`document.getElementById("tab-classic").click(); document.getElementById("begin").click()`); await new Promise((r) => setTimeout(r, 900)); shown.push(...(await v.run(LEFT)));
   report((await v.run("document.title")).includes(l === "zh" ? "雪納瑞躲貓貓" : "かくれシュナウザー") && !shown.length, `Sit. Stay. Hide. in ${l}`, [...new Set(shown)].join(" | "));
-  await v.go("/party/");
+  await v.go("/party/rent/");
+  const due = []; for (const tab of ["classic", "big", "sticky", "tower", "deal", "mercy", "duck"]) { await v.run(`document.getElementById("tab-${tab}").click(); document.querySelectorAll("details").forEach((d) => { d.open = true; })`); await new Promise((r) => setTimeout(r, 120)); due.push(...(await v.run(LEFT))); }
+  await v.run(`document.getElementById("begin").click()`); await new Promise((r) => setTimeout(r, 1500)); due.push(...(await v.run(LEFT)));
+  report((await v.run("document.title")).includes(l === "zh" ? "房租到期" : "家賃のお時間") && !due.length, `Rent Is Due in ${l}`, [...new Set(due)].join(" | "));
+  await v.go("/party/"); report(!(await v.run(LEFT)).length, `Party games in ${l}`, (await v.run(LEFT)).join(" | "));
+  await v.go("/party/house/");
   const told = []; for (const tab of ["classic", "teams", "house", "cup", "squares", "daily"]) { await v.run(`document.getElementById("tab-${tab}").click(); document.querySelectorAll("details").forEach((d) => { d.open = true; })`); await new Promise((r) => setTimeout(r, 120)); told.push(...(await v.run(LEFT))); }
   await v.run(`document.getElementById("tab-classic").click(); document.getElementById("begin").click()`); await new Promise((r) => setTimeout(r, 1500)); told.push(...(await v.run(LEFT)));
   report((await v.run("document.title")).includes(l === "zh" ? "豪宅大風吹" : "動く館の夜会") && !told.length, `The House Always Moves in ${l}`, [...new Set(told)].join(" | "));

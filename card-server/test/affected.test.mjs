@@ -7,7 +7,7 @@ import { ONLINE, suites } from "../../tests/affected.mjs";
 
 const root = join(import.meta.dirname, "../.."), of = (...files) => suites(files).list.sort();
 test("a change in one game asks for that game's tests, and a shared file for everyone's", () => {
-  assert.deepEqual(of("site/party/rules.js", "docs/party.md"), ["languages-site", "open", "party", "sounds"]);
+  assert.deepEqual(of("site/party/rules.js", "docs/party.md"), ["languages-site", "open", "party", "sounds"]); assert.deepEqual(of("site/party/rent/rules.js"), ["languages-site", "open", "rent", "sounds"]);
   assert.deepEqual(of("card-server/ghost.mjs"), ["ghost", "open"]); assert.deepEqual(of("docs/look.md", "README.md", "scripts/balance-dawn.mjs", "card-server/test/game.test.mjs"), ["open"]);
   assert.deepEqual(of("site/arcade/dawn/rules.js"), ["dawn", "languages-dawn", "open", "sounds"]); assert.deepEqual(of("site/assets/words.js", "site/index.html"), ["languages", "open"]);
   for (const f of ["site/assets/client.js", "site/assets/rooms.css", "tests/browser.mjs", "scripts/serve.mjs", "site/something/new.js", "unknown"]) assert.deepEqual(of("docs/look.md", f), ["all"], f);

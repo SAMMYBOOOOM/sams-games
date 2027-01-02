@@ -28,7 +28,9 @@ Look here before writing it again.
 | Needed | Take it from |
 | --- | --- |
 | The page's frame, the three languages, sound and the theme | `site/ghost/index.html` |
-| Menu with picture tabs, choices that are remembered, a waiting room | `site/party/party.js`, the newest |
+| Menu with picture tabs, choices that are remembered, a waiting room | `site/party/rent/page.js`, the newest |
+| A game of turns with questions, acted out one by one, on a 3D board or a card table | `show.js` and `table.js` in `site/party/rent/` |
+| Every question of a game checked at four screen sizes | `asked()` in `tests/check-rent.mjs` |
 | Online, taking turns | `ghost.mjs`: time limits, and computers in empty seats |
 | Online, everyone acts a few times a second | Rowdy Blocks, in [arcade.md](arcade.md) |
 | Online, everyone moves all the time | The server runs the game, and each page plays ahead so that your own player moves at once: `Host` and `Ahead` in `site/party/host.js`. They know nothing of the page |

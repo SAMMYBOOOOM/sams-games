@@ -8,6 +8,7 @@ import { DawnRooms } from "../card-server/dawn.mjs";
 import { GhostRooms } from "../card-server/ghost.mjs";
 import { PartyRooms } from "../card-server/party.mjs";
 import { PokerRooms } from "../card-server/poker.mjs";
+import { RentRooms } from "../card-server/rent.mjs";
 import { Rooms } from "../card-server/rooms.mjs";
 import { SchnauzerRooms } from "../card-server/schnauzer.mjs";
 import { attach } from "../card-server/server.mjs";
@@ -15,8 +16,8 @@ import { serve } from "../scripts/serve.mjs";
 import { giveUp, launch, sleep } from "./browser.mjs";
 
 // Every page with a game. A new one goes here, and a new room server in DOORS
-const PAGES = ["/", "/puzzles/", "/cards/", "/boards/", ...["endless", "matryoshka", "ultimate", "chess", "xiangqi", "shogi", "banqi", "sea", "salvo", "powers", "daily"].map((g) => `/boards/${g}/`), "/poker/", ...["big2", "doudizhu", "safecrackers", "lastcard"].map((g) => `/poker/${g}/`), "/arcade/", "/arcade/rowdy/", "/arcade/dawn/", "/ghost/", "/schnauzer/", "/party/"];
-const DOORS = { "/cards/ws": Rooms, "/boards/ws": BoardRooms, "/poker/ws": PokerRooms, "/arcade/ws": ArcadeRooms, "/dawn/ws": DawnRooms, "/ghost/ws": GhostRooms, "/schnauzer/ws": SchnauzerRooms, "/party/ws": PartyRooms };
+const PAGES = ["/", "/puzzles/", "/cards/", "/boards/", ...["endless", "matryoshka", "ultimate", "chess", "xiangqi", "shogi", "banqi", "sea", "salvo", "powers", "daily"].map((g) => `/boards/${g}/`), "/poker/", ...["big2", "doudizhu", "safecrackers", "lastcard"].map((g) => `/poker/${g}/`), "/arcade/", "/arcade/rowdy/", "/arcade/dawn/", "/ghost/", "/schnauzer/", "/party/", "/party/house/", "/party/rent/"];
+const DOORS = { "/cards/ws": Rooms, "/boards/ws": BoardRooms, "/poker/ws": PokerRooms, "/arcade/ws": ArcadeRooms, "/dawn/ws": DawnRooms, "/ghost/ws": GhostRooms, "/schnauzer/ws": SchnauzerRooms, "/party/ws": PartyRooms, "/rent/ws": RentRooms };
 let base = process.argv[2]?.replace(/\/$/, "");
 if (!base) { const local = await serve(join(import.meta.dirname, "../site"), 0); attach(local.server, Object.fromEntries(Object.entries(DOORS).map(([path, Kind]) => [path, new Kind()]))); base = local.base; }
 giveUp(100);

@@ -19,7 +19,8 @@ live() { [ -n "$SITE" ] && run "$@"; }
  for p in menus phone online; do part arcade $p; done
  for p in menus,daily investigator,events; do part ghost $p; done
  for p in computer online safe last; do part poker $p; done
- for p in menus,two board minis1 ends ends2 online; do part party $p; done
+ for p in menus,two board minis1 sizes2 ends ends2 online; do part party $p; done
+ for p in menus,folder phone pc play1 screen; do part rent $p; done
  run cards node tests/check-cards.mjs $SITE
  live live node tests/check-live.mjs "$SITE") &
 (for p in touch mouse behind race seek pass; do part schnauzer $p; done
@@ -27,7 +28,8 @@ live() { [ -n "$SITE" ] && run "$@"; }
  for p in keys modes; do part arcade $p; done
  for p in ghost online; do part ghost $p; done
  for p in endless new chess more extras; do part boards $p; done
- for p in sizes minis2 minis3 ends3 daily screen; do part party $p; done
+ for p in board2 sizes minis2 minis3 ends3 daily screen; do part party $p; done
+ for p in small wide play2 play3 two online; do part rent $p; done
  run sea node tests/check-sea.mjs $SITE
  for p in arcade dawn site; do run languages-$p env ONLY=$p node tests/check-languages.mjs "${SITE:-site}"; done
  live languages node tests/check-languages.mjs "$SITE"

@@ -6,16 +6,16 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const GAMES = "schnauzer dawn arcade ghost poker boards sea party cards".split(" "), ALL = "all", none = [];
+const GAMES = "rent schnauzer dawn arcade ghost poker boards sea party cards".split(" "), ALL = "all", none = [];
 // One part for each game with people online: what a change to the room server could break
-export const ONLINE = ["schnauzer-online", "dawn-online", "arcade-online", "ghost-online", "poker-online", "boards-more", "sea", "party-online", "cards"];
+export const ONLINE = ["rent-online", "schnauzer-online", "dawn-online", "arcade-online", "ghost-online", "poker-online", "boards-more", "sea", "party-online", "cards"];
 const RULES = [ // the first that fits counts
-  [/^(docs|patches|painter)\/|^[^/]+\.(md|txt)$|^\.git|^scripts\/(balance|look|stuck|faces|make|build|style|setup)|^card-server\/(test|mate|nightly|puzzles|review|forge|archive|dreams|pictures)|^card-server\/package|^deploy\/(nightly|forge|painter|pictures|setup)/, none],
+  [/^(docs|patches|painter)\/|^[^/]+\.(md|txt)$|^\.git|^scripts\/(balance|tune|clash|places|look|stuck|faces|make|build|style|setup)|^card-server\/(test|mate|nightly|puzzles|review|forge|archive|dreams|pictures)|^card-server\/package|^deploy\/(nightly|forge|painter|pictures|setup)/, none],
   [/^tests\/check-languages/, ["languages"]], [/^tests\/check-(sounds|tabs|open|live)/, (f) => [f[1]]], [/^tests\/check-([a-z]+)\.mjs/, (f) => [f[1]]], [/^tests\/(all\.sh|affected\.mjs)/, none],
   [/^site\/assets\/words\.js/, ["languages"]], [/^site\/assets\/sound\.js/, ["sounds"]], [/^site\/assets\/rules\.js|^site\/puzzles\//, ["languages", "live"]], [/^site\/index\.html/, ["languages-site"]],
-  [/^site\/arcade\/dawn\//, ["dawn", "languages-dawn", "sounds"]], [/^site\/arcade\//, ["arcade", "languages-arcade", "sounds"]], [/^site\/boards\//, ["boards", "sea", "languages-site", "sounds", "tabs"]], [/^site\/poker\//, ["poker", "languages-site", "sounds", "tabs"]], [/^site\/(schnauzer|ghost|cards|party)\//, (f) => [f[1], "languages-site", "sounds"]],
+  [/^site\/arcade\/dawn\//, ["dawn", "languages-dawn", "sounds"]], [/^site\/arcade\//, ["arcade", "languages-arcade", "sounds"]], [/^site\/boards\//, ["boards", "sea", "languages-site", "sounds", "tabs"]], [/^site\/poker\//, ["poker", "languages-site", "sounds", "tabs"]], [/^site\/party\/(rent\/|index)/, ["rent", "languages-site", "sounds"]], [/^site\/party\/(stage|guests|kit|light|paper|places|three|qr|icons)|^site\/party\/party\.css/, ["party", "rent", "languages-site", "sounds"]], [/^site\/(schnauzer|ghost|cards|party)\//, (f) => [f[1], "languages-site", "sounds"]],
   [/^deploy\/Caddyfile/, [...ONLINE, "live"]],
-  [/^card-server\/(arcade|boards|dawn|ghost|party|poker|schnauzer)\.mjs/, (f) => [f[1], ...(f[1] === "boards" ? ["sea"] : [])]], [/^card-server\/deep\.mjs/, ["cards"]], [/^card-server\/|^deploy\/cards|^scripts\/(deploy|config)/, ONLINE],
+  [/^card-server\/(arcade|boards|dawn|ghost|party|poker|rent|schnauzer)\.mjs/, (f) => [f[1], ...(f[1] === "boards" ? ["sea"] : f[1] === "party" ? ["rent-online"] : [])]], [/^card-server\/deep\.mjs/, ["cards"]], [/^card-server\/|^deploy\/cards|^scripts\/(deploy|config)/, ONLINE],
 ];
 export function suites(files) { // what is needed, and which file asked for it
   const why = new Map(); for (const file of files) { const r = RULES.find(([x]) => x.test(file)), list = r ? (typeof r[1] === "function" ? r[1](file.match(r[0])) : r[1]) : [ALL]; for (const s of list) if (!why.has(s)) why.set(s, file); }

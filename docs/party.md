@@ -1,6 +1,6 @@
 # The House Always Moves
 
-`/party/` is a 3D party board game for 1 to 8, in the spirit of Super Mario Party. Sam approved the plan, the name and the look on 1 January 2027. The guests are things from around the house, and the board keeps changing. Its characters, pictures, wording and code are our own, and the credit is in the README and under "How to play".
+`/party/house/` is a 3D party board game for 1 to 8, in the spirit of Super Mario Party. Sam approved the plan, the name and the look on 1 January 2027. The guests are things from around the house, and the board keeps changing. Its characters, pictures, wording and code are our own, and the credit is in the README and under "How to play".
 
 ## Ways to play
 

@@ -24,14 +24,14 @@ export function crownMesh() {
   for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU, x = Math.sin(a), z = Math.cos(a); k.cone(0, [x * 0.39, 0.06, z * 0.39], 0.19, 0.5, gold, { rot: [z * 0.16, 0, -x * 0.16], seg: 12 }); k.ball(0, [x * 0.47, 0.57, z * 0.47], 0.095, paint("#ff5a6e", { r: 0.15 }), { seg: [12, 9] }); k.ball(0, [x * 0.445, -0.01, z * 0.445], [0.07, 0.07, 0.05], paint(i % 2 ? "#5cc8ff" : "#fffdf6", { r: 0.15 }), { rot: [0, a, 0], seg: [10, 7] }); }
   return new Mesh(k.geometry(), clay({ rimMuch: 0.25 }));
 }
-function dieMesh(colour) {
+export function dieMesh(colour) {
   const k = new Clay(1), dot = paint("#fffdf6", { r: 0.4 }), q = 0.361, two = [[-1, -1], [1, 1]], four = [...two, [-1, 1], [1, -1]];
   k.box(0, [0, 0, 0], [0.72, 0.72, 0.72], paint(colour, { r: 0.3 }), { bevel: 0.1 });
   for (const [list, f] of [[[[0, 0]], (x, y) => [x, y, q]], [[...four, [-1, 0], [1, 0]], (x, y) => [x, y, -q]], [two, (x, y) => [q, x, y]], [[...four, [0, 0]], (x, y) => [-q, x, y]], [[...two, [0, 0]], (x, y) => [x, q, y]], [four, (x, y) => [x, -q, y]]]) for (const [x, y] of list) { const p = f(x * 0.17, y * 0.17); k.ball(0, p, p.map((v) => (Math.abs(v) === q ? 0.014 : 0.07)), dot, { seg: [12, 6] }); }
   return new Mesh(k.geometry(), clay({ rimMuch: 0.2 }));
 }
 // Follows something smoothly, without ever jumping or going too far
-class Chase { constructor() { this.v = V(0, 0, 0); } to(at, goal, secs, dt) { if (!dt) return; const w = 2 / secs, x = w * dt, f = 1 / (1 + x + 0.48 * x * x + 0.235 * x ** 3); for (const q of ["x", "y", "z"]) { const d = at[q] - goal[q], m = (this.v[q] + w * d) * dt; this.v[q] = (this.v[q] - w * m) * f; at[q] = goal[q] + (d + m) * f; } } }
+export class Chase { constructor() { this.v = V(0, 0, 0); } to(at, goal, secs, dt) { if (!dt) return; const w = 2 / secs, x = w * dt, f = 1 / (1 + x + 0.48 * x * x + 0.235 * x ** 3); for (const q of ["x", "y", "z"]) { const d = at[q] - goal[q], m = (this.v[q] + w * d) * dt; this.v[q] = (this.v[q] - w * m) * f; at[q] = goal[q] + (d + m) * f; } } }
 
 // A soft shadow and a ring in the player's colour under everyone, all in one drawing
 export class Feet {
@@ -45,14 +45,14 @@ export class Feet {
   done() { this.mesh.count = this.n; for (const q of [this.mesh.instanceMatrix, this.rings, this.darks]) q.needsUpdate = true; }
 }
 export class Table {
-  constructor(canvas, { place = "table", tiles = null, seed = 7, state = 0 } = {}) {
+  constructor(canvas, { place = "table", tiles = null, seed = 7, state = 0, board = BOARDS[place], build = PLACES[place] } = {}) { // another game can bring its own board, and how to build it
     this.picture = new Picture(canvas);
-    Object.assign(this, { canvas, board: BOARDS[place], v: 0, t: 0, quick: 1, jobs: [], guests: [], zoom: 1, yaw: 0, tilt: 0, mode: "far", subject: null, rnd: dice(seed), dummy: new Object3D(), press: new Map() });
+    Object.assign(this, { canvas, board, v: 0, t: 0, quick: 1, jobs: [], guests: [], zoom: 1, yaw: 0, tilt: 0, mode: "far", subject: null, rnd: dice(seed), dummy: new Object3D(), press: new Map() });
     const s = (this.scene = new Scene()); this.light = lights(); s.add(this.light); this.v = state;
-    this.place = PLACES[place](this.board); s.add(this.place.group); this.place.pose(state); s.background = backdrop(...this.place.sky);
+    this.place = build(this.board); s.add(this.place.group); this.place.pose(state); s.background = backdrop(...this.place.sky);
     const sh = this.light.key.shadow; sh.autoUpdate = false; sh.needsUpdate = true;
-    this.lay(tiles ?? layTiles(this.board, this.rnd)); this.feet = new Feet(s, 44);
-    this.crowns = []; this.crownsTo([this.board.crowns[5]]); this.marks = new Map();
+    this.lay(tiles ?? (board.crowns ? layTiles(board, this.rnd) : {})); this.feet = new Feet(s, 44);
+    this.crowns = []; if (board.crowns) this.crownsTo([board.crowns[5]]); this.marks = new Map();
     this.camera = new PerspectiveCamera(32, 1, 0.5, 140); this.eye = V(0, 20, 26); this.aim = V(0, 0, 0); this.eyeTo = V(0, 20, 26); this.aimTo = V(0, 0, 0); this.chase = [new Chase(), new Chase()];
     this.look("far", true);
   }
@@ -112,22 +112,22 @@ export class Table {
   }
   arrive(g, id, hard) { g.at = id; this.tap(id, hard); if (g.count) { g.count.n--; if (g.count.n > 0) g.count.show(g.count.n); else g.count.end(); } g.go.step?.(id); }
   finish(g) { const { done } = g.go; g.go = null; this.settle(); done(); }
-  stride(g, dt) { // one moment of walking: gives how the body is moving
+  stride(g, dt) { // one moment of walking: gives how the body is moving. lift: over somebody, first up and then along
     const w = g.go, { move, pace, high } = g.fig.about, a = w.pts[w.i], b = w.pts[w.i + 1], n = w.i, last = w.pts.length - 2;
     const turn = () => { const d = b.clone().sub(a); if (Math.hypot(d.x, d.z) > 0.05) g.faceTo = Math.atan2(d.x, d.z); };
     if (move === "hop" || move === "flip" || move === "inch") {
       turn(); const crawl = move === "inch", climb = b.y - a.y, long = pace * keep((w.far[w.i + 1] - w.far[w.i]) / 1.9, 0.6, 1.3) + Math.max(0, climb) * 0.08;
       if (!crawl && w.crouch > 0) { w.crouch -= dt; w.u = 0; if (w.crouch > 0) return { kind: "crouch", u: 1 - w.crouch / w.most, n }; }
-      w.u = Math.min(1, w.u + dt / long); const u = w.u, q = crawl ? smooth(0.12, 0.92, u) : u; g.pos.lerpVectors(a, b, q); const jump = (crawl ? (Math.abs(climb) > 0.15 ? 0.3 : 0) : high) + Math.max(0, climb) * 0.45 + Math.max(0, w.far[w.i + 1] - w.far[w.i] - 3.2) * 0.5; g.up = 4 * jump * q * (1 - q);
+      w.u = Math.min(1, w.u + dt / long); const u = w.u, over = w.lift?.[w.i] ?? 0, q = crawl ? smooth(0.12, 0.92, u) : over ? smooth(0.22, 0.8, u) : u, r = over ? u : q; g.pos.lerpVectors(a, b, q); const jump = (crawl ? (Math.abs(climb) > 0.15 ? 0.3 : 0) : high) + Math.max(0, climb) * 0.45 + Math.max(0, w.far[w.i + 1] - w.far[w.i] - 3.2) * 0.5 + over; g.up = 4 * jump * r * (1 - r);
       if (u === 1) { g.up = 0; w.i++; w.u = 0; w.crouch = w.most = w.i > last ? 0 : 0.07; if (!crawl) g.fig.land(1); this.arrive(g, w.ids[w.i - 1], crawl ? 0.5 : 1); if (w.i > last) this.finish(g); }
       return { kind: crawl ? "go" : "air", u, n, speed: 4 };
     }
     // The others keep going: they gather speed, take the bends in a curve, and slow down at the end
     const all = w.far.at(-1), top = 1.95 / pace, ice = move === "slide"; w.v = Math.min(w.v + (ice ? 11 : 16) * dt, top, Math.sqrt(2 * (ice ? 20 : 13) * Math.max(0, all - w.d)) + 0.3); w.d = Math.min(all, w.d + w.v * dt);
     while (w.i < last && w.d >= w.far[w.i + 1]) { w.i++; this.arrive(g, w.ids[w.i - 1], 0.45); }
-    const i = w.i, P = (k) => w.pts[keep(k, 0, last + 1)], [p0, p1, p2, p3] = [P(i - 1), P(i), P(i + 1), P(i + 2)], u = keep((w.d - w.far[i]) / (w.far[i + 1] - w.far[i] || 1), 0, 1), c = (x, y, z, q) => 0.5 * (2 * y + (z - x) * u + (2 * x - 5 * y + 4 * z - q) * u * u + (3 * y - x - 3 * z + q) * u ** 3), climb = p2.y - p1.y, leap = Math.max(0, w.far[i + 1] - w.far[i] - 3.2), hop = Math.abs(climb) > 0.15 || leap > 0;
+    const i = w.i, P = (k) => w.pts[keep(k, 0, last + 1)], [p0, p1, p2, p3] = [P(i - 1), P(i), P(i + 1), P(i + 2)], over = w.lift?.[i] ?? 0, r = keep((w.d - w.far[i]) / (w.far[i + 1] - w.far[i] || 1), 0, 1), u = over ? smooth(0.22, 0.8, r) : r, c = (x, y, z, q) => 0.5 * (2 * y + (z - x) * u + (2 * x - 5 * y + 4 * z - q) * u * u + (3 * y - x - 3 * z + q) * u ** 3), climb = p2.y - p1.y, leap = Math.max(0, w.far[i + 1] - w.far[i] - 3.2) + 2 * over, hop = Math.abs(climb) > 0.15 || leap > 0;
     const x = c(p0.x, p1.x, p2.x, p3.x), z = c(p0.z, p1.z, p2.z, p3.z), dx = x - g.pos.x, dz = z - g.pos.z; if (Math.hypot(dx, dz) > 0.002) g.faceTo = Math.atan2(dx, dz);
-    g.pos.set(x, p1.y + climb * (hop ? smooth(0.15, 0.7, u) : u), z); g.up = hop ? 4 * (0.28 + Math.max(0, climb) * 0.5 + leap * 0.5) * u * (1 - u) : 0; if (hop && !w.air) w.air = true; if (!hop && w.air) { w.air = false; g.fig.land(0.7); }
+    g.pos.set(x, p1.y + climb * (hop ? smooth(0.15, 0.7, u) : u), z); g.up = hop ? 4 * (0.28 + Math.max(0, climb) * 0.5 + leap * 0.5) * r * (1 - r) : 0; if (hop && !w.air) w.air = true; if (!hop && w.air) { w.air = false; g.fig.land(0.7); }
     if (w.d >= all) { const f = g.faceTo; g.up = 0; if (ice) g.slip = { s: Object.assign(new Spring(0, 70, 8), { d: 3.6 }), x: Math.sin(f), z: Math.cos(f) }; else g.fig.land(0.35); this.arrive(g, w.ids.at(-1), 0.6); this.finish(g); }
     return { kind: hop && ice ? "air" : "go", u, n: i, speed: w.v };
   }

@@ -27,8 +27,8 @@
 </a>
 <a class="folder" href="/party/">
 <div class="stack" id="partyart"></div>
-<h2>The House Always Moves</h2>
-<p>A 3D party board game with minigames, for 1 to 8. Phones can be the controllers.</p>
+<h2>Party games</h2>
+<p>3D board games for 1 to 8: minigames and crowns, or streets and rent. Phones can be the controllers.</p>
 </a>
 <a class="folder" href="/cards/">
 <div class="stack" id="cardart"></div>
@@ -64,7 +64,8 @@ fetch("/ghost/pictures/latest.json").then((r) => r.json()).then((x) => dreams(`/
 import { PICTURES as HAPPY } from "/schnauzer/art.js";
 document.getElementById("schnauzerart").innerHTML = [HAPPY.classic(), HAPPY.seek(), HAPPY.race(), HAPPY.together()].join("");
 import { PICTURES as PARTY } from "/party/icons.js";
-document.getElementById("partyart").innerHTML = [PARTY.classic(), PARTY.house(), PARTY.cup(), PARTY.daily()].join("");
+import { HOME as RENT, PICTURES as TOWN } from "/party/rent/pictures.js";
+document.getElementById("partyart").innerHTML = [RENT(), PARTY.classic(), PARTY.house(), TOWN.duck()].join("");
 import { art } from "/cards/art.js";
 document.getElementById("cardart").innerHTML = [["court", 9], ["fox", 7], ["space", 1], ["tea", 6]].map(([t, c]) => art(t, c)).join("");
 import { PICTURES, fan } from "/poker/art.js";

@@ -44,5 +44,5 @@ Most useful first. None of these has been started.
 1. **Copies of the private files.** Git ignores the server key, `notes.txt` and `HANDOFF.md`, so losing the PC could lose them. Keep a copy somewhere private.
 2. **Fixed cards for tests.** Last Card and other card games are shuffled differently each time, so a test sometimes waits minutes for a card or the end of a round. If a test could choose the shuffle, it would be quicker and always the same.
 3. **Unit tests on GitHub after each push.** They need no browser and no server.
-4. **Shared menus and waiting rooms.** The connection (`client.js`) and the open lobby (`lobby.js`) are shared, but `cards.js`, `shell.js`, `table.js`, `rowdy.js`, `dawn.js`, `ghost.js`, `schnauzer.js` and `party.js` each have their own menus and waiting room. Compare them before writing another.
+4. **Shared menus and waiting rooms.** The connection (`client.js`) and the open lobby (`lobby.js`) are shared, but `cards.js`, `shell.js`, `table.js`, `rowdy.js`, `dawn.js`, `ghost.js`, `schnauzer.js`, `party.js` and `rent/page.js` each have their own menus and waiting room. Compare them before writing another.
 5. **Japanese checked by a native speaker.** Nobody has done this yet.

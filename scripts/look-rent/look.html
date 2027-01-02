@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rent Is Due, the look</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#a5d3ee;font-family:system-ui,"Segoe UI",sans-serif;color:#3a2d4a}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#bar{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 10px;pointer-events:none}
+select{pointer-events:auto;font:700 16px system-ui,"Segoe UI",sans-serif;min-height:46px;padding:0 10px;border:0;border-radius:14px;background:#3a2d4a;color:#fffaf0}button{pointer-events:auto;font:700 16px system-ui,"Segoe UI",sans-serif;min-height:46px;padding:0 16px;border:0;border-radius:14px;background:#fffaf0;color:#3a2d4a;box-shadow:0 3px 0 #0002;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:none}button:focus-visible{outline:3px solid #4a68e0}button.on{background:#ffd23c}
+#say{position:fixed;left:12px;top:10px;background:#fffaf0e6;border-radius:12px;padding:8px 12px;font-size:15px;max-width:calc(100% - 48px);pointer-events:none}#say b{font-size:17px}
+</style></head><body><canvas></canvas><div id="say"><b>Rent Is Due</b><div id="ms">Measuring…</div></div>
+<div id="bar"><select id="theme" aria-label="Place"><option value="house">House</option><option value="seaside">Seaside</option><option value="snow">Snow</option><option value="sweets">Cake shop</option><option value="moon">Moon</option></select><select id="light" aria-label="Light"><option value="day">Day</option><option value="evening">Evening</option><option value="night">Night</option></select><button id="auto" class="on">Auto play</button><button id="roll">Roll</button><button id="rent">Pay rent</button><button id="build">Build</button><button id="jail">Jail</button><button id="near">Close-up</button></div>
+<script type="module" src="./look.js"></script></body></html>

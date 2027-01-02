@@ -77,6 +77,16 @@ After changing a rule, a minigame or the computers, see who wins, and how long i
     node scripts/balance-party.mjs board 1000 fair          # or skill, or modes
     node scripts/balance-party.mjs tune 200 popcorn         # looks for fair values
 
+Play Rent Is Due: the menus, every question of all seven ways to play at four sizes, whole games by clicking to the table at the end, two on one device, online, and a big screen with two phones. Also the Party games page and the old links to `/party/`. `ONLY=menus`, `folder`, `pc`, `phone`, `small`, `wide`, `play1` to `play3`, `two`, `online` or `screen` runs a part, and `--shots=FOLDER` keeps a picture of each question:
+
+    node tests/check-rent.mjs
+    node tests/check-rent.mjs https://sams-games.duckdns.org
+    ONLY=speed node tests/check-rent.mjs                    # on its own: how long a picture takes
+
+After changing a rule or the computers, see who wins, and how long it takes:
+
+    node scripts/balance-rent.mjs classic 300 skill         # or fair, or size; all for every way to play
+
 Play Rowdy Blocks with the keyboard, with the keys on a phone's screen, two on one keyboard, and online. `ONLY=menus`, `keys`, `phone`, `modes` or `online` runs a part. They don't need each other, so they can run side by side:
 
     node tests/check-arcade.mjs

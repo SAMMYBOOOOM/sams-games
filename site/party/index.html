@@ -2,22 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The House Always Moves - Sam's Games</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party games - Sam's Games</title>
+<script>
+// The House Always Moves used to live here. Invitations and the party of the day from then still work.
+if (/^#[A-Za-z]{5}$/.test(location.hash) || /[?&]daily/.test(location.search)) location.replace("/party/house/" + location.search + location.hash);
+</script>
 <script src="/assets/words.js"></script>
 <script src="/assets/lang.js"></script>
 <script src="/assets/theme.js"></script>
 <script src="/assets/sound.js"></script>
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/rooms.css">
-<link rel="stylesheet" href="party.css">
-<script type="module" blocking="render" src="party.js"></script>
 </head>
 <body>
-<div class="bar"><nav><a href="/">Sam's Games</a> / <span>The House Always Moves</span></nav>
-<button type="button" data-theme-toggle>Theme</button></div>
-<main class="wrap" id="app"></main>
-<div id="play" translate="no" hidden></div>
-<noscript><p>This game needs JavaScript.</p></noscript>
+<div class="bar"><nav><a href="/">Sam's Games</a> / <span>Party games</span></nav><button type="button" data-theme-toggle>Theme</button></div>
+<main class="wrap">
+<h1>Party games</h1>
+<ul class="tiles">
+<li><a href="/party/rent/"><div class="shot" id="rent"></div><strong>Rent Is Due</strong><span>Buy streets, build huts and collect the rent. Seven ways to play, from the classic to a giant duck for a landlord.</span></a></li>
+<li><a href="/party/house/"><div class="shot" id="house"></div><strong>The House Always Moves</strong><span>Race for crowns over a board that keeps changing, with 31 minigames. A fan game in the spirit of Super Mario Party.</span></a></li>
+</ul>
+<div id="open"></div>
+</main>
+<script type="module">
+import { PICTURES } from "/party/icons.js";
+import { WORDS as HOUSE } from "/party/words.js";
+import { HOME } from "/party/rent/pictures.js";
+import { WORDS as RENT } from "/party/rent/words.js";
+import { openLobby } from "/assets/lobby.js";
+document.getElementById("rent").innerHTML = HOME();
+document.getElementById("house").innerHTML = PICTURES.classic();
+const lobby = openLobby(["/rent/ws", "/party/ws"], {
+  describe: (r) => (r.kind === "rent" ? RENT : HOUSE)[I18N.lang].modes[r.mode][0],
+  join(r) { // the game's own page takes them in, or asks for a name first
+    sessionStorage.setItem("party.enter", r.code);
+    location.href = `/party/${r.kind === "rent" ? "rent" : "house"}/#${r.code}`;
+  },
+});
+document.getElementById("open").append(lobby.element);
+lobby.start();
+</script>
 </body>
 </html>
