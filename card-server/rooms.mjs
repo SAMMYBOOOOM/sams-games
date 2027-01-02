@@ -2,11 +2,14 @@
 // Rooms is the card room. boards.mjs and poker.mjs build theirs on top of it.
 import { randomBytes, randomInt } from "node:crypto";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { NAMES, randomName } from "../site/assets/name-words.js";
+import * as brain from "./cardbot.mjs";
 import * as deep from "./deep.mjs";
 import * as classic from "./game.mjs";
 import { MAX_PLAYERS, MIN_PLAYERS, RuleError, shuffled } from "./game.mjs";
 
 const GAMES = { classic, deep };
+const people = (room) => room.seats.filter((s) => !s.bot); // computers give up their seats, so they don't count as taken
 const rulesOf = (room) => GAMES[room.kind ?? "classic"];
 export const THEMES = ["court", "fox", "space", "tea"];
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O, which look like 1 and 0
@@ -14,11 +17,13 @@ const EMPTY_FOR = 60 * 60 * 1000;  // delete a room after this long with nobody 
 const LIST_MAX = 50;               // public rooms shown at once
 const HOST_AWAY = 60 * 1000;       // pass the host role on after this long offline
 
+const BOT_TIMES = { first: 1300, event: 650 }; // before a computer plays: long enough to see what happened before
+
 const fail = (code) => { throw new RuleError(code); };
 
 export class Rooms {
-  constructor({ file = null, maxRooms = 100, now = Date.now } = {}) {
-    Object.assign(this, { file, maxRooms, now, rooms: new Map(), sockets: new Map(), watchers: new Set() }); // sockets: seat object -> connection. watchers: connections reading the open lobby
+  constructor({ file = null, maxRooms = 100, now = Date.now, botTimes = BOT_TIMES } = {}) {
+    Object.assign(this, { file, maxRooms, now, botTimes, turns: new Map(), rooms: new Map(), sockets: new Map(), watchers: new Set() }); // sockets: seat object -> connection. watchers: connections reading the open lobby
     if (file) this.load();
   }
 
@@ -31,15 +36,15 @@ export class Rooms {
   arrived() {} // room, seat, connection
   shut(room) { return room.match ? "already_started" : null; } // why nobody can join now, or null
   listed(room) { return { kind: room.kind ?? "classic" }; }
-  shown(room, at) { return { kind: room.kind ?? "classic", theme: room.theme, order: room.order ?? "random", game: room.match ? rulesOf(room).viewFor(room.match, at) : null }; }
+  shown(room, at) { return { kind: room.kind ?? "classic", theme: room.theme, order: room.order ?? "random", level: room.level ?? "normal", game: room.match ? rulesOf(room).viewFor(room.match, at) : null }; }
 
   // --- The open lobby -------------------------------------------------------------------------------
   // Rooms are private until the host makes them public. The list has only those that can be joined now
   // and whose host is there.
   list() {
     const hostOf = (r) => r.seats.find((s) => s.token === r.host);
-    return [...this.rooms.values()].filter((r) => r.open && !this.shut(r) && r.seats.length < this.seatsIn(r) && this.sockets.has(hostOf(r))).slice(-LIST_MAX).reverse()
-      .map((r) => ({ code: r.code, host: hostOf(r).name, players: r.seats.length, max: this.seatsIn(r), ...this.listed(r) }));
+    return [...this.rooms.values()].filter((r) => r.open && !this.shut(r) && people(r).length < this.seatsIn(r) && this.sockets.has(hostOf(r))).slice(-LIST_MAX).reverse()
+      .map((r) => ({ code: r.code, host: hostOf(r).name, players: people(r).length, max: this.seatsIn(r), ...this.listed(r) }));
   }
   // Several changes close together are sent as one, and only if the list is different.
   listSoon() {
@@ -136,9 +141,10 @@ export class Rooms {
       }
       if (m.t === "join") {
         const room = this.find(m.code), name = this.name(m.name);
-        if (room.seats.length >= this.seatsIn(room)) fail("room_full");
+        if (people(room).length >= this.seatsIn(room)) fail("room_full");
         if (this.shut(room)) fail(this.shut(room));
         if (room.seats.some((s) => s.name.toLowerCase() === name.toLowerCase())) fail("name_taken");
+        if (room.seats.length >= this.seatsIn(room)) room.seats.splice(room.seats.findLastIndex((s) => s.bot), 1); // a computer makes room
         return void this.sit(room, name, conn);
       }
       if (m.t === "rejoin") {
@@ -169,6 +175,21 @@ export class Rooms {
         hostOnly();
         if (!THEMES.includes(m.theme)) fail("bad_message");
         room.theme = m.theme;
+        break;
+      case "bot": { // a computer player takes a seat
+        hostOnly();
+        if (g) fail("wrong_phase");
+        if (room.seats.length >= this.seatsIn(room)) fail("room_full");
+        const lang = typeof m.lang === "string" && Object.hasOwn(NAMES, m.lang) ? m.lang : "en", nouns = NAMES[lang].second; // in the host's language
+        let name;
+        do name = randomName(lang); while (room.seats.some((s) => nouns.some((n) => s.name.endsWith(n) && name.endsWith(n))));
+        room.seats.push({ name, token: randomBytes(18).toString("base64url"), awaySince: null, bot: true });
+        break;
+      }
+      case "level": // how good all the computers are
+        hostOnly();
+        if (!brain.LEVELS.includes(m.level)) fail("bad_message");
+        room.level = m.level;
         break;
       case "order": // who sits next to whom: shuffled at the start of each match, or set by the host
         hostOnly();
@@ -228,7 +249,7 @@ export class Rooms {
       seat.gone = true;
       this.removed(room, seat);
     } else room.seats = room.seats.filter((s) => s !== seat);
-    const left = room.seats.filter((s) => !s.gone);
+    const left = people(room).filter((s) => !s.gone); // computers don't play on by themselves
     if (!left.length) {
       this.rooms.delete(room.code);
       this.listSoon();
@@ -244,13 +265,36 @@ export class Rooms {
     this.saveSoon();
     this.listSoon();
     for (const seat of room.seats) this.tell(room, seat);
+    this.think(room);
+  }
+  // Plays for a computer when it is its turn. What else happens in the room meanwhile doesn't put it off.
+  think(room) {
+    const g = room.match, seat = g && room.seats[g.turn], old = this.turns.get(room.code);
+    const moment = seat?.bot && !seat.gone && ["play", "keep", "deal"].includes(g.phase) && this.rooms.get(room.code) === room && room.seats.some((s) => this.sockets.has(s)) ? `${g.round} ${g.seq} ${g.phase}` : null;
+    if (old && old.moment === moment && old.g === g) return;
+    clearTimeout(old?.timer);
+    this.turns.delete(room.code);
+    if (!moment) return;
+    const news = g.log.filter((e) => e.id > (g.thought ?? 0)).length, { first, event } = this.botTimes;
+    const watching = room.seats.some((s, i) => !s.bot && !g.players[i].out); // once all the people are out, it goes quicker
+    g.thought = g.seq;
+    this.turns.set(room.code, { g, moment, timer: setTimeout(() => {
+      this.turns.delete(room.code);
+      if (this.rooms.get(room.code) !== room || room.match !== g) return;
+      const p = g.turn;
+      try {
+        const m = brain.choose(rulesOf(room).viewFor(g, p), p, room.level ?? "normal");
+        rulesOf(room)[m.t](g, p, m);
+      } catch (e) { return console.error("A computer player failed:", e); }
+      this.update(room);
+    }, (first + Math.min(5, news) * event) * (watching ? 1 : 0.6)).unref() });
   }
   tell(room, seat) {
     const at = room.seats.indexOf(seat);
     this.sockets.get(seat)?.send({
       t: "room", code: room.code, you: at, open: !!room.open,
       host: room.seats.findIndex((s) => s.token === room.host),
-      seats: room.seats.map((s) => ({ name: s.name, online: this.sockets.has(s), gone: !!s.gone })),
+      seats: room.seats.map((s) => ({ name: s.name, online: !!s.bot || this.sockets.has(s), gone: !!s.gone, ...(s.bot && { bot: true }) })),
       ...this.shown(room, at),
     });
   }

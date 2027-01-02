@@ -12,7 +12,7 @@ As of 1 January 2027. This is the overview; each part has its own page in this f
 | Part | What is in it | More |
 | --- | --- | --- |
 | Puzzles | 40 games by Simon Tatham, with previews, touch controls and a night mode | [look.md](look.md) |
-| Card room | Online bluffing games for 2 to 6: a classic one with four themes, and Letters from the Deep | [card-game.md](card-game.md) |
+| Card room | Bluffing games for 2 to 6, online or with computers at three levels: a classic one with four themes, and Letters from the Deep | [card-game.md](card-game.md) |
 | Board games | Chess, xiangqi, shogi, banqi, and three kinds of Tic-Tac-Toe (Endless, Ultimate, Matryoshka), and Sea Battle (a fan version of Battleship) with Salvo and Ship Powers, with clocks, undo and hints | [board-games.md](board-games.md) |
 | Poker games | Big 2, Dou Dizhu, Safecrackers, and Last Card (a fan version of UNO) | [poker-games.md](poker-games.md) |
 | Sit. Stay. Hide. | Find the Schnauzers hidden in a picture, in colour or as a colouring book. Classic, a picture of the day, a race with tricks, hide and seek, or together. 24 new pictures every night | [schnauzer.md](schnauzer.md) |

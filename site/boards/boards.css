@@ -5,7 +5,7 @@
 .player { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; align-items: center; gap: .5rem; padding: .45rem .7rem; background: var(--panel); border: 2px solid var(--line); border-radius: .8rem; transition: border-color .25s, box-shadow .25s; }
 .player.turn.cross-side { border-color: var(--cross); box-shadow: 0 0 0 2px var(--cross); }
 .player.turn.ring-side { border-color: var(--ring); box-shadow: 0 0 0 2px var(--ring); }
-.player b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; }
 .player small { color: var(--muted); }
 .player .score { font-size: 1.6rem; font-weight: 800; }
 

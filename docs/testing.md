@@ -27,7 +27,7 @@ Test the card game. The first command checks the rules and rooms. The second pla
     node tests/check-cards.mjs https://sams-games.duckdns.org --players=6
     node tests/check-cards.mjs --game=deep
 
-One player in that test has movement on, sped up ten times. It fails if a table that was acted out ever differs from the real one.
+It starts with one person against three computers, with a name from the dice. One player in that test has movement on, sped up ten times. It fails if a table that was acted out ever differs from the real one.
 
 Test the board games against the computer, with two on one device, and online, and the open lobby. `ONLY=endless`, `ONLY=new`, `ONLY=chess`, `ONLY=more` or `ONLY=extras` runs part of it, which is easier on the PC:
 

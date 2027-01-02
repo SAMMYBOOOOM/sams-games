@@ -2,6 +2,9 @@
 // against the computer the game runs here (session.js). Online it runs on the server, and this draws what it sends.
 import { PICTURES } from "./art.js";
 import { codeFromLink, connection, h, storage } from "/assets/client.js";
+import { nameBox, robot } from "/assets/names.js";
+import { popups } from "/assets/tips.js";
+const pops = popups("schnauzer");
 import { openLobby, openSwitch } from "/assets/lobby.js";
 import { ALBUM, FREE, KINDS, VARIETY, build, happyFace, happySits, inColour, outline } from "./dogs.js";
 import { SKILL, SKILLS } from "./computer.js";
@@ -106,7 +109,7 @@ function settings(o, change, off) { // what a game with others can be
   return [m !== "seek" && levels(o.level, change, off), m !== "together" && skills(o.skill, change, off, !o.mode), m !== "seek" && style(o.style, change, off), m !== "together" && choices("size", T("players"), [2, 3, 4, 5, 6].map((n) => [n, String(n)]), o.size, (size) => change({ size }), off), m === "seek" && choices("rounds", T("rounds"), rules.ROUNDS.map((n) => [n, String(n)]), o.rounds, (rounds) => change({ rounds }), off), m === "race" && tick("powers", T("powers"), o.powers, (powers) => change({ powers }), off)];
 }
 function others() {
-  const m = wish.tab, name = h("label", {}, h("span", {}, T("yourName")), h("input", { type: "text", id: "name", maxlength: 16, autocomplete: "nickname", value: savedName() }));
+  const m = wish.tab, name = nameBox(T("yourName"), savedName());
   return [h("div", { class: "panel" }, h("p", {}, T("a_" + m)), m === "race" && h("details", { id: "cardlist" }, h("summary", {}, T("powers")), h("dl", { class: "cardlist" }, rules.CARD_KINDS.map((c) => [h("dt", {}, `${SIGN[c]} ${W().cards[c][0]}`), h("dd", {}, W().cards[c][1])]))), h("div", { class: "options2" }, settings(wish, want))),
     h("div", { class: "two" }, m !== "together" && h("div", { class: "panel" }, h("h2", {}, T("play")), h("div", { class: "row" }, h("button", { id: "begin", class: code ? "" : "main", onclick: () => alone(m) }, `🤖 ${T("vsComputer")}`), m === "seek" && h("button", { id: "pass", onclick: () => alone(m, true) }, `📱 ${T("onePhone")}`))),
       h("div", { class: "panel" }, h("h2", {}, T("online")), name, h("form", { id: "joinform", onsubmit: (e) => { e.preventDefault(); enter(document.getElementById("code").value.trim().toUpperCase(), typedName()); } }, h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })), h("button", { class: code ? "main" : "" }, T("join"))),
@@ -159,7 +162,7 @@ function local(g, { daily: d = null, level, bots = [], pass = false }) {
   open(s, false);
   Object.assign(play, { daily: d, people: Array.from({ length: g.n }, (_, p) => (pass ? { name: T("player", p + 1) } : p ? { bot: true } : { name: T("you") })), again: () => (g.mode === "classic" ? null : alone(g.mode, pass)) });
   s.tell();
-  if (!store.get("tip")) { store.set("tip", "1"); toast(T(matchMedia("(pointer: coarse)").matches ? "first" : "firstPC"), 9000); } // once ever
+  if (!store.get("tip")) { store.set("tip", "1"); toast(T(matchMedia("(pointer: coarse)").matches ? "first" : "firstPC"), 9000, "", true); } // once ever
 }
 
 // --- The picture, over the whole screen ---------------------------------------------------------------------------------------------
@@ -191,7 +194,7 @@ let leaving = false;
 window.addEventListener("popstate", () => { if (leaving) { leaving = false; if (play) history.pushState({ playing: true }, ""); return; } if (!play) return; history.pushState({ playing: true }, ""); pause(true); });
 function pause(on) { if (!play || (on && play.v?.phase === "done")) return; paused = on; play.session.pause?.(on, "menu"); sheet(play.v); }
 function quit() { if (play.net) return leave(); shut(); render(); }
-const nameOf = (p) => { const o = play.people[p]; return !play.v.pass && p === play.v.you ? T("you") : !o ? "" : o.bot ? T("robot", p + (play.net ? 1 : 0)) : o.name; };
+const nameOf = (p) => { const o = play.people[p]; return !play.v.pass && p === play.v.you ? T("you") : !o ? "" : o.bot ? robot(room?.code, p) : o.name; };
 
 function tap(x, y, slack, sure) {
   const v = play?.v;
@@ -275,7 +278,7 @@ function hiding(v) {
 }
 
 // What happened, in words and sounds
-function toast(text, ms = 2200, kind = "") { const t = box.querySelector("#toast"); if (!t) return; t.replaceChildren(h("span", { class: kind }, text)); clearTimeout(play.hush); play.hush = setTimeout(() => t.replaceChildren(), ms); }
+function toast(text, ms = 2200, kind = "", must = false) { const t = box.querySelector("#toast"); if (!t || (!pops.on && !must)) return; t.replaceChildren(h("span", { class: kind }, text)); clearTimeout(play.hush); play.hush = setTimeout(() => t.replaceChildren(), ms); }
 function news(v) {
   const p = play, me = v.you, N = nameOf, C = (c) => `${SIGN[c]} ${W().cards[c][0]}`;
   for (const e of v.log) {
@@ -332,7 +335,7 @@ const result = (d, r) => T("result_", TITLE[lang], d, `${r.n ?? 15}/${r.n ?? 15}
 
 // --- Around the picture ------------------------------------------------------------------------------------------------------------------
 const timer = (v) => { const now = play.session.now(); if (v.phase === "done") return clock((v.ended ?? now) - v.began); return v.until ? clock(v.until - now + 999) : v.mode === "seek" ? "" : clock(now - v.began); };
-const people = (v, extra) => h("div", { class: "people" }, v.score.map((s, p) => h("span", { class: `who${p === v.you ? " me" : ""}`, style: `--c:${COLOURS[p]}`, "data-p": p }, h("b", { title: nameOf(p) }, !v.pass && play.people[p]?.bot ? `🤖${p + (play.net ? 1 : 0)}` : nameOf(p)), h("em", {}, extra ? extra(p) : String(s)), v.held?.[p] > 0 && h("i", {}, "🃏".repeat(v.held[p])), v.fx?.filter((f) => f.to === p && play.session.now() < f.until && rules.CARDS[f.k].kind === "trick").map((f) => h("i", {}, SIGN[f.k])))));
+const people = (v, extra) => h("div", { class: "people" }, v.score.map((s, p) => h("span", { class: `who${p === v.you ? " me" : ""}`, style: `--c:${COLOURS[p]}`, "data-p": p }, h("b", { title: nameOf(p) }, !v.pass && play.people[p]?.bot ? robot(room?.code, p, true) : nameOf(p)), h("em", {}, extra ? extra(p) : String(s)), v.held?.[p] > 0 && h("i", {}, "🃏".repeat(v.held[p])), v.fx?.filter((f) => f.to === p && play.session.now() < f.until && rules.CARDS[f.k].kind === "trick").map((f) => h("i", {}, SIGN[f.k])))));
 function strip() {
   const v = play?.v, top = box.querySelector("#top");
   if (!v || !top) return;
@@ -350,7 +353,7 @@ function bottom(v) {
   if (v.phase === "hide") { const scroll = el.querySelector(".tools")?.scrollLeft ?? 0, was = el.dataset.was, at = JSON.stringify(p.editor.at); el.replaceChildren(...(p.editor.sent === null ? p.editor.bar(h("span", { class: "time", id: "left" }, timer(v))) : [h("p", { class: "muted" }, T("waitAll"))]).filter(Boolean)); if (was === at && el.querySelector(".tools")) el.querySelector(".tools").scrollLeft = scroll; el.dataset.was = at; return; }
   if ((v.mode === "classic" || v.mode === "together") && v.phase === "play") {
     const can = (v.free || v.hints > 0) && v.ring === null, [x, y] = p.stage.middle();
-    return el.replaceChildren(h("button", { id: "hint", class: "hint", "aria-label": T("hintAsk"), onclick: () => { if (p.v.ring !== null) { const d = p.v.pic.dogs[p.v.ring]; return p.stage.go(d.x, d.y); } if (!p.v.free && p.v.hints < 1) return toast(T("noHints"), 2600); const [a, b] = p.stage.middle(); p.session.send({ a: "hint", x: a, y: b }); } }, h("span", { class: "nose", svg: `<svg viewBox="8 6 84 86">${happyFace(!can)}</svg>` }), h("b", {}, T("hint")), h("span", { class: "n" }, v.free ? "∞" : String(v.hints))));
+    return el.replaceChildren(h("button", { id: "hint", class: "hint", "aria-label": T("hintAsk"), onclick: () => { if (p.v.ring !== null) { const d = p.v.pic.dogs[p.v.ring]; return p.stage.go(d.x, d.y); } if (!p.v.free && p.v.hints < 1) return toast(T("noHints"), 2600, "", true); const [a, b] = p.stage.middle(); p.session.send({ a: "hint", x: a, y: b }); } }, h("span", { class: "nose", svg: `<svg viewBox="8 6 84 86">${happyFace(!can)}</svg>` }), h("b", {}, T("hint")), h("span", { class: "n" }, v.free ? "∞" : String(v.hints))));
   }
   if (v.mode === "race" && v.powers && v.phase !== "done") return el.replaceChildren(h("span", { class: "charge", "aria-label": `${v.charge}/${rules.NEED}` }, [0, 1, 2].map((i) => h("i", { class: i < v.charge ? "on" : "" }, "🐾"))), ...[0, 1].map((i) => { const c = v.cards[i]; return c ? h("button", { class: `card ${rules.CARDS[c].kind}`, "data-card": c, onclick: () => p.session.send({ a: "card", i }) }, h("span", {}, SIGN[c]), h("div", {}, h("b", {}, W().cards[c][0]), h("small", {}, W().cards[c][1]))) : h("span", { class: "card empty" }); }));
   el.replaceChildren();
@@ -362,7 +365,7 @@ function sheet(v) {
   const b = (id, text, go, main) => h("button", { id, class: main ? "main" : "", onclick: go }, text), host = !p.net || room.host === room.you, wrap = (...x) => h("div", { class: "card2", role: "dialog", "aria-modal": "true" }, ...x);
   const buttons = () => [host && b("again", T("again"), () => (p.net ? net.send({ t: "start" }) : p.again()), true), p.net && host && b("tolobby", T("lobby"), () => net.send({ t: "lobby" })), b("admire", T("admire"), () => { p.looking = true; sheet(v); }), b("quit", T(p.net ? "leave" : "menu"), quit)];
   let body = null, solid = false;
-  if (paused) body = wrap(h("h2", {}, T("pause")), v.mode === "classic" && h("p", { class: "muted" }, T("saved")), h("div", { class: "row centre" }, b("keep", T("keep"), () => pause(false), true), b("quit", T(p.net ? "leave" : "menu"), quit)));
+  if (paused) body = wrap(h("h2", {}, T("pause")), v.mode === "classic" && h("p", { class: "muted" }, T("saved")), h("div", { class: "row centre" }, b("keep", T("keep"), () => pause(false), true), b("quit", T(p.net ? "leave" : "menu"), quit), b("pops", pops.words(), () => { pops.flip(); sheet(v); })));
   else if (v.phase === "cover") { solid = true; body = wrap(h("span", { class: "sits", svg: `<svg viewBox="0 0 100 152">${happySits(true)}</svg>` }), h("h2", { style: `color:${COLOURS[v.turn]}` }, T("pass", nameOf(v.turn))), h("p", {}, T(v.then === "hide" ? "passHide" : "passSeek")), b("go", T("show"), () => p.session.send({ a: "go" }), true)); }
   else if ((v.phase === "show" || v.phase === "done") && (p.looking === v.round || (p.looking === true && v.phase === "done"))) body = h("button", { id: "results", class: "main corner", onclick: () => { p.looking = false; sheet(v); } }, T(v.phase === "show" ? "goOn" : "results"));
   else if (v.phase === "show" || (v.phase === "done" && !p.waits && v.mode === "seek")) {

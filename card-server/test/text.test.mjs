@@ -56,3 +56,12 @@ test("every card of Letters from the Deep is named and explained in every langua
     for (const c of ids) assert.ok(TEXT[l].deepCards[+c === 10 ? 10 : c % 10] && (c < 10 || TEXT[l].madCards[c]), `${l} ${c}`);
   }
 });
+test("the dice only makes names that are allowed, and computers in one game don't share a word", async () => {
+  const { NAMES: WORDS, robotName } = await import("../../site/assets/name-words.js");
+  for (const l of languages) {
+    const { first, second, join } = WORDS[l];
+    assert.deepEqual([first.length, second.length, new Set(first).size, new Set(second).size], [40, 40, 40, 40], l);
+    for (const a of first) for (const b of second) assert.ok([...(a + join + b)].length <= 16, `${a}${join}${b}`);
+    for (const seed of ["ABCDE", "QRSTU", 0.123]) assert.equal(new Set([...Array(10).keys()].map((p) => robotName(seed, p, l, true))).size, 10);
+  }
+});

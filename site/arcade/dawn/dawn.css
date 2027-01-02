@@ -179,3 +179,6 @@ body.playing main.wrap { max-width: none; margin: 0; padding: 0; }
   .play:has(.offers > .offer) .readybar, .touch.building .readybar { visibility: hidden; } .offers { z-index: 2; } .hint { bottom: 4rem; } .tray { width: min(36rem, calc(100vw - 1rem)); } .veil .panel .stop { width: 2.200rem; height: 2.200rem; padding: .4rem; } .side { bottom: .5rem; max-height: calc(100vh - 1rem); z-index: 3; } .items { grid-template-columns: repeat(8, 1fr); } .items img { width: 1.900rem; height: 1.900rem; } .map { height: 14rem; }
 }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } .play .gun.fresh { animation: none; } .pad.wanted { animation: none; } }
+/* Only the big messages, in one line each */
+.toast.brief { padding: .15rem .8rem .15rem .5rem; gap: .5rem; } .toast.brief em { display: none; } .toast.brief strong { font-size: .95rem; } .toast.brief .face { width: 2rem; height: 2rem; } .toast.brief.arm .face { width: 2.800rem; height: 1.400rem; } .toast.brief.big strong { font-size: 1.500rem; } .toast.brief.big small { font-size: .9rem; }
+.newspick { margin: .8rem 0; } .newspick .row { justify-content: inherit; margin-top: .4rem; }

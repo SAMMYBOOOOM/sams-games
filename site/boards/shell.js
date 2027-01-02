@@ -27,6 +27,7 @@
 // this device is, or null with two on one device), act(move), hint(text) to explain why something can't be
 // done, marks() (arrows to draw over the board), and restyle() for when the pieces look different.
 import { familyTabs, codeFromLink, connection, h, storage } from "/assets/client.js";
+import { nameBox, robot } from "/assets/names.js";
 import { openLobby, openSwitch } from "/assets/lobby.js";
 import { LEAST, MOST, MOST_ADDED, PRESETS, fullClocks, readTime, stop, winnerOnTime } from "./clock.js";
 import { PICTURES } from "./pictures.js";
@@ -292,7 +293,7 @@ function menu() {
   };
   const go = (m) => { notice = ""; net.connect(m); }, last = store.get("last");
   const online = h("div", { class: "panel" }, h("h2", {}, T("online")),
-    h("label", {}, h("span", {}, T("yourName")), h("input", { type: "text", id: "name", maxlength: 16, autocomplete: "nickname", value: savedName() })),
+    nameBox(T("yourName"), savedName()),
     h("div", { class: "two" },
       h("form", { id: "joinform", onsubmit: (e) => { e.preventDefault(); notice = ""; enter(document.getElementById("code").value.trim().toUpperCase(), typedName()); } },
         h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })),
@@ -342,7 +343,7 @@ function board() {
 function nameOf(p) {
   if (mode === "local") return T(p ? "o" : "x");
   if (p === me()) return T("you");
-  return mode === "computer" ? T("robot") : room.seats[p].name;
+  return mode === "computer" ? robot("", p) : room.seats[p].name;
 }
 
 // A move, a check, and how the round ended. Nothing is heard on joining or on coming back to a game.

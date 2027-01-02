@@ -24,10 +24,11 @@ All of them can be played alone, with computers, by two people on one PC, or onl
 
 - **Kills in a row** fill a bar, and each time it is full the whole crew gets a new weapon. **It never changes what someone is holding:** Sam found that annoying. It goes into an empty place and glows there, and the message says which key it is on. With no empty place it waits in the rack. G goes back to the weapon before.
 - **Final forms:** a weapon with its own matching change and any other one can take its final form, from the fourth hour. It comes as a golden upgrade card.
+- **Pop-up messages** have three steps: all with explanations, only the big ones in a line each (the default, as Sam found them a bit annoying), or off. The button is at the top of the game, and the choice also in the pause menu and under "Keys and controls". `BRIEF` in `dawn.js` lists what counts as big.
 - **Scrap** pays for building and mending. Whoever picks it up, everyone gets the same.
 - **The generator** powers the lamps, turrets and other machines. If it breaks, it is dark until someone starts it again.
 - **Things work together:** wet enemies take double from lightning, frozen ones shatter in a blast, oil burns, trains run over everyone, and enemies can be knocked off a roof.
-- **At no health** people go down but can still shoot. A friend beside them gets them up, and the dead come back after the wave.
+- **At no health** people sink to their knees and fall, then hold themselves up on one arm. They crawl, aim, wave for help and weaken as time runs out, and rise as a friend helps (`fallen()` in `art.js`; Sam found the old one, a figure lying still, weird). They can still shoot. A friend beside them gets them up, and the dead come back after the wave.
 - **Starting early** gives everyone up to 12 scrap. The Ready button shows how much.
 - **Places with something of their own:** the rides at the funfair throw enemies off for 10 scrap, and in the graveyard some of them come out of the ground.
 - **A stray dog** may turn up. It can't be hurt, bites what comes close and fetches scrap.

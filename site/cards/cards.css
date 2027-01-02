@@ -34,6 +34,7 @@ main .choices.sides button { display: block; padding: .5rem .7rem; text-align: l
 .order .row { margin-top: .4rem; }
 .order button { flex: 1; }
 .order button[aria-checked=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.bots { margin: .8rem 0; } .bots [role=radio][aria-checked=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .order p { margin: .5rem 0 0; }
 .seats.ordered { grid-template-columns: 1fr; }
 .seats.ordered .seat { flex-wrap: nowrap; }
@@ -101,7 +102,7 @@ main button.card[aria-pressed=true] { border-color: var(--tint); transform: tran
 .felt.n1, .felt.n2 { grid-template-areas: "a b c" "mid mid mid" "say say say" "me me me"; }
 .felt.n1 .mid, .felt.n2 .mid { flex-direction: row; justify-content: center; gap: 1rem; }
 .place { min-width: 0; padding: .35rem .4rem; text-align: center; background: #0005; border: 2px solid #ffffff2e; border-radius: .8rem; color: inherit; transition: border-color .3s, box-shadow .3s, opacity .4s; }
-.place strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; line-height: 1.35; }
+.place strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: .92rem; line-height: 1.35; }
 .place .pts { font-size: .78rem; opacity: .85; }
 .place .pts span { display: inline-block; white-space: nowrap; }
 .place.turn { border-color: var(--tint); box-shadow: 0 0 0 2px var(--tint), 0 0 1.2rem var(--tint); }

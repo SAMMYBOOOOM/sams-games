@@ -2,6 +2,7 @@
 // ways of playing are drawn from the same thing, one player's view: see viewOf() in cards.js.
 // In Safecrackers and Last Card people act out of turn, so each brings its own table and menu: "live", made in its own folder.
 import { codeFromLink, connection, familyTabs, h, storage } from "/assets/client.js";
+import { nameBox, robot } from "/assets/names.js";
 import { openLobby, openSwitch } from "/assets/lobby.js";
 import { PICTURES, RANKS, back, face } from "./art.js";
 import { rankOf, shuffled, suitOf } from "./cards.js";
@@ -215,7 +216,7 @@ const cardName = (c) => (c > 51 ? T("joker" + (c - 52)) : T(["diamonds", "clubs"
 function nameOf(g, p) {
   if (p === g.you) return T("you");
   const who = g.people[p];
-  return who.bot ? T("robot", g.people.slice(0, p + 1).filter((x) => x.bot).length) : who.name;
+  return who.bot ? robot(room?.code, p) : who.name;
 }
 const small = (cards) => h("span", { class: "few", role: "img", "aria-label": cards.map(cardName).join(", "), svg: cards.map(face).join("") });
 const ordered = (hand) => (bySuit ? [...hand].sort((a, b) => suitOf(a) - suitOf(b) || a - b) : [...hand]).reverse(); // high cards first, as people hold them
@@ -258,7 +259,7 @@ function typedName() {
 function menu() {
   const go = (m) => { notice = ""; net.connect(m); }, last = store.get("last");
   const online = h("div", { class: "panel" }, h("h2", {}, T("online")), h("p", { class: "muted" }, T("fill")),
-    h("label", {}, h("span", {}, T("yourName")), h("input", { type: "text", id: "name", maxlength: 16, autocomplete: "nickname", value: savedName() })),
+    nameBox(T("yourName"), savedName()),
     h("div", { class: "two" },
       h("form", { id: "joinform", onsubmit: (e) => { e.preventDefault(); notice = ""; enter(document.getElementById("code").value.trim().toUpperCase(), typedName()); } },
         h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })), h("button", { class: code ? "main" : "" }, T("join"))),

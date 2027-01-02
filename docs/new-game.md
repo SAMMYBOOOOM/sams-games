@@ -44,6 +44,8 @@ Look here before writing it again.
 | Something new every night | [nightly.md](nightly.md) |
 | Going on with an unfinished game | `keep` and `goOn` in `party.js` |
 
+**Also shared by every game:** the name box with its dice and the names of computers (`nameBox()` and `robot()` in `names.js`), and a switch for pop-up messages (`popups()` in `tips.js`). Sam finds many messages during a game annoying, so give a new game the switch from the start. See [look.md](look.md).
+
 ## How to build it
 
 1. **Rules first, with no page code,** as plain data that can be saved and sent. Luck comes from a seed kept in the game. Then the page, the computers, the server and the tests all use one file, and any game can be repeated.

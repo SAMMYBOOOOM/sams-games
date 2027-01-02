@@ -116,7 +116,7 @@ async function poker() {
 }
 async function cards() {
   const ready = `document.getElementById("name")`, [a, b] = await Promise.all([person("Ann", "/cards/", ready), person("Bob", "/cards/", ready)]);
-  await a.run(`document.getElementById("name").value = "Ann"; [...document.querySelectorAll(".two > div button")].at(-1).click()`);
+  await a.run(`document.getElementById("name").value = "Ann"; [...document.querySelectorAll(".two > div button")][0].click()`);
   await a.waitFor(`!!document.getElementById("roomcode")`, 5000);
   const code = await a.run(`document.getElementById("roomcode").textContent`);
   await b.run(`document.getElementById("name").value = "Bob"; document.getElementById("code").value = "${code}"; document.querySelector(".two form").requestSubmit()`);

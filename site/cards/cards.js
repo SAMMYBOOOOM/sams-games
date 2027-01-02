@@ -1,5 +1,6 @@
 // The card room page. The server decides everything; this only shows the room and sends choices.
 import { codeFromLink, connection, h, storage } from "/assets/client.js";
+import { nameBox, randomName } from "/assets/names.js";
 import { openLobby, openSwitch } from "/assets/lobby.js";
 import { art } from "./art.js";
 import { COPIES, DEEP, TEXT, THEMES } from "./text.js";
@@ -12,6 +13,7 @@ let code = codeFromLink();
 let pick = {};       // the move being put together: { card, target, guess, flip }, and for the deep game { mad, deal, from }
 let notice = "";     // an error code or message key to show
 let wasMyTurn = false, copied = false;
+let wanted = 0;          // computers to ask for as soon as the room is there
 let dragging = false; // while the host drags a player, updates wait so the list stays put
 
 // --- Small helpers ----------------------------------------------------------------------------------
@@ -81,6 +83,7 @@ function receive(m) {
     return render();
   }
   if (m.t === "error") {
+    wanted = 0;
     if (m.code === "no_room" || m.code === "no_seat") {
       store.set("seat." + code, null);
       if (store.get("last") === code) store.set("last", null);
@@ -101,6 +104,7 @@ function receive(m) {
     if (!act && (!g || !before || g.log.at(-1)?.id !== before.log.at(-1)?.id || g.round !== before.round)) finishMoving();
     room = m;
     notice = "";
+    if (wanted && !g) for (; wanted; wanted--) net.send({ t: "bot", lang });
     if (act) waitingActs.push(act);
     if (act && !stage) perform();
     else render();
@@ -417,13 +421,14 @@ function home() {
   return [
     h("h1", {}, T("room")), h("p", { class: "muted" }, T("intro")),
     last && store.get("seat." + last) && h("p", {}, h("button", { class: "main", onclick: () => { code = last; go({ t: "rejoin", code: last, token: store.get("seat." + last) }); } }, T("back", last))),
-    h("div", { class: "panel" }, h("label", {}, h("span", {}, T("yourName")), h("input", { type: "text", id: "name", maxlength: 16, autocomplete: "nickname", value: store.get("name") ?? "" })),
+    h("div", { class: "panel" }, nameBox(T("yourName"), store.get("name") ?? ""),
       h("div", { class: "two" },
         h("form", { onsubmit: (e) => { e.preventDefault(); code = document.getElementById("code").value.trim().toUpperCase(); go({ t: "join", code, name: typedName() }); } },
           h("h2", {}, T("joinTitle")), h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })),
           h("button", { class: code ? "main" : "" }, T("join"))),
-        h("div", {}, h("h2", {}, T("create")), h("p", { class: "muted" }, T("hostPicks")),
-          h("button", { class: code ? "" : "main", onclick: () => go({ t: "create", name: typedName(), theme: "court" }) }, T("create"))))),
+        h("div", {}, h("h2", {}, T("create")), h("p", { class: "muted" }, T("hostPicks")), h("div", { class: "row" },
+          h("button", { class: code ? "" : "main", onclick: () => go({ t: "create", name: typedName(), theme: "court" }) }, T("create")),
+          h("button", { id: "alone", onclick: () => { const name = typedName() || randomName(); store.set("name", name); wanted = 3; go({ t: "create", name, theme: "court" }); } }, T("vsComputers")))))),
     lobbyList.element,
     guide(),
   ].filter(Boolean);
@@ -500,7 +505,10 @@ function lobby() {
         arranging && h("span", { class: "row updown" },
           h("button", { id: "up:" + s.name, disabled: i === 0, "aria-label": T("moveUp", s.name), onclick: () => moveSeat(i, -1) }, "↑"),
           h("button", { id: "down:" + s.name, disabled: i === room.seats.length - 1, "aria-label": T("moveDown", s.name), onclick: () => moveSeat(i, 1) }, "↓")),
-        isHost && i !== room.you && h("button", { onclick: () => { if (confirm(T("removeSure", s.name))) net.send({ t: "remove", seat: i }); } }, T("remove"))))),
+        isHost && i !== room.you && h("button", { onclick: () => { if (s.bot || confirm(T("removeSure", s.name))) net.send({ t: "remove", seat: i }); } }, T("remove"))))),
+      isHost && h("div", { class: "row bots" }, h("button", { id: "addbot", disabled: room.seats.length >= 6, onclick: () => net.send({ t: "bot", lang }) }, `🤖 ${T("addBot")}`),
+        room.seats.some((s) => s.bot) && h("div", { class: "row", role: "radiogroup", "aria-label": T("botLevel") }, ["easy", "normal", "hard"].map((l) =>
+          h("button", { id: "level-" + l, role: "radio", "aria-checked": String(room.level === l), onclick: () => net.send({ t: "level", level: l }) }, T("level_" + l))))),
       isHost ? h("div", { class: "row" }, h("button", { class: "main", id: "start", disabled: !enough, onclick: () => net.send({ t: "start" }) }, T("start")), !enough && h("span", { class: "muted" }, T("needTwo")))
         : h("p", { class: "status" }, T("waitHost", room.seats[room.host].name))),
     h("div", { class: "panel" }, h("h2", { id: "kindlabel" }, T("kind")), !isHost && h("p", { class: "muted" }, T("hostPicks")),
@@ -516,7 +524,7 @@ function lobby() {
 }
 function tags(i, mine) {
   const s = room.seats[i];
-  return [i === room.you && !mine && "you", i === room.host && "host", s.gone ? "left" : !s.online && "offline"].filter(Boolean).map((k) => [h("span", { class: "tag" }, T(k)), " "]);
+  return [i === room.you && !mine && "you", i === room.host && "host", s.bot && "computer", s.gone ? "left" : !s.online && "offline"].filter(Boolean).map((k) => [h("span", { class: "tag" }, T(k)), " "]);
 }
 const chip = (c) => h("span", { class: "chip" + (c >= 10 ? " strange" : ""), title: cardName(c) }, drawing(c), String(numberOf(c)));
 

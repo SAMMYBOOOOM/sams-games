@@ -24,7 +24,7 @@ live() { [ -n "$SITE" ] && run "$@"; }
  run cards node tests/check-cards.mjs $SITE
  live live node tests/check-live.mjs "$SITE") &
 (for p in touch mouse behind race seek pass; do part schnauzer $p; done
- for p in keys,same online; do part dawn $p; done
+ for p in keys,same news online; do part dawn $p; done
  for p in keys modes; do part arcade $p; done
  for p in ghost online; do part ghost $p; done
  for p in endless new chess more extras; do part boards $p; done

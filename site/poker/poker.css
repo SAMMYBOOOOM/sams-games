@@ -7,7 +7,7 @@
 .seats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .4rem; }
 .seat { position: relative; display: grid; align-content: start; justify-items: center; gap: .1rem; min-width: 0; padding: .3rem; text-align: center; background: #0004; border: 2px solid transparent; border-radius: .7rem; line-height: 1.25; }
 .seat.turn { border-color: #ffd166; box-shadow: 0 0 0 1px #ffd166; }
-.seat b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat b { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; }
 .seat small { opacity: .85; }
 .seat.boss .role { padding: 0 .5rem; border-radius: 1rem; background: #ffd166; color: #2b2005; font-weight: 700; opacity: 1; }
 .count { display: flex; align-items: center; gap: .35rem; font-size: .9rem; }

@@ -95,7 +95,7 @@ const online = (game, other, people, size) => async () => {
   await a.press("start");
   for (const p of all) await p.waitFor(`!!document.querySelector(".mine")`, 5000);
   const hands = await Promise.all(all.map((p) => p.cards()));
-  expect(new Set(hands.flat()).size === hands.flat().length && (await a.run(`[...document.querySelectorAll(".seats .seat b")].filter((s) => s.textContent.startsWith("Computer")).length`)) === size - people, `${game}: ${people} people have different cards, and computers fill the rest`);
+  expect(new Set(hands.flat()).size === hands.flat().length && (await a.run(`[...document.querySelectorAll(".seats .seat b")].filter((s) => s.textContent.startsWith("🤖 ")).length`)) === size - people, `${game}: ${people} people have different cards, and computers fill the rest`);
   await b.run("location.reload()"); await sleep(300);
   expect(await b.waitFor(`!!document.querySelector(".mine")`, 8000), `${game}: reloading the page comes back to the same seat`);
   expect(await playOn(all, 110), `${game}: an online deal finished`);

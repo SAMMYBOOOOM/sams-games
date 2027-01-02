@@ -9,6 +9,8 @@ Night mode is the default. The button at the top right switches to day mode, and
 | `theme.js` | The night/day button |
 | `sound.js` | The sounds and their switch |
 | `touch.js` | Touch controls |
+| `names.js`, `name-words.js` | The name box with its dice, and the words it uses |
+| `tips.js` | The switch for messages that pop up |
 | `board.js` | Board colours for each puzzle, and fitting the board to the page |
 
 ## Touch controls
@@ -16,6 +18,12 @@ Night mode is the default. The button at the top right switches to day mode, and
 `touch.js` turns taps, holds and drags into the mouse buttons the puzzles expect, and adds the mode buttons, keypads and zoom under the board. The button names for each puzzle are in `MODES`, and the one-line help is in `HINTS`. The controls only appear on touch screens.
 
 Most puzzles never need a drag, so sliding a finger scrolls the page or the zoomed board and never plays a move. Puzzles that are played by dragging are listed in `DRAGS`. When zoomed they need two fingers, or the Move button. Pinching the board zooms it in every puzzle. The hold time is 200 ms, or 350 ms in the dragging puzzles.
+
+## Names and messages
+
+- **The dice** beside every name box makes an adjective and a noun in the page's language, 1,600 pairs in each (Sam asked for it on 2 January 2027). Use `nameBox()` for a new game. `npm test` checks that every pair fits the 16 characters.
+- **Computer players** take their names from the same words: `robot(code, place)` on a page, so that everyone in a room sees the same computers in their own language. In the card room the server names them, in the host's language. The guests of the two party games keep their own names.
+- **Pop-up messages** can be switched off in the menu of Sit. Stay. Hide., The House Always Moves and Rent Is Due, with `popups()` in `tips.js`. Each game remembers its own. What someone needs to know still shows: whose turn it is, what to choose, and a lost connection. Hold Till Dawn has three steps of its own.
 
 ## Tabs between related games
 

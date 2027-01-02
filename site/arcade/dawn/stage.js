@@ -2,7 +2,7 @@
 // front, then the dark with holes for every light, and last whatever glows. It only looks at the game, and
 // keeps what is just for show (sparks, ink, shaking) to itself.
 import { BUILDS, FOES, WEAPONS } from "./data.js";
-import { DOG, K, MARKS, THING_HEIGHT, Z, boxColour, build, crate, figure, generator, lookOf, mark, roleLook, ROLE_COLOUR, shade, thing, weapon } from "./art.js";
+import { DOG, K, MARKS, THING_HEIGHT, Z, boxColour, build, crate, fallen, figure, generator, lookOf, mark, roleLook, ROLE_COLOUR, shade, thing, weapon } from "./art.js";
 import { cast, codeAt, costOf, lampsOn, standing, working } from "./rules.js";
 
 const { cos, sin, PI, max, min, abs, round, floor, hypot, atan2, random: rnd } = Math, TAU = PI * 2, WALL = 1.25;
@@ -247,7 +247,7 @@ export function stage(canvas) {
     for (const q of lows) if (q.x + q.w > x0 - 1 && q.x < x1 + 1 && q.key > y0 - 1 && q.key < y1 + 2) stand.push([q.key, 0, q]);
     for (const b of W.builds) if (!BUILDS[b.k].floor && inView(b.x, b.y)) stand.push([b.y + 0.2, 1, b]);
     for (const z of W.foes) if (!z.gone && inView(z.x, z.y)) stand.push([z.y, 2, z]);
-    W.crew.forEach((P, i) => { if (!P.dead && inView(P.x, P.y)) stand.push([P.y + 0.01, 3, P, i]); });
+    W.crew.forEach((P, i) => { const s = steps.get("c" + i); if ((!P.dead || (s && t - (s.died ?? t) < 2.2)) && inView(P.x, P.y)) stand.push([P.y + 0.01, 3, P, i]); });
     for (const q of W.shots) if (inView(q.x, q.y)) stand.push([q.y + 0.1, 4, q]);
     if (W.pet && inView(W.pet.x, W.pet.y)) stand.push([W.pet.y, 6, W.pet]);
     stand.push([core[1] + 0.9, 5, null]);
@@ -342,17 +342,29 @@ export function stage(canvas) {
   function person(P, i, t, dt, o, shine, beam) {
     const x = X(P.x), y = Y(P.y), look = roleLook(P.role, P.hat), colour = ROLE_COLOUR[P.role], ghostly = P.good?.ghost > t;
     let s = steps.get("c" + i);
-    if (!s) steps.set("c" + i, (s = { p: 0, x: P.x, y: P.y }));
+    if (!s) steps.set("c" + i, (s = { p: 0, x: P.x, y: P.y, fell: P.down ? t - 9 : null, rose: -9, died: P.dead ? -9 : null, side: cos(P.a) < 0 ? -1 : 1, shot: -9, crawl: 0, trail: 0 }));
+    if (P.dead) s.died ??= t; else s.died = null;
+    if (P.down || P.dead) s.fell ??= t; else if (s.fell !== null) { s.fell = null; s.rose = t; }
     const went = hypot(P.x - s.x, P.y - s.y); s.p = (s.p + min(0.2, went * 0.62)) % 1; s.x = P.x; s.y = P.y; s.seen = t;
+    if (P.dead) { c.globalAlpha = max(0, min(1, (2.2 - (t - s.died)) / 0.8)); c.save(); c.translate(x, y); fallen(c, S, look, { t, since: 0.45 + (t - s.died), side: s.side, still: true }); c.restore(); c.globalAlpha = 1; return; } // lies still, then fades
     c.strokeStyle = colour; c.globalAlpha = o.me.includes(i) ? 0.9 : 0.45; c.lineWidth = S * 0.05; c.beginPath(); c.ellipse(x, y, S * 0.4, S * 0.25, 0, 0, TAU); c.stroke();
     c.globalAlpha = ghostly ? 0.35 : 1;
     c.fillStyle = "rgba(0,0,0,.4)"; c.beginPath(); c.ellipse(x + S * 0.04, y + S * 0.03, S * 0.33, S * 0.17, 0, 0, TAU); c.fill();
     const rolling = P.roll > 0 || P.rolling, a = P.a;
     if (P.down) {
-      c.save(); c.translate(x - S * 0.3, y); c.rotate(-1.25); figure(c, S, look, PI / 2, 0, { moving: false }); c.restore();
+      const turn = cos(a) < -0.15 ? -1 : cos(a) > 0.15 ? 1 : s.side < 0 ? -1 : 1; // rolls over when aiming the other way
+      s.side += (turn - s.side) * min(1, dt * 11);
+      if (P.firing) s.shot = t;
+      if (went > 0.002) s.crept = t;
+      s.crawl += min(0.2, went * 1.3); s.trail += went;
+      if (s.trail > 0.35) { s.trail = 0; ink(P.x, P.y, 0.13); }
+      const since = t - s.fell, aim = since > 1 && t - s.shot < 1.2 ? a : null;
+      c.save(); c.translate(x, y); const hand = fallen(c, S, look, { t: t + i * 1.7, since, rise: P.up, left: P.down / 25, crawl: s.crawl, moving: t - (s.crept ?? -9) < 0.15, side: s.side, aim }); if (aim !== null) { c.translate(hand[0] - (P.firing ? cos(a) * rnd() * S * 0.04 : 0), hand[1]); weapon(c, S, "pistol", a); } c.restore();
+      if (since < 0.5) return; // the ring comes once they lie there
       c.lineWidth = S * 0.09; c.strokeStyle = "rgba(10,8,16,.7)"; c.beginPath(); c.arc(x, y - S * 0.95, S * 0.27, 0, TAU); c.stroke(); c.strokeStyle = P.up > 0 ? "#7ddf8f" : "#ff5a68"; c.beginPath(); c.arc(x, y - S * 0.95, S * 0.27, -PI / 2, -PI / 2 + TAU * (P.up > 0 ? P.up : P.down / 25)); c.stroke(); mark(c, "medkit", x, y - S * 0.95, S * 0.26 * (1 + 0.1 * sin(t * 8)));
       return;
     }
+    if (t - s.rose < 0.38 && !rolling) { c.save(); c.translate(x, y); fallen(c, S, look, { t, since: 9, rose: t - s.rose, side: cos(a) < 0 ? -1 : 1, aim: a }); c.restore(); c.globalAlpha = 1; return; }
     const gun = P.gun, g = WEAPONS[gun], north = sin(a) < -0.25, hold = () => { const swing = g.kind === "melee" && P.firing ? sin(t * (g.bat ? 15 : 40)) * (g.bat ? 1.1 : 0.12) : 0, kick = P.firing && g.kind === "gun" ? rnd() * S * 0.05 : 0; c.save(); c.translate(x + cos(a) * (S * 0.2 - kick), y - S * 0.5 + sin(a) * (S * 0.15 - kick)); weapon(c, S, gun, a + swing); c.restore(); };
     if (rolling) { c.save(); c.translate(x, y - S * 0.3); c.rotate(((t * 22) % TAU) * (cos(P.rollA ?? a) < 0 ? -1 : 1)); c.scale(0.86, 0.86); c.translate(0, S * 0.42); figure(c, S, look, a, 0.1, { moving: false }); c.restore(); } else { if (north) hold(); c.save(); c.translate(x, y); figure(c, S, look, a, s.p, { moving: went > 0.002, aim: true }); c.restore(); if (!north) hold(); }
     c.globalAlpha = 1;

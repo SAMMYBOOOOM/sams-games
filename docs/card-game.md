@@ -11,6 +11,7 @@ The host picks one of two games in the lobby.
 | `card-server/game.mjs` | The rules, with no networking |
 | `card-server/deep.mjs` | The rules of Letters from the Deep |
 | `card-server/rooms.mjs` | Rooms, seats, reconnecting, saving to disk |
+| `card-server/cardbot.mjs` | The computer players, for both games |
 | `card-server/server.mjs` | WebSocket connections and limits |
 | `site/cards/cards.js` | The page, including the table and its movement |
 | `site/cards/text.js` | All wording in every language, and the card names for each theme |
@@ -40,6 +41,16 @@ The server sends the whole table after every move, and each event in the log has
 - After a break in the connection, or in a hidden tab, it goes straight to the present.
 - Tapping the table skips ahead. The Motion button chooses normal, fast (the default) or off, and is remembered. If the device asks for reduced motion, the steps still show but nothing flies.
 - When adding a card effect, add its event to `perform`. `check-cards.mjs` fails if the acted-out table differs from the real one.
+
+## Computer players
+
+Sam asked for them on 2 January 2027. The host adds them in the lobby, up to 6 players in all, and chooses easy, normal or hard for all of them. "Play against computers" on the first page makes a private room with three. They run on the server, in `think()` in `rooms.mjs`.
+
+- **They don't cheat.** `choose()` is given `viewFor()` of its own seat, the same as a person's browser. `beliefs()` works out from it what the others can hold. A test plays 300 matches and checks that a card it is sure of is really there, and that the real card is never ruled out.
+- **Levels:** easy often plays any card that isn't plainly silly. Normal counts the cards on the table. Hard also remembers every card it has seen, and what wrong guesses and plays say about a hand.
+- Who wins, from `node scripts/balance-cards.mjs 1500` (a few seconds), two players: in Classic, hard beats normal 65% and easy 76% of the time. In Letters from the Deep it is 56% and 67%, as luck counts for more there. Run it again after changing a card or the computers.
+- A move takes about 0.02 milliseconds to work out. They wait 1.3 seconds and a little more for everything that just happened, so that people can follow, and less once all the people are out of the round.
+- They don't count as players in the open lobby. When someone joins a full room, a computer gives up its seat. With no people left, the room ends.
 
 ## Rooms
 

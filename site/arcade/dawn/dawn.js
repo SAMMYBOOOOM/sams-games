@@ -2,6 +2,7 @@
 // On this device the whole game runs here. Online it runs on the server (card-server/dawn.mjs): the page moves
 // its own player at once, says where they are, and shows a copy of the rest (pack.js).
 import { codeFromLink, connection, h, storage } from "/assets/client.js";
+import { nameBox, robot } from "/assets/names.js";
 import { openLobby, openSwitch } from "/assets/lobby.js";
 import { PICTURES, ROLE_COLOUR, buildPicture, foePicture, glyph, gunIcon, hatPicture, icon, personPicture } from "./art.js";
 import { drive } from "./computer.js";
@@ -20,14 +21,15 @@ const name = (group, k) => WORDS[lang][group][k]?.[0] ?? k, about = (group, k) =
 const read = (k, or) => { try { return JSON.parse(store.get(k)) ?? or; } catch { return or; } }, write = (k, v) => store.set(k, JSON.stringify(v));
 const { min, max, floor, round, hypot, cos, sin } = Math;
 const clock = (hour) => clockIn(hour, lang);
-const called = (C) => (C?.bot && WORDS[lang].bots[C.name]) || C?.name || ""; // computers have a name in each language
+const called = (C, short = false) => (C?.bot ? robot(room?.code, Math.max(0, game?.W.crew.findIndex((x) => x === C || x.name === C.name) ?? 0), short).slice(3) : C?.name) || ""; // without the robot in front: the list of the crew has a cog for it
 const secs = (n) => String(max(0, Math.ceil(n)));
 const text = (e, t) => { if (e && e.textContent !== String(t)) e.textContent = t; };
 
 // --- What is remembered --------------------------------------------------------------------------------------------------------
 const setup = { role: "gunner", role2: "medic", hat: null, ...read("setup", {}) };
 setup.options = R.clean(setup.options);
-const feel = { help: true, auto: true, effects: true, ...read("feel", {}) };
+const feel = { help: true, auto: true, effects: true, news: "few", ...read("feel", {}) };
+const NEWS = ["all", "few", "none"], BRIEF = ["big", "foe boss", "event", "job", "gun", "gun final", "medal"]; // what still pops up with "few", without the explanation
 let keys = Object.fromEntries(Object.entries(KEYS).map(([who, list]) => [who, { ...list, ...read("keys." + who, {}) }]));
 let touching = coarse.matches, using = false;
 window.addEventListener("pointerdown", (e) => { const was = touching; touching = e.pointerType !== "mouse"; if (was !== touching && game) game.parts.root.classList.toggle("touch", touching); }, true);
@@ -257,22 +259,25 @@ function tell(f) {
 }
 function said(k, p, q, who) {
   const my = game.me.includes(p);
-  if (k === "down") { toast("help", T(my && game.me.length < 2 ? "youDown" : "isDown", who(p)), my ? T(game.W.crew.length > 1 ? "downHelp" : "downAlone") : T("goHelp"), "bad"); Sound.play("alarm"); } else if (k === "dead") { toast("boss", T(my && game.me.length < 2 ? "youDead" : "isDead", who(p)), T("backSoon"), "bad"); Sound.play("fall"); } else if (k === "gone") toast("people", T("said_left", p), "", "small");
-  else if (["joined", "left"].includes(k)) { toast("people", T("said_" + k, called(game.W.crew[p])), "", "small"); Sound.play("turn"); } else if (k === "spare") { toast("rage", T("spareUsed"), T("spareLeft", p), "bad"); } else if (["stolen", "robbed", "dark", "power", "overdrive", "guest", "rises", "wind", "grabbed", "dog"].includes(k)) { if (["wind", "grabbed"].includes(k) && !my) return; if (k === "dog") medal("stray"); toast({ stolen: "scrap", robbed: "scrap", dark: "blackout", power: "surge", overdrive: "rage", guest: "survivor", rises: "boss", wind: "up", grabbed: "help", dog: "stray" }[k], T("said_" + k), T("sub_" + k), ["power", "overdrive", "guest", "wind", "dog"].includes(k) ? "good" : "bad"); }
+  if (k === "down") { toast("help", T(my && game.me.length < 2 ? "youDown" : "isDown", who(p)), my ? T(game.W.crew.length > 1 ? "downHelp" : "downAlone") : T("goHelp"), "bad", null, true); Sound.play("alarm"); } else if (k === "dead") { toast("boss", T(my && game.me.length < 2 ? "youDead" : "isDead", who(p)), T("backSoon"), "bad", null, true); Sound.play("fall"); } else if (k === "gone") toast("people", T("said_left", p), "", "small");
+  else if (["joined", "left"].includes(k)) { toast("people", T("said_" + k, called(game.W.crew[p])), "", "small"); Sound.play("turn"); } else if (k === "spare") { toast("rage", T("spareUsed"), T("spareLeft", p), "bad", null, true); } else if (["stolen", "robbed", "dark", "power", "overdrive", "guest", "rises", "wind", "grabbed", "dog"].includes(k)) { if (["wind", "grabbed"].includes(k) && !my) return; if (k === "dog") medal("stray"); toast({ stolen: "scrap", robbed: "scrap", dark: "blackout", power: "surge", overdrive: "rage", guest: "survivor", rises: "boss", wind: "up", grabbed: "help", dog: "stray" }[k], T("said_" + k), T("sub_" + k), ["power", "overdrive", "guest", "wind", "dog"].includes(k) ? "good" : "bad"); }
 }
-function toast(mark, title, sub, kind = "", pic = null) {
+function toast(mark, title, sub, kind = "", pic = null, must = false) {
+  const few = feel.news === "few" && kind !== "first";
+  if (kind !== "first" && (feel.news === "none" || (few && !must && !BRIEF.includes(kind)))) return;
+  if (few && !["big", "gun"].includes(kind)) sub = "";
   const box = game.parts.toasts, face = kind.startsWith("foe") ? h("span", { class: "face", svg: foePicture(pic) }) : kind.startsWith("gun") ? h("span", { class: "face", svg: gunIcon(pic) }) : mark === "night" ? null : h("i", { svg: mark === "warn2" ? glyph("fast", "#ff6b6b") : icon(mark) });
-  const e = h("div", { class: "toast " + kind.replace("gun", "arm") }, face, h("div", {}, kind.startsWith("foe") && h("em", {}, T(kind.includes("boss") ? "boss" : "newFoe")), kind.startsWith("gun") && h("em", {}, T(kind === "gun" ? "newGun" : "c_final")), kind === "medal" && h("em", {}, T("medal")), h("strong", {}, title), sub && h("small", {}, sub)));
+  const e = h("div", { class: "toast " + kind.replace("gun", "arm") + (few ? " brief" : "") }, face, h("div", {}, kind.startsWith("foe") && h("em", {}, T(kind.includes("boss") ? "boss" : "newFoe")), kind.startsWith("gun") && h("em", {}, T(kind === "gun" ? "newGun" : "c_final")), kind === "medal" && h("em", {}, T("medal")), h("strong", {}, title), sub && h("small", {}, sub)));
   box.append(e);
-  while (box.childElementCount > (innerHeight < 500 || innerWidth < 640 ? 2 : 4)) box.firstChild.remove();
-  const stays = kind === "small" ? 1700 : kind === "first" ? 14000 : kind.startsWith("foe") || kind === "medal" || kind === "gun final" ? 5200 : 3600;
+  while (box.childElementCount > (innerHeight < 500 || innerWidth < 640 || few ? 2 : 4)) box.firstChild.remove();
+  const stays = few ? (kind === "big" ? 2600 : 2200) : kind === "small" ? 1700 : kind === "first" ? 14000 : kind.startsWith("foe") || kind === "medal" || kind === "gun final" ? 5200 : 3600;
   setTimeout(() => e.classList.add("gone"), stays);
   setTimeout(() => e.remove(), stays + 400);
 }
 // A new weapon goes into an empty place. What people hold stays in their hands, so this says how to get at it.
 function newGun(k) {
   const P = mine(), at = P ? (P.kit.includes(k) ? P.kit.indexOf(k) : P.kit.length < P.slots ? P.kit.length : -1) : -1, key = at >= 0 && keys.one["g" + (at + 1)];
-  toast(null, name("guns", k), [about("guns", k), at >= 0 && (touching ? T("tapIt") : key && T("holdIt", keyName(key)))].filter(Boolean).join(" "), "gun", k);
+  toast(null, name("guns", k), [feel.news === "all" && about("guns", k), at >= 0 && (touching ? T("tapIt") : key && T("holdIt", keyName(key)))].filter(Boolean).join(" "), "gun", k);
   if (at >= 0) game.fresh.add(k);
 }
 // --- Medals, kept on this device -------------------------------------------------------------------------------------------------------------------------
@@ -308,6 +313,15 @@ function gameOver() {
 }
 const progress = (k) => ({ legion: read("slain", 0), hunter: read("bosses", []).length, days: read("days", []).length })[k]; // the ones that take more than one game
 let hinted = 0;
+// How many messages pop up: all of them with what they mean, only the big ones, or none.
+function nextNews(to = NEWS[(NEWS.indexOf(feel.news) + 1) % NEWS.length]) {
+  feel.news = to; write("feel", feel);
+  const b = document.getElementById("news"), words = T("news_" + to);
+  if (b) { b.innerHTML = glyph({ all: "news", few: "newsfew", none: "newsnone" }[to]); b.title = words; b.setAttribute("aria-label", words); }
+  if (to !== "all") game?.parts.toasts.replaceChildren();
+  hint(words);
+}
+const newsPicker = (then) => h("div", { class: "newspick" }, h("strong", { id: "newslabel" }, T("news")), h("div", { class: "row", role: "radiogroup", "aria-labelledby": "newslabel" }, NEWS.map((k) => h("button", { type: "button", role: "radio", class: feel.news === k ? "main" : "", "aria-checked": String(feel.news === k), "data-news": k, onclick: () => { nextNews(k); then(); } }, T("news_" + k).split(/[:：] ?/)[1]))));
 function hint(words) { const e = game?.parts.hint; if (!e) return; text(e, words); e.hidden = false; hinted = performance.now() + 1500; }
 
 // --- Each frame ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -384,7 +398,7 @@ function screen() {
   const p = (g.parts = { canvas: h("canvas", { class: "view", "aria-label": T("title") }), toasts: h("div", { class: "toasts", role: "status" }), hint: h("p", { class: "hint", hidden: true }), lost: h("p", { class: "notice lostbar", role: "status", hidden: true }, T("reconnecting")), clock: h("strong", { class: "hour" }), phase: h("span", { class: "phase" }), left: bar("wave"), score: h("span", { class: "score" }), chips: h("div", { class: "chips" }), crew: h("div", { class: "crew" }), streak: h("div", { class: "streak" }, h("span", {}), bar("heat"), h("b")), boss: h("div", { class: "bosses" }), guns: h("div", { class: "guns" }), me: h("div", { class: "self" }), purse: h("div", { class: "purse" }), mini: h("canvas", { class: "mini", width: 176, height: 120, "aria-hidden": "true" }), offers: h("div", { class: "offers" }), tray: h("div", { class: "tray", hidden: true }), side: h("div", { class: "side", hidden: true }), ready: h("div", { class: "readybar", hidden: true }), veil: h("div", { class: "veil", hidden: true }), move: stick("move"), aim: stick("aim") });
   p.pads = h("div", { class: "pads" }, pad("padroll", T("k_roll"), "spin", () => press(0, "roll")), pad("padskill", T("k_skill"), "star", () => press(0, "skill")), pad("paduse", T("k_use"), "hand", null, (on) => { using = on; }), pad("padnext", T("k_next"), "rounds", () => press(0, "next")), pad("padbuild", T("k_build"), "hammer", () => press(0, "build")), pad("padsay", T("k_say"), "radio", () => press(0, "say")));
   p.top = h("div", { class: "top" }, g.online ? button("leave", T("leave"), () => { if (confirm(T("leaveSure"))) net.send({ t: "leave" }); }, "off") : button("pause", T("k_pause"), () => pause(), "stop"),
-    h("div", { class: "when" }, h("div", { class: "row2" }, p.clock, p.phase), p.left), p.score, document.fullscreenEnabled && button("full", T("full"), () => { if (document.fullscreenElement) return document.exitFullscreen(); document.documentElement.requestFullscreen().then(() => screen_lock(), () => {}); }, "arrows"));
+    h("div", { class: "when" }, h("div", { class: "row2" }, p.clock, p.phase), p.left), p.score, button("news", T("news_" + feel.news), () => nextNews(), { all: "news", few: "newsfew", none: "newsnone" }[feel.news]), document.fullscreenEnabled && button("full", T("full"), () => { if (document.fullscreenElement) return document.exitFullscreen(); document.documentElement.requestFullscreen().then(() => screen_lock(), () => {}); }, "arrows"));
   p.root = h("div", { class: "play" + (touching ? " touch" : "") + (g.me.length > 1 ? " double" : "") }, p.canvas, p.lost, p.top, h("div", { class: "left" }, p.crew, p.streak), h("div", { class: "middle" }, p.boss, p.chips, p.toasts), h("div", { class: "corner" }, p.mini, p.ready), p.hint, h("div", { class: "bottom" }, p.me, p.guns, p.purse), p.offers, p.side, p.tray, p.move, p.aim, p.pads, p.veil);
   return p.root;
 }
@@ -412,7 +426,7 @@ function around(force = false) {
   p.root.classList.toggle("building", !!g.building[0]);
   p.root.classList.toggle("late", resting && W.until - t < 5);
   // The crew
-  part("crew", p.crew, W.crew.map((C, i) => [C.name, C.role, C.bot, C.away, C.ready && !wave, C.down > 0, C.dead, round((C.hp / C.max) * 20), g.me.includes(i), C.gun, C.offers.length]), () => W.crew.map((C, i) => h("div", { class: `mate${g.me.includes(i) ? " me" : ""}${C.dead ? " dead" : C.down ? " down" : ""}`, style: `--c: ${ROLE_COLOUR[C.role]}` }, h("i", { svg: icon(C.role) }), h("div", {}, h("span", {}, C.bot || C.away ? h("small", { class: "robot", title: T("computer"), svg: glyph("gear") }) : null, called(C), C.ready && !wave && h("b", {}, " ✓")), h("div", { class: "bar2 hp" }, h("i", { style: `width: ${C.dead ? 0 : max(0, (C.hp / C.max) * 100)}%` }))))));
+  part("crew", p.crew, W.crew.map((C, i) => [C.name, C.role, C.bot, C.away, C.ready && !wave, C.down > 0, C.dead, round((C.hp / C.max) * 20), g.me.includes(i), C.gun, C.offers.length]), () => W.crew.map((C, i) => h("div", { class: `mate${g.me.includes(i) ? " me" : ""}${C.dead ? " dead" : C.down ? " down" : ""}`, style: `--c: ${ROLE_COLOUR[C.role]}` }, h("i", { svg: icon(C.role) }), h("div", {}, h("span", {}, C.bot || C.away ? h("small", { class: "robot", title: T("computer"), svg: glyph("gear") }) : null, called(C, innerWidth < 640 || innerHeight < 500), C.ready && !wave && h("b", {}, " ✓")), h("div", { class: "bar2 hp" }, h("i", { style: `width: ${C.dead ? 0 : max(0, (C.hp / C.max) * 100)}%` }))))));
   // The streak
   const all = W.mode === "road" || W.arsenal.length > D.PLAIN.length - 1;
   p.streak.lastChild.textContent = all ? T("overdrive") : T("nextGun");
@@ -440,7 +454,7 @@ function around(force = false) {
   offers();
   part("ready", p.ready, resting && !g.paused ? [secs(W.until - t), g.me.map((i) => W.crew[i].ready), W.next, lang, W.crew.filter((C) => !C.bot).map((C) => C.ready)] : null, () => resting && ready(W));
   // A word about what is close by
-  if (performance.now() > hinted) { const words = tip(W, P); text(p.hint, words); p.hint.hidden = !words; document.getElementById("paduse")?.classList.toggle("wanted", !!words && P.scrap >= 0 && words.includes(useKey())); }
+  if (performance.now() > hinted) { const words = tip(W, P); text(p.hint, words); p.hint.hidden = !words || feel.news === "none"; document.getElementById("paduse")?.classList.toggle("wanted", !!words && P.scrap >= 0 && words.includes(useKey())); }
   for (const [id, until, whole] of [["padroll", P.rollAt, 2.6], ["padskill", P.skillAt, 30]]) { const b = document.getElementById(id); b?.style.setProperty("--wait", String(max(0, min(1, (until - t) / whole)))); }
   veil();
   if (W.over && !g.done) { g.done = true; record(); gameOver(); veil(true); }
@@ -502,7 +516,7 @@ function veil(force = false) {
   cover.hidden = !state;
   cover.classList.toggle("dim", !!state);
   if (!state) return cover.replaceChildren();
-  if (state[0] === "paused") cover.replaceChildren(h("div", { class: "panel" }, h("h2", {}, T("paused")), h("div", { class: "row centre" }, b("goon", T("goOn"), () => pause(false), true), b("restart", T("restart"), () => g.again()), b("menu", T("menu"), home)), h("h3", {}, T("howKeys")), keyList()));
+  if (state[0] === "paused") cover.replaceChildren(h("div", { class: "panel" }, h("h2", {}, T("paused")), h("div", { class: "row centre" }, b("goon", T("goOn"), () => pause(false), true), b("restart", T("restart"), () => g.again()), b("menu", T("menu"), home)), newsPicker(() => veil(true)), h("h3", {}, T("howKeys")), keyList()));
   else if (state[0] === "over") cover.replaceChildren(results(b, home));
   else if (state[0] === "choose") cover.replaceChildren(h("div", { class: "panel road" }, roadMap(W), g.me.map((i, seat) => W.crew[i]?.offers.length > 0 && offer(seat, W.crew[i]))));
   else cover.replaceChildren(stopPanel(W, P));
@@ -514,7 +528,7 @@ function keyList() { const g = game, sets = g.me.length > 1 ? [["one", ACTIONS],
 function roadMap(W) {
   const Q = W.road, rows = Q.rows[Q.act], can = R.roadChoices(W), next = Q.row + 1, at = (r, i) => ({ x: ((i + 0.5) / rows[r].length) * 100, y: ((rows.length - 1 - r + 0.5) / rows.length) * 100 });
   const lines = rows.flatMap((row, r) => (rows[r + 1] ? row.flatMap((e, i) => e.to.map((j) => { const a = at(r, i), b = at(r + 1, j), on = r === Q.row && i === Q.at; return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="${on ? "on" : ""}"/>`; })) : []));
-  const voters = (i) => W.crew.filter((_, p) => Q.votes[p] === i).map(called);
+  const voters = (i) => W.crew.filter((_, p) => Q.votes[p] === i).map((C) => called(C));
   return [h("div", { class: "row spread" }, h("h2", {}, T("roadTitle", Q.act + 1)), game.online && h("span", { class: "until" }, secs(W.until - W.t))), h("p", { class: "muted" }, T(game.online ? "roadVote" : "roadPick")),
     h("div", { class: "map" }, h("div", { class: "lines", svg: `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines.join("")}</svg>` }), rows.map((row, r) => row.map((e, i) => { const s = at(r, i), open = r === next && can.includes(i), been = Q.path.some(([a, b, c]) => a === Q.act && b === r && c === i); return h("button", { type: "button", class: `stop ${e.k}${open ? " open" : ""}${been ? " been" : ""}`, style: `left: ${s.x}%; top: ${s.y}%`, disabled: !open, "data-stop": open ? i : undefined, "aria-label": name("stops", e.k), title: name("stops", e.k), onclick: () => { game.me.forEach((_, seat) => act(seat, { a: "vote", i })); veil(); } }, h("i", { svg: icon(e.k === "elite" ? "elite2" : e.k) }), voters(i).length > 0 && open && h("b", {}, voters(i).length)); }))),
     h("ul", { class: "ways" }, can.map((i) => { const e = rows[next]?.[i]; return e && h("li", {}, h("button", { type: "button", "data-way": i, onclick: () => { game.me.forEach((_, seat) => act(seat, { a: "vote", i })); veil(); } }, h("i", { svg: icon(e.k === "elite" ? "elite2" : e.k) }), h("div", {}, h("strong", {}, name("stops", e.k), ["fight", "elite", "boss"].includes(e.k) && ` · ${name("places", e.place)}`), h("small", {}, ["fight", "elite"].includes(e.k) ? `${name("goals", e.goal)}: ${about("goals", e.goal)}` : e.k === "boss" ? name("foes", e.boss) : about("stops", e.k)), e.curse && h("small", { class: "bad" }, `${name("twists", e.curse)}: ${about("twists", e.curse)}`)), h("span", { class: "votes" }, voters(i).join(", ")))); }))];
@@ -577,7 +591,7 @@ const SCREENS = {
   night: alone, endless: alone, road: alone,
   medals: () => { const have = medals(), all = Object.keys(D.MEDALS); return [h("div", { class: "panel" }, h("h2", {}, `${T("tab_medals")} · ${T("t_medals", Object.keys(have).length, all.length)}`), h("p", { class: "muted" }, T("medalsAbout")), h("ul", { class: "almanac medals" }, all.map((k) => { const { hat, goal } = D.MEDALS[k], n = progress(k); return h("li", { class: have[k] ? "have" : "", "data-medal": k }, h("i", { svg: icon("m_" + k) }), h("span", {}, h("strong", {}, name("medals", k)), " ", about("medals", k), n !== undefined && !have[k] && h("small", {}, ` ${min(n, goal).toLocaleString("en-US")}/${goal.toLocaleString("en-US")}`), hat && h("small", { class: "hatname" }, `${T("hat")}: ${name("hats", hat)}`)), hat && h("span", { class: "hatface", svg: hatPicture(hat) })); }))), rolePanel("role")]; },
   same: () => [h("div", { class: "panel" }, h("p", { class: "muted" }, T("sameAbout")), optionsPanel(setup.options, change, { least: 2 }), startButton("start", () => local({ ...setup.options, size: max(2, setup.options.size) }, 2))), rolePanel("role", T("roleOf", T("p1"))), rolePanel("role2", T("roleOf", T("p2")))],
-  online: () => [h("div", { class: "panel" }, h("h2", {}, T("onlineTitle")), h("p", { class: "muted" }, T("onlineAbout")), h("label", {}, h("span", {}, T("yourName")), h("input", { type: "text", id: "name", maxlength: 16, autocomplete: "nickname", value: savedName() })),
+  online: () => [h("div", { class: "panel" }, h("h2", {}, T("onlineTitle")), h("p", { class: "muted" }, T("onlineAbout")), nameBox(T("yourName"), savedName()),
     h("div", { class: "two" }, h("form", { id: "joinform", onsubmit: (e) => { e.preventDefault(); enter(document.getElementById("code").value.trim().toUpperCase(), typedName()); } }, h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })), h("button", { class: code ? "main" : "" }, T("join"))),
       h("div", {}, h("button", { type: "button", id: "create", class: code ? "" : "main", onclick: () => { const who = typedName(); if (!who) { notice = "bad_name"; return render(); } notice = ""; net.connect({ t: "create", kind: "dawn", name: who, options: setup.options }); } }, T("create"))))), lobby.element, rolePanel("role")],
   challenge: () => { const one = (mode) => { const x = tonight[mode], v = read(`${mode}.${x.id}`, null); return h("div", { class: "panel challenge" }, h("div", { class: "shot2" }, mapPicture(x.map)), h("div", {}, h("h2", {}, `${name("modes", mode)} · ${x.id}`), h("p", { class: "muted" }, about("modes", mode)), h("p", {}, `${mapName(x.map)} (${name("places", x.map.place)})`), mode === "weekly" && h("ul", { class: "rules" }, x.rules.map((k) => h("li", {}, h("i", { svg: icon(k) }), h("span", {}, h("strong", {}, name("twists", k)), " ", about("twists", k))))), v && h("p", { id: mode + "best" }, T("best", v.score.toLocaleString("en-US"), clock(v.hour))), h("div", { class: "row" }, startButton(mode, () => local({ ...setup.options, mode, level: "normal" }), T("play")), v && h("button", { type: "button", id: "share" + mode, onclick: () => share(mode, v.score) }, T("share"))))); }; return [one("daily"), one("weekly"), h("div", { class: "panel" }, radio("size", T("size"), [1, 2, 3, 4].map((n) => [n, String(n)]), setup.options.size, (size) => change({ size })), h("p", { class: "muted small" }, T("challengeAbout"))), rolePanel("role")]; },
@@ -605,7 +619,7 @@ function waitingRoom() {
 function settings() {
   const save = () => { write("feel", feel); render(); }, sets = tab === "same" && !room ? [["one", ACTIONS], ["two", SECOND]] : [["one", ACTIONS]];
   return h("div", { class: "panel" }, fold("controls", T("settings"), h("p", { class: "muted" }, T("mouseHelp")), sets.map(([who, list]) => [sets.length > 1 && h("h3", {}, T(who === "one" ? "p1" : "p2")), h("div", { class: "keys" }, list.map((a) => h("button", { type: "button", "data-key": `${who}:${a}`, class: changing?.who === who && changing.action === a ? "main" : "", onclick: () => { changing = { who, action: a }; render(); } }, h("span", {}, /^g\d$/.test(a) ? T("k_gun", +a[1] + 1) : T("k_" + a)), h("kbd", {}, changing?.who === who && changing.action === a ? T("pressKey") : keyName(keys[who][a])))))]),
-    h("button", { type: "button", id: "resetkeys", onclick: () => { for (const [who] of sets) { store.set("keys." + who, null); keys[who] = { ...KEYS[who] }; } changing = null; render(); } }, T("reset")), check("help", T("helpAim"), feel.help, (v) => { feel.help = v; save(); }), check("auto", T("autoFire"), feel.auto, (v) => { feel.auto = v; save(); }), check("effects", T("effects"), feel.effects, (v) => { feel.effects = v; save(); }), h("p", { class: "muted small" }, T("padHelp"))));
+    h("button", { type: "button", id: "resetkeys", onclick: () => { for (const [who] of sets) { store.set("keys." + who, null); keys[who] = { ...KEYS[who] }; } changing = null; render(); } }, T("reset")), check("help", T("helpAim"), feel.help, (v) => { feel.help = v; save(); }), check("auto", T("autoFire"), feel.auto, (v) => { feel.auto = v; save(); }), check("effects", T("effects"), feel.effects, (v) => { feel.effects = v; save(); }), newsPicker(render), h("p", { class: "muted small" }, T("padHelp"))));
 }
 function render() {
   if (game) return;

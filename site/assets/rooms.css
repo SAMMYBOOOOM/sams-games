@@ -61,3 +61,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 2rem; }
 /* The computer's levels */
 .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
 .levels button { padding: .4rem; }
+/* A name, and the dice that makes one up */
+.namebox { display: flex; gap: .5rem; }
+.namebox input { flex: 1; min-width: 0; }
+main .dice { flex: none; display: grid; place-items: center; width: 2.8rem; min-height: 2.8rem; padding: 0; color: var(--accent); }
+.dice svg { display: block; width: 1.6rem; height: 1.6rem; }

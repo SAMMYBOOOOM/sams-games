@@ -2,6 +2,7 @@
 // A game here runs the whole match in the page. Online, the page makes its own player's moves at once and
 // sends them; the server makes the same moves and sends back everything else (see card-server/arcade.mjs).
 import { codeFromLink, connection, h, storage } from "/assets/client.js";
+import { nameBox, robot } from "/assets/names.js";
 import { openLobby, openSwitch } from "/assets/lobby.js";
 import { PICTURES, boss as bossPicture, icon } from "./art.js";
 import { BOSSES, anyKit, drive } from "./computer.js";
@@ -131,7 +132,7 @@ const dailyKit = () => R.anyLoadout(R.random(dailySeed(), 3), true);
 const startDaily = () => local({ mode: "daily", options: { goal: "timed", powers: true, events: false, pieces: "mixed" }, seed: dailySeed(), people: [{ powers: dailyKit() }], more: { day: today() } });
 
 // --- While a game is on ----------------------------------------------------------------------------------------------------
-const nameOf = (p) => { const who = game.people[p]; return p === game.you && game.sides.length < 2 ? T("you") : who.name ?? T("robot", game.people.slice(0, p + 1).filter((x) => x.bot && !x.name).length); };
+const nameOf = (p) => { const who = game.people[p]; return p === game.you && game.sides.length < 2 ? T("you") : who.name ?? robot(room?.code, p); };
 function begin(g) {
   stop();
   Object.assign(g, { sides: [], rivals: [], paused: false, time: performance.now(), shift: 0, heard: 0, round: 0, last: performance.now() });
@@ -310,7 +311,7 @@ function around(now) {
 function lamps() { // rounds won, and names
   const { M } = game, small = ["narrow", "corners"].some((k) => game.parts.root.classList.contains(k));
   for (const x of [...game.sides.map((S) => ({ p: S.p, ...S.stage })), ...game.rivals]) {
-    text(x.title, game.people[x.p].bot && !game.people[x.p].name && small ? T("robotShort", nameOf(x.p).match(/\d+/)[0]) : nameOf(x.p));
+    text(x.title, game.people[x.p].bot && !game.people[x.p].name && small ? robot(room?.code, x.p, true) : nameOf(x.p));
     const mine = M.side[x.p] === M.side[game.you];
     x.element.classList.toggle("mate", mine && x.p !== game.you && M.players.length > 2);
     x.lamps.replaceChildren(...(R.alone(M) || M.options.wins < 2 ? [] : Array.from({ length: M.options.wins }, (_, i) => h("i", { class: i < M.wins[M.side[x.p]] ? "lit" : "" }))));
@@ -497,7 +498,7 @@ const SCREENS = {
   },
   ladder: () => { const won = read("ladder", 0); return [h("p", { class: "muted" }, T("ladderAbout")), h("ol", { class: "ladder" }, BOSSES.map((b, n) => h("li", { class: `panel${n > won ? " shut" : ""}${n < won ? " beaten" : ""}`, "data-boss": b.id }, h("div", { class: "portrait", svg: bossPicture(n) }), h("div", {}, h("strong", {}, `${n + 1}. ${bossName(b)}`), h("small", {}, `${T(b.level)} · ${BOSS_WORDS[lang][b.id][1]}`), h("span", { class: "row kitrow" }, (b.powers ?? kits.one).map((k) => h("span", { class: "chip " + R.POWERS[k].group, title: powerAbout(k) }, h("i", { svg: icon(k) }), powerName(k))))), n > won ? h("small", { class: "muted" }, T("beat", bossName(BOSSES[n - 1]))) : h("button", { type: "button", class: n === won ? "main" : "", id: "boss-" + b.id, onclick: () => startBoss(n) }, n < won ? `★ ${T("fight")}` : T("fight"))))), kitPanel("one")]; },
   same: () => [h("div", { class: "panel" }, h("p", { class: "muted" }, T("sameAbout")), rulesPanel(setup.options, (x) => { setup.options = R.clean({ ...setup.options, ...x }); keep(); render(); }), startButton("start", startSame)), setup.options.powers && [kitPanel("one", `${T("p1")} · ${T("powers")}`), kitPanel("two", `${T("p2")} · ${T("powers")}`)]],
-  online: () => [h("div", { class: "panel" }, h("h2", {}, T("onlineTitle")), h("p", { class: "muted" }, T("onlineAbout")), h("label", {}, h("span", {}, T("yourName")), h("input", { type: "text", id: "name", maxlength: 16, autocomplete: "nickname", value: savedName() })),
+  online: () => [h("div", { class: "panel" }, h("h2", {}, T("onlineTitle")), h("p", { class: "muted" }, T("onlineAbout")), nameBox(T("yourName"), savedName()),
     h("div", { class: "two" }, h("form", { id: "joinform", onsubmit: (e) => { e.preventDefault(); enter(document.getElementById("code").value.trim().toUpperCase(), typedName()); } }, h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })), h("button", { class: code ? "main" : "" }, T("join"))),
       h("div", {}, h("button", { type: "button", id: "create", class: code ? "" : "main", onclick: () => { const name = typedName(); if (!name) { notice = "bad_name"; return render(); } notice = ""; net.connect({ t: "create", kind: "rowdy", name, options: { ...setup.options, level: setup.level }, size: 2 }); } }, T("create"))))), lobby.element, kitPanel("one")],
 };

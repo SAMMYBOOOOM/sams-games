@@ -55,6 +55,23 @@ async function person(name, language, path) {
 }
 
 try {
+  // One person against computers, with a name from the dice
+  const alone = await person("Alone", "zh", "/cards/");
+  pages.pop();
+  await alone.run(click("#dice"));
+  const rolled = await alone.run(`document.getElementById("name").value`);
+  await alone.run(click("#dice"));
+  if (!rolled || rolled === await alone.run(`document.getElementById("name").value`)) problems.push("the dice gave no new name");
+  await alone.run(click("#alone"));
+  await need(alone, `document.querySelectorAll(".seat").length === 4 && !document.getElementById("start").disabled`, "the computers did not sit down");
+  await alone.run(click("#level-hard"));
+  await need(alone, `document.getElementById("level-hard").getAttribute("aria-checked") === "true"`, "the level was not taken");
+  await shoot(alone, "0-computers");
+  await alone.run(click("#start"));
+  await need(alone, `!!document.querySelector(".mine.turn .hand button.card, #results")`, "the computers did not play", 30000);
+  await alone.run(`[...document.querySelectorAll("#app .row button")].find((b) => b.textContent === "離開").click()`);
+  await need(alone, `!!document.getElementById("name")`, "could not leave the computers");
+
   const host = await person(NAMES[0], "en", "/cards/");
   await shoot(host, "1-home");
   // Another visitor watches the open lobby while the host sets the room up.

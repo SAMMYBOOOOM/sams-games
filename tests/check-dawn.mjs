@@ -1,7 +1,7 @@
 // Plays Hold Till Dawn in real browser pages: with keys and a mouse, with thumbs on a phone, two on one PC, along
 // the road, and online with someone who joins in the middle of a game. It also looks at every menu.
 //   node tests/check-dawn.mjs [https://sams-games.duckdns.org] [--shots=FOLDER]
-// ONLY=menus, keys, phone, same, road, looks or online runs one part. The parts don't need each other.
+// ONLY=menus, news, keys, phone, same, road, looks or online runs one part. The parts don't need each other.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ArcadeRooms } from "../card-server/arcade.mjs";
@@ -139,11 +139,20 @@ const parts = {
     // What is in someone's hands stays there when a weapon comes out of the rack
     await p.click("[data-choice='place:station']"); await p.click("#start"); await p.waitFor("Dawn.game?.W.t > .2", 8000);
     const gun = await p.W("P.gun"); await p.W(`(W.arsenal.push("shotgun"), P.kit.push("shotgun"), P.ammo.shotgun = 20, W.fx.push(["unlock", "shotgun"]), 0)`); await sleep(300);
-    expect(await p.W("P.gun") === gun && await p.run(`!!document.querySelector(".gun.fresh") && /Press \\d to use it/.test(document.querySelector(".toast.arm").textContent) && document.querySelector(".toast.arm").offsetWidth > 200`), "a new weapon waits, and says which key it is on"); await p.shoot("newgun");
+    expect(await p.W("P.gun") === gun && await p.run(`!!document.querySelector(".gun.fresh") && /Press \\d to use it/.test(document.querySelector(".toast.arm").textContent) && document.querySelector(".toast.arm").offsetWidth > 140`), "a new weapon waits, and says which key it is on"); await p.shoot("newgun");
     await p.key("Digit" + (await p.W("P.kit.indexOf('shotgun')") + 2)); await sleep(150); expect(await p.W("P.gun") === "shotgun" && !(await p.run(`!!document.querySelector(".gun.fresh")`)), "until its key is pressed");
     await p.key("KeyG"); await sleep(100); expect(await p.W("P.gun") === gun, "G goes back to the weapon before");
     await p.W("(P.mods.shotgun = ['fire', 'big'], P.offers.push([['final', 'dragon', 'shotgun'], ['perk', 'legs'], ['perk', 'eye']]), 0)"); await sleep(300); await p.shoot("finalcard"); await p.key("KeyZ"); await sleep(200);
     expect(await p.W("P.kit.includes('dragon') && !P.kit.includes('shotgun')") && await p.run(`"smith" in JSON.parse(localStorage.getItem("dawn.medals"))`), "a weapon takes its final form, with a medal"); await p.shoot("final");
+  },
+  async news() { // the switch for messages, and what being knocked down looks like
+    const p = await person("news", "/arcade/dawn/"); await p.click("#start"); await p.waitFor("!!Dawn.game", 5000); await sleep(300); await p.W(QUIET);
+    const steps = []; for (let i = 0; i < 3; i++) { steps.push(await p.run(`document.getElementById("news").title`)); await p.click("#news"); await sleep(60); }
+    expect(new Set(steps).size === 3 && /big/.test(steps[0]), "the message button goes through its three steps, and starts with only the big ones");
+    const pops = async (n) => { for (let i = 0; i < 3 && !(await p.run(`document.getElementById("news").title`)).endsWith(n); i++) await p.click("#news"); await p.run(`document.querySelector(".toasts").replaceChildren()`); await p.W(`W.fx.push(["new", "brute"], ["event", "fog"], ["pick", g.me[0], "medkit"])`); await sleep(250); return p.run(`document.querySelectorAll(".toast").length`); };
+    const few = await pops("ones"), none = await pops("off"), all = await pops("all"); expect(few === 1 && none === 0 && all === 3, `messages: all ${all}, the big ones ${few}, off ${none}`);
+    await p.W("(P.hp = 0, P.down = 25, P.up = 0)"); for (const [i, ms] of [100, 200, 500, 700].entries()) { await sleep(ms); await p.shoot("fallen-" + i); }
+    await p.W("(P.hp = P.max, P.down = 0)"); await sleep(150); await p.shoot("fallen-up"); await p.W("(P.hp = 0, P.dead = true)"); await sleep(250); await p.shoot("fallen-dead"); expect(true, "falling, getting up and dying are drawn");
   },
   async phone() {
     await Promise.all([[[393, 760], "up"], [[360, 640], "small"], [[800, 360], "side"]].map(async ([size, n]) => {

@@ -84,8 +84,18 @@ export function figure(c, u, look, a, step, { moving = true, attack = false, aim
   if (look.tape && !back) limb(c, [[-side * 0.3 + sx, top + u * 0.02], [-side * 0.2 + sx, top + u * 0.4]], u * 0.05, look.tape);
   if (look.coil) { limb(c, [[-side * 0.3, top], [-side * 0.34, top - u * 0.34]], u * 0.03, "#9aa"); c.fillStyle = look.coil; disc(c, -side * 0.34, top - u * 0.36, u * 0.045); }
   // Head
-  const R = u * (look.small ? 0.15 : 0.165), hx = sx * 1.5 + fx * u * 0.05, hy = top - R * 0.72 - (look.neck ?? 0) * u + sy, hat = look.hat ?? coat;
+  const R = u * (look.small ? 0.15 : 0.165), hx = sx * 1.5 + fx * u * 0.05, hy = top - R * 0.72 - (look.neck ?? 0) * u + sy;
   if (look.neck) limb(c, [[sx, top], [hx, hy]], u * 0.11, skin);
+  headOf(c, u, look, hx, hy, fx, fy, back, attack);
+  if (!back) { arms(); gear(); }
+  if (look.scraps) for (let i = 0; i < 6; i++) { const q = step * TAU + i * 1.05, x = cos(q) * u * 0.62, y = sin(q) * u * 0.34 + top * 0.55; if ((sin(q) > 0) !== back) { c.fillStyle = i % 2 ? look.scraps : "#77838c"; c.save(); c.translate(x, y); c.rotate(q * 2); rect(c, -u * 0.06, -u * 0.03, u * 0.12, u * 0.06); c.restore(); } }
+  if (back || !look.eyes) return [];
+  const ex = hx + fx * R * 0.5, gap = R * 0.42 * max(0.35, abs(fy)), ey = hy - R * 0.06 + fy * R * 0.12;
+  return fy > 0.35 || abs(fx) < 0.9 ? [[ex - gap, ey], [ex + gap, ey]] : [[ex + fx * R * 0.25, ey]];
+}
+// A head with what is on it, its middle at hx, hy
+function headOf(c, u, look, hx, hy, fx, fy, back, attack = false) {
+  const R = u * (look.small ? 0.15 : 0.165), skin = look.skin ?? "#d8ab86", hat = look.hat ?? look.coat;
   if (look.head === "long") { c.fillStyle = look.hair; c.beginPath(); c.ellipse(hx - fx * R * 0.3, hy + R * 0.5, R * 1.15, R * 1.7, 0, 0, TAU); c.fill(); }
   c.fillStyle = skin; disc(c, hx, hy, R, R * 1.08);
   c.fillStyle = "rgba(0,0,0,.2)"; disc(c, hx + R * 0.35, hy + R * 0.1, R * 0.62, R * 0.9);
@@ -109,11 +119,51 @@ export function figure(c, u, look, a, step, { moving = true, attack = false, aim
     case "tall": c.fillStyle = hat; disc(c, hx, hy - R * 0.5, R * 2, R * 0.5); rect(c, hx - R, hy - R * 2.7, R * 2, R * 2.3, R * 0.2); break;
   }
   if (look.wear) hat2(c, look.wear, hx, hy, R, fx, back);
-  if (!back) { arms(); gear(); }
-  if (look.scraps) for (let i = 0; i < 6; i++) { const q = step * TAU + i * 1.05, x = cos(q) * u * 0.62, y = sin(q) * u * 0.34 + top * 0.55; if ((sin(q) > 0) !== back) { c.fillStyle = i % 2 ? look.scraps : "#77838c"; c.save(); c.translate(x, y); c.rotate(q * 2); rect(c, -u * 0.06, -u * 0.03, u * 0.12, u * 0.06); c.restore(); } }
-  if (back || !look.eyes) return [];
-  const ex = hx + fx * R * 0.5, gap = R * 0.42 * max(0.35, abs(fy)), ey = hy - R * 0.06 + fy * R * 0.12;
-  return fy > 0.35 || abs(fx) < 0.9 ? [[ex - gap, ey], [ex + gap, ey]] : [[ex + fx * R * 0.25, ey]];
+}
+// --- Someone who has been knocked down ---------------------------------------------------------------------------------------
+// Joints seen from the side, facing right: feet, knees, hips, shoulders, head and the hand that holds them up.
+const POSES = {
+  stand: [[-0.07, 0], [-0.06, -0.18], [0.08, 0], [0.08, -0.18], [0, -0.36], [0, -0.66], [0.03, -0.83], [0.08, -0.36]],
+  kneel: [[-0.3, 0.01], [-0.06, 0.01], [0.17, 0.02], [0.14, -0.23], [-0.07, -0.25], [0.05, -0.53], [0.13, -0.68], [0.15, -0.24]],
+  flat: [[-0.64, 0.03], [-0.4, -0.01], [-0.58, -0.1], [-0.36, -0.1], [-0.15, -0.08], [0.16, -0.1], [0.34, -0.09], [0.4, 0.03]],
+  prop: [[-0.62, 0.04], [-0.38, 0], [-0.56, -0.08], [-0.34, -0.15], [-0.14, -0.09], [0.14, -0.27], [0.25, -0.43], [0.24, 0.03]],
+};
+const mixPose = (a, b, k) => a.map(([x, y], i) => [x + (b[i][0] - x) * k, y + (b[i][1] - y) * k]);
+const ease = (k) => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
+// since: seconds since the fall. rise: 0 to 1, how far a friend has got them up. rose: seconds since getting up, or null.
+// left: 0 to 1, the time they have left. crawl: a phase that grows as they move. Returns where the hand with the gun is.
+export function fallen(c, u, look, { t, since, rise = 0, rose = null, left = 1, crawl = 0, moving = false, side = 1, aim = null, still = false }) {
+  const tired = (1 - left) * 0.5;
+  let p;
+  if (rose !== null) p = mixPose(POSES.kneel, POSES.stand, ease(rose / 0.38));
+  else if (since < 0.2) p = mixPose(POSES.stand, POSES.kneel, ease(since / 0.2));
+  else if (since < 0.42) p = mixPose(POSES.kneel, POSES.flat, ((since - 0.2) / 0.22) ** 2);
+  else { p = mixPose(POSES.flat, mixPose(POSES.prop, POSES.flat, tired), still ? 0 : ease((since - 0.75) / 0.45)); if (since < 0.6) { const b = sin(((since - 0.42) / 0.18) * PI) * 0.05; p = p.map(([x, y], i) => (i > 3 && i < 7 ? [x, y - b] : [x, y])); } p = mixPose(p, POSES.kneel, ease(rise) * 0.95); }
+  const [footA, kneeA, footB, kneeB, hip, chest, head, hand] = p.map(([x, y]) => [x * u, y * u]), on = since > 1.1 && rose === null && !still;
+  let wave = 0;
+  if (on) {
+    const breath = sin(t * 3.4) * u * 0.012, tremble = left < 0.35 ? sin(t * 31) * u * 0.006 : 0, nod = max(0, sin(t * 0.9)) ** 6 * u * 0.05;
+    chest[1] += breath; head[1] += breath * 1.5 + nod; head[0] += tremble; chest[0] += tremble;
+    if (moving) { // pulls with the arm, then pushes with the knee
+      const q = crawl * TAU, pull = cos(q), lift = max(0, sin(q)), push = max(0, -sin(q));
+      hand[0] += pull * u * 0.13; hand[1] -= lift * u * 0.07; chest[0] += push * u * 0.05; chest[1] -= push * u * 0.03; head[0] += push * u * 0.06; head[1] -= push * u * 0.03;
+      kneeB[0] += lift * u * 0.14; kneeB[1] -= lift * u * 0.05; footB[0] += lift * u * 0.16; kneeA[0] += push * u * 0.09; footA[0] += push * u * 0.1;
+    } else if (rise <= 0) { const kick = max(0, sin(t * 1.3 + 2)) ** 10; kneeB[1] -= kick * u * 0.1; footB[0] += kick * u * 0.1; wave = aim === null ? max(0, min(1, sin(t * 1.15) * 3 - 1.2)) : 0; }
+  }
+  const coat = look.coat, dark = shade(coat, -0.32), w = (look.w ?? 0.44) * u, arm = w * 0.25, leg = min(w * 0.27, u * 0.2), skin = look.skin ?? "#d8ab86", tilt = Math.atan2(chest[1] - hip[1], chest[0] - hip[0]);
+  c.save(); c.scale(abs(side) < 0.3 ? (side < 0 ? -0.3 : 0.3) : side, 1);
+  limb(c, [hip, kneeA, footA], leg, shade(look.legs, -0.15));
+  limb(c, [chest, [(chest[0] + hand[0]) / 2 - u * 0.05, (chest[1] + hand[1]) / 2 + u * 0.01], hand], arm, dark); c.fillStyle = skin; disc(c, hand[0], hand[1], arm * 0.55);
+  limb(c, [hip, kneeB, footB], leg, look.legs);
+  limb(c, [hip, chest], w * 0.66, coat);
+  c.save(); c.translate((hip[0] + chest[0]) / 2, (hip[1] + chest[1]) / 2); c.rotate(tilt); c.fillStyle = "rgba(0,0,0,.2)"; rect(c, -u * 0.16, w * 0.08, u * 0.34, w * 0.24, u * 0.05); if (look.mark) { c.fillStyle = look.mark; rect(c, -u * 0.13, -w * 0.33, u * 0.045, w * 0.66); } c.restore();
+  c.save(); c.translate(head[0], head[1]); c.rotate((tilt + PI / 2) * 0.5); headOf(c, u, look, 0, 0, 0.85, 0.3, false); c.restore();
+  // The other arm: aims, waves for help, or holds the side that hurts
+  const from = [chest[0] - u * 0.02, chest[1] + u * 0.02], sore = [hip[0] + u * 0.12, hip[1] - u * 0.03], up = [chest[0] + u * (0.14 + 0.09 * sin(t * 9)), chest[1] - u * 0.36], sx = side < 0 ? -1 : 1;
+  const to = aim !== null ? [chest[0] + cos(aim) * sx * u * 0.27, chest[1] + sin(aim) * u * 0.2] : [sore[0] + (up[0] - sore[0]) * wave, sore[1] + (up[1] - sore[1]) * wave];
+  limb(c, [from, [(from[0] + to[0]) / 2 + (aim === null ? u * 0.05 : 0), (from[1] + to[1]) / 2 + u * 0.04], to], arm, coat); c.fillStyle = skin; disc(c, to[0], to[1], arm * 0.58);
+  c.restore();
+  return [to[0] * (abs(side) < 0.3 ? sx * 0.3 : side), to[1]];
 }
 // Hats that come with medals, on top of a role's own look
 function hat2(c, k, x, y, R, fx, back) {
@@ -258,6 +308,7 @@ export function generator(c, u, hp, t) { // two tiles wide, standing on its midd
 
 // --- Icons, 24 by 24 -------------------------------------------------------------------------------------------------------------------------------
 const P = {
+  news: "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM6 6.500v2h12v-2ZM6 11v2h8v-2Z", newsfew: "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 9v2h10v-2Z", newsnone: "M7 3h13a2 2 0 0 1 2 2v10a2 2 0 0 1-1.500 1.900ZM3 4.500l14 12.500h-6l-5 4v-4H4a2 2 0 0 1-2-2V5ZM3 1.500 23 20.500l-1.400 1.400L1.600 3Z",
   heart: "M12 21C5 15 2 11 2 7.500A5 5 0 0 1 12 6a5 5 0 0 1 10 1.500C22 11 19 15 12 21Z", boot: "M7 3h6v9l7 3a3 3 0 0 1 2 3v3H5V9Z", rounds: "M4 21V9l2-4 2 4v12ZM10 21V9l2-4 2 4v12ZM16 21V9l2-4 2 4v12Z", fist: "M5 9a2 2 0 0 1 4-1 2 2 0 0 1 4 0 2 2 0 0 1 4 0 2 2 0 0 1 3 2v5c0 4-3 7-7 7s-8-2-8-7Z",
   eye: "M1 12C5 6 8 5 12 5s7 1 11 7c-4 6-7 7-11 7S5 18 1 12Zm11-4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z", skull: "M12 2a9 9 0 0 0-9 9c0 3 1 5 3 6v4h3v-2h2v2h2v-2h2v2h3v-4c2-1 3-3 3-6a9 9 0 0 0-9-9ZM8 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm8 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z", plus: "M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z",
   magnet: "M3 3h6v9a3 3 0 0 0 6 0V3h6v9a9 9 0 0 1-18 0ZM3 3h6v4H3ZM15 3h6v4h-6Z", coin: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.500 4h3v2H16v2.500h-5v1.500h3a2.500 2.500 0 0 1 0 5h-.5v2h-3v-2H8v-2.500h5v-1h-3a2.700 2.700 0 0 1 .5-5.300Z", bag: "M8 7V5a4 4 0 0 1 8 0v2h4l1 15H3L4 7Zm2 0h4V5a2 2 0 0 0-4 0Z", shield: "M12 2l9 3v7c0 5-4 8-9 10-5-2-9-5-9-10V5Z", wall: "M2 4h9v5H2ZM13 4h9v5h-9ZM2 11h5v5H2ZM9 11h7v5H9ZM18 11h4v5h-4ZM2 18h9v4H2ZM13 18h9v4h-9Z",

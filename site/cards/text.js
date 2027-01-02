@@ -51,9 +51,10 @@ export const DEEP = {
 export const COPIES = [2, 6, 2, 2, 2, 2, 2, 1, 1, 1];
 
 const en = {
+  vsComputers: "Play against computers", addBot: "Add a computer", botLevel: "How good the computers are", level_easy: "Easy", level_normal: "Normal", level_hard: "Hard", computer: "computer",
   room: "Card room", intro: "A quick bluffing game for 2 to 6 players. Hold one card, draw one, play one, and be the last player in.",
   yourName: "Your name", private: "This room is private. People need the code to join.", create: "Create a room", joinTitle: "Join a room", code: "Room code", join: "Join", back: "Return to room {0}",
-  theme: "Theme", hostPicks: "The host chooses the game and theme.", players: "Players", needTwo: "Waiting for at least one more player.",
+  theme: "Theme", hostPicks: "The host chooses the game and theme.", players: "Players", needTwo: "Waiting for one more player. Or add a computer.",
   order: "Playing order", order_random: "Random", order_set: "Choose the order", orderRandom: "Everyone is shuffled when the game starts.",
   orderDrag: "Drag players into the order you're sitting in. A random player goes first.", orderSet: "The host has set this order. A random player goes first.",
   moveUp: "Move {0} up", moveDown: "Move {0} down",
@@ -124,9 +125,10 @@ const en = {
     player_count: "You need 2 to 6 players.", other: "That didn't work. Please try again." },
 };
 const zh = {
+  vsComputers: "和電腦對戰", addBot: "加入電腦玩家", botLevel: "電腦的程度", level_easy: "簡單", level_normal: "普通", level_hard: "困難", computer: "電腦",
   room: "紙牌室", intro: "2 至 6 人的快節奏心理戰。手上一張牌，抽一張、出一張，撐到最後就贏。",
   yourName: "你的名字", private: "這是私人房間，需要代碼才能加入。", create: "建立房間", joinTitle: "加入房間", code: "房間代碼", join: "加入", back: "回到房間 {0}",
-  theme: "主題", hostPicks: "遊戲和主題由房主選擇。", players: "玩家", needTwo: "至少還需要一位玩家。",
+  theme: "主題", hostPicks: "遊戲和主題由房主選擇。", players: "玩家", needTwo: "還需要一位玩家，也可以加入電腦。",
   order: "出牌順序", order_random: "隨機", order_set: "自訂順序", orderRandom: "遊戲開始時會隨機排列所有玩家。",
   orderDrag: "拖曳玩家，排成大家的座位順序。第一位出牌的人隨機決定。", orderSet: "順序由房主決定。第一位出牌的人隨機決定。",
   moveUp: "將 {0} 往上移", moveDown: "將 {0} 往下移",
@@ -197,9 +199,10 @@ const zh = {
     player_count: "需要 2 至 6 位玩家。", other: "操作沒有成功，請再試一次。" },
 };
 const ja = {
+  vsComputers: "コンピューターと対戦", addBot: "コンピューターを追加", botLevel: "コンピューターの強さ", level_easy: "やさしい", level_normal: "ふつう", level_hard: "むずかしい", computer: "コンピューター",
   room: "カードルーム", intro: "2〜6人で遊ぶ、短時間の駆け引きゲーム。手札は1枚。1枚引いて1枚出し、最後まで残れば勝ちです。",
   yourName: "あなたの名前", private: "このルームは非公開です。入るにはコードが必要です。", create: "ルームを作る", joinTitle: "ルームに入る", code: "ルームコード", join: "入る", back: "ルーム {0} に戻る",
-  theme: "テーマ", hostPicks: "ゲームとテーマはホストが選びます。", players: "プレイヤー", needTwo: "あと1人以上必要です。",
+  theme: "テーマ", hostPicks: "ゲームとテーマはホストが選びます。", players: "プレイヤー", needTwo: "あと1人必要です。コンピューターも追加できます。",
   order: "プレイする順番", order_random: "ランダム", order_set: "順番を決める", orderRandom: "ゲーム開始時に、全員の順番をランダムに決めます。",
   orderDrag: "ドラッグして、座っている順に並べてください。最初の人はランダムに決まります。", orderSet: "順番はホストが決めました。最初の人はランダムに決まります。",
   moveUp: "{0}さんを上へ", moveDown: "{0}さんを下へ",

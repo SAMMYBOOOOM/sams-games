@@ -1,6 +1,7 @@
 // The page of The 2 A.M. Ghost: menu, waiting room, the table for the ghost and for the investigators, and the
 // ending. The game runs on the server, even alone, and this draws what it sends: see view() in rules.js.
 import { codeFromLink, connection, h, storage } from "/assets/client.js";
+import { nameBox, robot } from "/assets/names.js";
 import { openLobby, openSwitch } from "/assets/lobby.js";
 import { CASES, GROUPS, caseName, idea } from "./names.js";
 import * as rules from "./rules.js";
@@ -109,7 +110,7 @@ const cardName = (g, s, c) => caseName(s, g.keys[s][g.board[s].indexOf(c)] ?? ""
 function nameOf(g, p) {
   if (p === g.you) return T("you");
   const who = g.people[p];
-  return who.bot ? (p === 0 ? T("robotGhost") : T("robot", g.people.slice(1, p + 1).filter((x) => x.bot).length)) : who.name;
+  return who.bot ? robot(room?.code, p) : who.name;
 }
 const spoken = (g, m) => (m.line ? TEXT[lang].lines[m.line] : m.emoji ? m.emoji : m.point !== undefined ? `👉 ${T("pointed")}` : m.words.map((w) => (w[0] === "#" ? `「${cardName(g, ...w.slice(1).split(":").map(Number))}」` : w[0] === "@" ? nameOf(g, +w[1]) : rules.JOIN.includes(w) ? TEXT[lang].join_[w] : idea(w, lang))).join(" "));
 const signs = ["👻", "1", "2", "3", "4", "5", "6"];
@@ -327,7 +328,7 @@ function menu() {
   const teasers = h("div", { class: "teasers", "aria-hidden": "true" }, (tonight?.show ?? []).map((src) => image(src, "", "m")));
   const daily = h("div", { class: "panel tonight" }, h("div", {}, h("h2", {}, T("daily")), h("p", { class: "muted" }, day ? T(day.won ? "dailyDone" : "dailyLost") : T("dailyAbout")), day && h("p", {}, `${day.marks}  ${T(day.won ? "tonightDone" : "tonightLost", day.rounds)}`), h("button", { class: day?.won ? "" : "main", id: "daily", onclick: () => alone({ size: 2, ghost: "bot" }, { daily: true }) }, T("dailyPlay"))), teasers);
   const quick = h("div", { class: "panel" }, h("h2", {}, T("play")), choices("as", T("iAm"), [["investigator", T("investigate")], ["ghost", T("haunt")], ["any", T("either")]], wish.as, (as) => setWish({ as })), settings(wish, wish.size, setWish), h("button", { id: "begin", class: "main", onclick: () => alone({ options: { mode: wish.mode, level: wish.level }, size: wish.size, ghost: wish.as === "investigator" ? "bot" : wish.as === "ghost" ? (document.getElementById("name")?.value.trim() || savedName() || T("you")) : Math.random() < 1 / wish.size ? "any" : "bot" }, {}) }, T("begin")), h("p", { class: "muted" }, T("withBots")));
-  const online = h("div", { class: "panel" }, h("h2", {}, T("online")), h("label", {}, h("span", {}, T("yourName")), h("input", { type: "text", id: "name", maxlength: 16, autocomplete: "nickname", value: savedName() })),
+  const online = h("div", { class: "panel" }, h("h2", {}, T("online")), nameBox(T("yourName"), savedName()),
     h("div", { class: "two" }, h("form", { id: "joinform", onsubmit: (e) => { e.preventDefault(); enter(document.getElementById("code").value.trim().toUpperCase(), typedName()); } }, h("label", {}, h("span", {}, T("code")), h("input", { type: "text", id: "code", maxlength: 5, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", value: code })), h("button", { class: code ? "main" : "" }, T("join"))),
       h("div", {}, h("p", { class: "muted" }, T("withBots")), h("button", { id: "create", class: code ? "" : "main", onclick: () => { notice = ""; net.connect({ t: "create", name: typedName(), options: { mode: wish.mode, level: wish.level }, size: wish.size, ghost: "any" }); } }, T("create")))));
   return [h("h1", {}, TITLE[lang]), h("p", { class: "muted" }, T("intro")), last && store.get("seat." + last) && h("p", {}, h("button", { id: "back", class: "main", onclick: () => { code = last; notice = ""; net.connect({ t: "rejoin", code: last, token: store.get("seat." + last) }); } }, T("back", last))), ...(code ? [online, lobby.element, daily, quick] : [daily, h("div", { class: "two" }, quick, h("div", {}, online, lobby.element))])].filter(Boolean);

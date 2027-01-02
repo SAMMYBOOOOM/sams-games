@@ -12,7 +12,7 @@ window.WORDS = {
     "Puzzles": ["益智遊戲", "パズル"], "Card room": ["紙牌室", "カードルーム"],
     "Puzzles by Simon Tatham": ["Simon Tatham 的益智遊戲", "Simon Tatham のパズル集"],
     "40 logic and number puzzles to play on your own": ["40 款可以一個人玩的邏輯與數字遊戲", "ひとりで遊べる論理・数字パズル40種"],
-    "An online card game for 2 to 6 friends": ["適合 2 至 6 位朋友的線上紙牌遊戲", "2〜6人で遊べるオンラインカードゲーム"],
+    "Two bluffing games for 2 to 6, with friends or the computer": ["兩款 2 至 6 人的心理戰紙牌遊戲，和朋友或電腦一起玩", "2〜6人で遊ぶ心理戦カードゲーム2種。友だちともコンピューターとも"],
     "Poker games": ["撲克牌遊戲", "トランプゲーム"], "Big 2, Dou Dizhu, Safecrackers and Last Card, with friends or the computer": ["大老二、鬥地主、金庫神偷和最後一張，可以和朋友或電腦玩", "ビッグ2、闘地主、金庫破り、ラストカード。友だちともコンピューターとも遊べます"],
     "Safecrackers": ["金庫神偷", "金庫破り"], "Poker as a team: put your hands in order without a word. A fan version of The Gang.": ["團隊合作的撲克：不說話，把大家的牌排出強弱。The Gang 的同人版。", "協力するポーカー。言葉を使わずに、手札を強さ順に並べます。The Gangのファン版です。"],
     "Last Card": ["最後一張", "ラストカード"], "Match colours and numbers, with the house rules you choose. A fan version of UNO.": ["配對顏色和數字，還能自選家規。UNO 的同人版。", "色と数字を合わせます。ローカルルールも選べます。UNOのファン版です。"],
