@@ -13,7 +13,7 @@ What would have saved time so far. Testing has its own page: [testing.md](testin
 
        git archive HEAD site card-server scripts | tar -x -C SOME_EMPTY_FOLDER
 
-7. **Finish every change, then run all the tests once,** with `bash tests/all.sh`. Each late fix means another full run.
+7. **Finish every change, then run the tests it needs once,** with `bash tests/all.sh changed`. It leaves out the games the change can't reach: see [testing.md](testing.md).
 8. **Try the night's work too,** with the server's memory limit, if anything it makes was added to: see [nightly.md](nightly.md).
 9. Put it live, test the live site, check the files for secrets, and push.
 
@@ -35,24 +35,7 @@ From what Sam has said, and from faults that the tests didn't see:
 
 ## Adding a game
 
-A board game goes in an existing folder: see [board-games.md](board-games.md). A new folder, like the arcade, also needs these:
-
-| Where | What |
-| --- | --- |
-| `site/<folder>/index.html` | Its page, with the open lobby |
-| `site/index.html` | A folder on the homepage, with pictures |
-| `site/assets/words.js` | Chinese and Japanese for both of those |
-| `card-server/<folder>.mjs` | Online rooms, built on `rooms.mjs` |
-| `card-server/server.mjs` | Its `/…/ws` address, its file for saved rooms, and saving on exit |
-| `deploy/Caddyfile` | Passing that address to the room server |
-| `deploy/cards.service` | Where the rooms are saved |
-| `scripts/deploy.sh` | Copying its `rules.js`, `computer.js` and every file they import to the server. Without this it works on the PC but not live |
-| `tests/check-languages.mjs`, `tests/check-sounds.mjs` | Its pages, and the new number of sounds |
-| `tests/check-tabs.mjs` | If it has tabs to related games |
-| `card-server/test/text.test.mjs` | That every name and text exists in all three languages |
-| `README.md` and `docs/` | The list of games, the test command, a credit if it is a fan version, and a page of its own |
-
-For a fast game online, copy how Rowdy Blocks does it: [arcade.md](arcade.md) explains it in five steps. That works when players act a few times a second. When everyone moves all the time, the server has to run the whole game, as in [dawn.md](dawn.md). Turn-based games need neither.
+See [new-game.md](new-game.md): what Sam likes, what to copy, fairness, mistakes worth not repeating, and every file a new game needs.
 
 ## Worth improving
 
@@ -60,7 +43,6 @@ Most useful first. None of these has been started.
 
 1. **Copies of the private files.** Git ignores the server key, `notes.txt` and `HANDOFF.md`, so losing the PC could lose them. Keep a copy somewhere private.
 2. **Fixed cards for tests.** Last Card and other card games are shuffled differently each time, so a test sometimes waits minutes for a card or the end of a round. If a test could choose the shuffle, it would be quicker and always the same.
-3. **Only the tests a change affects.** `tests/all.sh` runs everything, or the suites you name. It could work out from `git diff` which ones those are.
-4. **Unit tests on GitHub after each push.** They need no browser and no server.
-5. **Shared menus and waiting rooms.** The connection (`client.js`) and the open lobby (`lobby.js`) are shared, but `cards.js`, `shell.js`, `table.js`, `rowdy.js`, `dawn.js`, `ghost.js`, `schnauzer.js` and `party.js` each have their own menus and waiting room. Compare them before writing another.
-6. **Japanese checked by a native speaker.** Nobody has done this yet.
+3. **Unit tests on GitHub after each push.** They need no browser and no server.
+4. **Shared menus and waiting rooms.** The connection (`client.js`) and the open lobby (`lobby.js`) are shared, but `cards.js`, `shell.js`, `table.js`, `rowdy.js`, `dawn.js`, `ghost.js`, `schnauzer.js` and `party.js` each have their own menus and waiting room. Compare them before writing another.
+5. **Japanese checked by a native speaker.** Nobody has done this yet.

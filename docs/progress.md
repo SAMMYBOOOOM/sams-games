@@ -45,7 +45,7 @@ Oracle can reclaim a free server that sits idle. For ours, idle means under 20% 
 
 ## Lessons
 
-How to go about the next change, and what is worth improving, is in [developing.md](developing.md).
+How to go about the next change, and what is worth improving, is in [developing.md](developing.md), and notes for a new game in [new-game.md](new-game.md).
 
 - **Look behind a failing test.** One that seemed to be about tabs showed that a lost connection left players on "Connecting…" with no time limit. Steps and known causes are in [testing.md](testing.md).
 - **Grids:** rows of `1fr` grow with what is in them. For equal squares use `minmax(0, 1fr)`.

@@ -112,6 +112,25 @@ Check that no English is left on any page, menu or settings box in the other lan
 
 `ONLY=site` checks only the pages outside the puzzles and the arcade, `ONLY=arcade` only the arcade page and Rowdy Blocks, and `ONLY=dawn` only Hold Till Dawn.
 
+## Which tests a change needs
+
+    bash tests/all.sh changed                                      # what the changes since the last push can reach
+    bash tests/all.sh changed https://sams-games.duckdns.org       # the same on the live site, after deploying and before pushing
+    node tests/check-open.mjs                                      # every game opens and its room server answers, 10 to 20 seconds
+
+Testing every game after every change isn't needed. Each game keeps to its own folder, so a change in one can't reach another. `tests/affected.mjs` has the whole list:
+
+| Changed | Tests |
+| --- | --- |
+| One game's folder in `site/`, or its file in `card-server/` | That game, the languages, and the sounds |
+| `rooms.mjs`, `game.mjs`, `server.mjs`, the Caddyfile or `deploy.sh` | One online part of every game |
+| `site/assets/` except the two below, or the test tools | Everything |
+| `site/assets/words.js`, `site/assets/sound.js` | The languages, or the sounds |
+| `docs/`, the README, scripts for measuring or drawing | Nothing |
+| A file it doesn't know | Everything |
+
+`check-open.mjs` always runs too. A mistake in one game's server file stops the room server for every online game, and that takes seconds to see. For the same reason `npm test` checks that every shared file the server needs is in the upload list. Run everything when a shared file changes, or if a browser update makes you doubt it.
+
 ## Everything at once
 
 Two lanes side by side, then the two that must run alone. In Git Bash:

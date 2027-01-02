@@ -2,9 +2,13 @@
 # Every browser test, in two lanes, then the two that must run alone. Run npm test in card-server/ on its own, not beside this.
 #   bash tests/all.sh                                      this folder, about 7 minutes
 #   bash tests/all.sh https://sams-games.duckdns.org       the live site, with the puzzles too
+#   bash tests/all.sh changed [https://...]                only what the changes since the last push can affect (affected.mjs)
 #   ONLY_SUITES="schnauzer languages" bash tests/all.sh    only some, by the start of their names
 # What each one said is in the folder named at the end.
 cd "$(dirname "$0")/.." || exit 1
+if [ "$1" = changed ]; then
+  shift; echo "Needed, and a file that asks for it:"; ONLY_SUITES=$(node tests/affected.mjs) || exit 1; [ "$ONLY_SUITES" = all ] && ONLY_SUITES=""
+fi
 SITE=$1; OUT=$(mktemp -d)
 wanted() { [ -z "$ONLY_SUITES" ] && return 0; local w; for w in $ONLY_SUITES; do [[ $1 == "$w"* ]] && return 0; done; return 1; }
 run() { local n=$1 code; shift; wanted "$n" || return 0; "$@" > "$OUT/$n.txt" 2>&1; code=$?; echo "$n: exit $code, $(grep -c ^PASS "$OUT/$n.txt") passed"; [ $code = 0 ] || echo "$n" >> "$OUT/failed"; }
@@ -29,6 +33,7 @@ live() { [ -n "$SITE" ] && run "$@"; }
  live languages node tests/check-languages.mjs "$SITE"
  live live-touch node tests/check-live.mjs "$SITE" --touch) &
 wait
+run open node tests/check-open.mjs $SITE
 run sounds node tests/check-sounds.mjs $SITE
 run tabs node tests/check-tabs.mjs $SITE
 echo; grep ^FAIL "$OUT"/*.txt | sed "s|$OUT/||" | cut -c1-400
